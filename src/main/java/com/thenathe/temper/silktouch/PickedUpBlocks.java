@@ -6,6 +6,7 @@ import com.thenathe.temper.config.NamedContent;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,15 +15,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.BaseSpawner;
+import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.jspecify.annotations.Nullable;
@@ -95,6 +104,38 @@ public final class PickedUpBlocks {
         String seal = stack.get(TemperComponents.BLOCK_DATA_SEAL);
         TypedEntityData<BlockEntityType<?>> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         return seal != null && data != null && BlockDataSeal.of(level.getServer()).matches(seal, describe(data));
+    }
+
+    /**
+     * Gives a spawner that was placed without its data at least its creature. The seal only fits in the world that made
+     * it, and a later version of the game may rewrite the data under it. This takes nothing from the item but the kind
+     * of creature, and sets it as a spawn egg would, so an item that a player made up can't do more than the egg.
+     *
+     * @return true if the spawner has a creature now
+     */
+    public static boolean restoreCreature(ServerLevel level, @Nullable Player player, BlockPos pos, ItemStack stack) {
+        boolean mayPlaceData = player != null && player.canUseGameMasterBlocks();
+        TypedEntityData<BlockEntityType<?>> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (mayPlaceData || data == null || data.type() != BlockEntityTypes.MOB_SPAWNER || hasGenuineData(level, stack)
+                || !(level.getBlockEntity(pos) instanceof SpawnerBlockEntity spawner)) {
+            return false;
+        }
+        Optional<EntityType<?>> creature = data.copyTagWithoutId().getCompound(BaseSpawner.SPAWN_DATA_TAG)
+                .flatMap(spawnData -> spawnData.getCompound(SpawnData.ENTITY_TAG))
+                .flatMap(entity -> entity.read("id", EntityType.CODEC))
+                .filter(type -> type.isEnabled(level.enabledFeatures()) && hasOrdinarySpawnEgg(type));
+        creature.ifPresent(type -> spawner.setEntityId(type, level.getRandom()));
+        return creature.isPresent();
+    }
+
+    /** The game has eggs for the wither and the ender dragon too, but keeps them out of the creative inventory. */
+    private static boolean hasOrdinarySpawnEgg(EntityType<?> type) {
+        if (type == EntityTypes.WITHER || type == EntityTypes.ENDER_DRAGON) {
+            return false;
+        }
+        // SpawnEggItem.byId would take the minecart with a command block for an egg.
+        return BuiltInRegistries.ITEM.componentLookup().findMatching(DataComponents.ENTITY_DATA, data -> data.type() == type)
+                .anyMatch(item -> item.value() instanceof SpawnEggItem);
     }
 
     /** The same text for the same data every time: the game writes the entries of a compound tag in order of their names. */

@@ -102,6 +102,9 @@ Silk Touch II
   nothing, as with any block.
 - The game only lets operators place a spawner that already has a creature, because creative players can make items with any
   data. A picked-up one carries a seal over its data, made with a secret of the world, and is let through if it fits.
+  Without a fitting seal (another world, or a game version that rewrote the data) a spawner gets only its kind of creature,
+  set as a spawn egg would, and only for mobs with an ordinary spawn egg. So made up data can't do more than the egg.
+  Trial spawners and other operator-only blocks have no such fallback.
 
 Anvil
 - A material repair with a new name costs one level if `free_renames` is off. Combining two items keeps vanilla's price.

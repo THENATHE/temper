@@ -11,7 +11,7 @@ Items and settings from 0.1.0 carry over unchanged. Everything new is off until 
   one level higher, and don't despawn or burn.
 - `pinnacle_per_item` can be 0 for no limit.
 - `silk_touch_pinnacle`: upgrades can raise Silk Touch to II, which picks up budding amethyst, spawners, farmland and dirt
-  paths.
+  paths. A spawner keeps its creature, also in another world.
 - Progress bars can always show, with a key for yourself or `always_show_progress` for everyone.
 - `/temper max`, `/temper max full` and `/temper pinnacle` for operators.
 - Combining items in an anvil no longer takes a pinnacle level off the first one.

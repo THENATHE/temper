@@ -241,7 +241,8 @@ later upgrade in a smithing table moves one of them and leaves the others.
 - Removing an enchantment forgets its progress. A resting one keeps it.
 - A grindstone takes resting enchantments off with the others.
 - When an enchantment leaves an item, one that rested because of it becomes active.
-- A spawner picked up with Silk Touch II only gives its creature back in the world it came from.
+- A spawner picked up with Silk Touch II gives its creature back in any world. Custom settings, such as its delays or
+  what else it can spawn, only come back in the world it was picked up in.
 
 ## Other mods
 
@@ -254,7 +255,7 @@ later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Testing
 
-Tested on Minecraft 26.4: 56 unit tests; 61 tests on a running server, in each Mending mode and together with Tax Free
+Tested on Minecraft 26.4: 56 unit tests; 66 tests on a running server, in each Mending mode and together with Tax Free
 Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1, including its graves and joined elytra; and one client on
 OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, swapping and the progress bars, with
 Vanilla+ Features beside it.
@@ -266,8 +267,9 @@ librarian making its own offers, creatures spawning with the new enchantments, a
 ## Known faults
 
 - Combining a fresh item with an upgraded one in an anvil starts the upgrade price again at the first cost.
-- A spawner picked up with Silk Touch II gives its creature back only in the world it was picked up in, and may place
-  empty for players who aren't operators after a later Minecraft version changes how spawners are saved.
+- For players who aren't operators, a spawner picked up with Silk Touch II keeps only its kind of creature when it is placed
+  in another world, or after a later Minecraft version changes how spawners are saved. Custom settings are lost, and a
+  spawner of something without an ordinary spawn egg (a wither, or anything that isn't a mob) places empty.
 - Swapping has no cooldown, and each swap plays a sound to players nearby.
 
 ## Credits

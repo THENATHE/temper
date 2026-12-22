@@ -1,10 +1,17 @@
 package com.thenathe.temper.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,16 +19,20 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
@@ -68,16 +79,71 @@ public class SilkTouchGameTests {
         return total;
     }
 
-    /** What the spawner made by placing this item shows inside, or null. */
-    private static Entity placeSpawner(Bench bench, ItemStack stack) {
+    private static void useOnTop(Bench bench, ServerLevel level, BlockPos pos, ItemStack stack) {
+        bench.hold(stack);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+        stack.useOn(new UseOnContext(level, bench.player, InteractionHand.MAIN_HAND, stack, hit));
+    }
+
+    /** Places a spawner item on a fresh floor and gives back the spawner. */
+    private static SpawnerBlockEntity place(Bench bench, ItemStack stack) {
+        bench.isTrue(!bench.player.canUseGameMasterBlocks(), "the player shouldn't be an operator");
         bench.helper.setBlock(FLOOR, Blocks.STONE);
         bench.helper.setBlock(FLOOR.above(), Blocks.AIR);
-        bench.hold(stack);
-        BlockPos floor = bench.helper.absolutePos(FLOOR);
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
-        stack.useOn(new UseOnContext(bench.player, InteractionHand.MAIN_HAND, hit));
+        useOnTop(bench, bench.helper.getLevel(), bench.helper.absolutePos(FLOOR), stack);
         bench.helper.assertBlockPresent(Blocks.SPAWNER, FLOOR.above());
-        return spawner(bench, FLOOR.above()).getSpawner().getOrCreateDisplayEntity(bench.helper.getLevel(), floor.above());
+        return spawner(bench, FLOOR.above());
+    }
+
+    /** What a spawner shows inside, or null. */
+    private static Entity inside(SpawnerBlockEntity spawner) {
+        return spawner.getSpawner().getOrCreateDisplayEntity(spawner.getLevel(), spawner.getBlockPos());
+    }
+
+    private static Entity placeSpawner(Bench bench, ItemStack stack) {
+        return inside(place(bench, stack));
+    }
+
+    private static CompoundTag saved(SpawnerBlockEntity spawner) {
+        return spawner.saveCustomOnly(spawner.getLevel().registryAccess());
+    }
+
+    /** All that a spawner has whose creature came from a spawn egg. */
+    private static CompoundTag afterSpawnEgg(Bench bench, Item egg) {
+        place(bench, new ItemStack(Items.SPAWNER));
+        useOnTop(bench, bench.helper.getLevel(), bench.helper.absolutePos(FLOOR.above()), new ItemStack(egg));
+        return saved(spawner(bench, FLOOR.above()));
+    }
+
+    /** A spawner that spawns this entity, with settings that no ordinary one has. */
+    private static CompoundTag customSpawner(String entity) {
+        try {
+            return TagParser.parseCompoundFully("""
+                    {SpawnData: {entity: %s, custom_spawn_rules: {block_light_limit: [0, 15]}},
+                    SpawnPotentials: [{weight: 1, data: {entity: {id: "minecraft:command_block_minecart", Command: "say hello"}}}],
+                    Delay: 1s, MinSpawnDelay: 1s, MaxSpawnDelay: 2s, SpawnCount: 50s, MaxNearbyEntities: 99s, RequiredPlayerRange: 200s,
+                    SpawnRange: 30s}""".formatted(entity));
+        } catch (CommandSyntaxException problem) {
+            throw new AssertionError(problem);
+        }
+    }
+
+    private static ItemStack forgedSpawner(String entity) {
+        ItemStack stack = new ItemStack(Items.SPAWNER);
+        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BlockEntityTypes.MOB_SPAWNER, customSpawner(entity)));
+        return stack;
+    }
+
+    /** The seal another world would have made for this item's data. */
+    private static String sealOfAnotherWorld(ItemStack spawner) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec("another world".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String data = "minecraft:mob_spawner " + spawner.get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId();
+            return HexFormat.of().formatHex(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException impossible) {
+            throw new AssertionError(impossible);
+        }
     }
 
     @GameTest
@@ -143,22 +209,106 @@ public class SilkTouchGameTests {
             Entity inside = placeSpawner(bench, saved);
             bench.isTrue(inside != null && inside.getType() == EntityTypes.BLAZE, "the creature after placing it again: " + inside);
 
-            holdPickaxe(bench, 2);
-            ItemStack forged = mineSpawner(bench);
-            forged.set(TemperComponents.BLOCK_DATA_SEAL, "0".repeat(64));
-            bench.isTrue(placeSpawner(bench, forged) == null, "a seal that this world didn't make shouldn't be trusted");
-            holdPickaxe(bench, 2);
-            ItemStack changed = mineSpawner(bench);
-            ItemStack other = changed.copy();
-            helper.setBlock(BLOCK, Blocks.SPAWNER);
-            spawner(bench, BLOCK).setEntityId(EntityTypes.GHAST, helper.getLevel().getRandom());
-            other.set(DataComponents.BLOCK_ENTITY_DATA, bench.mine(BLOCK).get(DataComponents.BLOCK_ENTITY_DATA));
-            bench.isTrue(placeSpawner(bench, other) == null, "nor should a seal on other data");
-
             experienceLeft(bench);
             holdPickaxe(bench, 1);
             bench.isTrue(mineSpawner(bench).isEmpty(), "Silk Touch I shouldn't pick a spawner up");
             bench.isTrue(experienceLeft(bench) > 0, "but should leave its experience");
+        });
+    }
+
+    @GameTest
+    public void aSpawnerFromThisWorldKeepsAllItsSettings(GameTestHelper helper) {
+        run(helper, bench -> {
+            helper.setBlock(BLOCK, Blocks.SPAWNER);
+            TypedEntityData.of(BlockEntityTypes.MOB_SPAWNER, customSpawner("{id: \"minecraft:pig\", CustomName: \"Ham\"}"))
+                    .loadInto(spawner(bench, BLOCK), helper.getLevel().registryAccess());
+            CompoundTag before = saved(spawner(bench, BLOCK));
+            holdPickaxe(bench, 2);
+            bench.equal(saved(place(bench, bench.mine(BLOCK))), before, "the spawner after picking it up and placing it");
+        });
+    }
+
+    @GameTest
+    public void aSpawnerKeepsItsSettingsInAnotherDimension(GameTestHelper helper) {
+        run(helper, bench -> {
+            holdPickaxe(bench, 2);
+            ItemStack spawner = mineSpawner(bench);
+            CompoundTag before = spawner.get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId();
+            before.putShort("SpawnCount", (short) 7);
+            helper.setBlock(BLOCK, Blocks.SPAWNER);
+            TypedEntityData.of(BlockEntityTypes.MOB_SPAWNER, before).loadInto(spawner(bench, BLOCK), helper.getLevel().registryAccess());
+            holdPickaxe(bench, 2);
+            spawner = bench.mine(BLOCK);
+
+            ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+            bench.isTrue(nether != null && nether != helper.getLevel(), "the server should have a Nether");
+            BlockPos floor = new BlockPos(8, 100, 8);
+            nether.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+            nether.setBlockAndUpdate(floor.above(), Blocks.AIR.defaultBlockState());
+            bench.player.teleportTo(nether, 8.5, 101, 10.5, Set.of(), 0, 0, false);
+            bench.isTrue(bench.player.level() == nether && !bench.player.canUseGameMasterBlocks(), "an ordinary player should be in the Nether");
+            useOnTop(bench, nether, floor, spawner);
+            bench.isTrue(nether.getBlockEntity(floor.above()) instanceof SpawnerBlockEntity, "the spawner should be placed");
+            SpawnerBlockEntity placed = (SpawnerBlockEntity) nether.getBlockEntity(floor.above());
+            bench.isTrue(inside(placed) != null && inside(placed).getType() == EntityTypes.BLAZE, "the creature in the Nether: " + inside(placed));
+            // Only the seal brings settings along, so this shows that it fits here too.
+            bench.equal(saved(placed), before, "the spawner in the Nether");
+            nether.setBlockAndUpdate(floor.above(), Blocks.AIR.defaultBlockState());
+            nether.setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
+        });
+    }
+
+    @GameTest
+    public void aSpawnerFromElsewhereKeepsOnlyItsCreature(GameTestHelper helper) {
+        run(helper, bench -> {
+            holdPickaxe(bench, 2);
+            ItemStack foreign = mineSpawner(bench);
+            String ownSeal = foreign.get(TemperComponents.BLOCK_DATA_SEAL);
+            foreign.set(TemperComponents.BLOCK_DATA_SEAL, sealOfAnotherWorld(foreign));
+            bench.isTrue(!ownSeal.equals(foreign.get(TemperComponents.BLOCK_DATA_SEAL)), "another world's seal should differ");
+            Entity inside = placeSpawner(bench, foreign);
+            bench.isTrue(inside != null && inside.getType() == EntityTypes.BLAZE, "the creature of a spawner from another world: " + inside);
+
+            CompoundTag plain = afterSpawnEgg(bench, Items.PIG_SPAWN_EGG);
+            ItemStack forged = forgedSpawner("{id: \"minecraft:pig\", CustomName: \"Ham\", Passengers: [{id: \"minecraft:wither\"}]}");
+            bench.equal(saved(place(bench, forged.copy())), plain, "a spawner with made up data and no seal");
+            forged.set(TemperComponents.BLOCK_DATA_SEAL, ownSeal);
+            bench.equal(saved(place(bench, forged.copy())), plain, "a spawner with made up data and the seal of another item");
+
+            // Picking it up here seals it for this world.
+            holdPickaxe(bench, 2);
+            bench.equal(saved(place(bench, bench.mine(FLOOR.above()))), plain, "that spawner after picking it up here");
+        });
+    }
+
+    @GameTest
+    public void aSpawnerOfSomethingWithoutAnEggComesOutEmpty(GameTestHelper helper) {
+        run(helper, bench -> {
+            CompoundTag empty = saved(place(bench, new ItemStack(Items.SPAWNER)));
+            for (String entity : List.of("{id: \"minecraft:command_block_minecart\", Command: \"say hello\"}", "{id: \"minecraft:wither\"}",
+                    "{id: \"minecraft:ender_dragon\"}", "{id: \"minecraft:tnt\", fuse: 1s}", "{id: \"minecraft:item\"}", "{id: \"gone:creature\"}", "{}")) {
+                bench.equal(saved(place(bench, forgedSpawner(entity))), empty, "a spawner of " + entity);
+            }
+        });
+    }
+
+    @GameTest
+    public void otherDataForOperatorsStaysSealed(GameTestHelper helper) {
+        run(helper, bench -> {
+            helper.setBlock(FLOOR, Blocks.STONE);
+            helper.setBlock(FLOOR.above(), Blocks.AIR);
+            BlockPos floor = helper.absolutePos(FLOOR);
+            useOnTop(bench, helper.getLevel(), floor, new ItemStack(Items.TRIAL_SPAWNER));
+            var registries = helper.getLevel().registryAccess();
+            CompoundTag empty = helper.getLevel().getBlockEntity(floor.above()).saveCustomOnly(registries);
+            helper.setBlock(FLOOR.above(), Blocks.AIR);
+            CompoundTag data = new CompoundTag();
+            data.put("spawn_data", customSpawner("{id: \"minecraft:pig\"}").getCompoundOrEmpty("SpawnData"));
+            data.put("SpawnData", customSpawner("{id: \"minecraft:pig\"}").getCompoundOrEmpty("SpawnData"));
+            ItemStack forged = new ItemStack(Items.TRIAL_SPAWNER);
+            forged.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BlockEntityTypes.TRIAL_SPAWNER, data));
+            useOnTop(bench, helper.getLevel(), floor, forged);
+            bench.equal(helper.getLevel().getBlockEntity(floor.above()).saveCustomOnly(registries), empty, "a trial spawner with made up data");
         });
     }
 }
