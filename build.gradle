@@ -88,11 +88,23 @@ tasks.named('runGameTest') {
         def runDir = file('build/run/gameTest')
         runDir.mkdirs()
         new File(runDir, 'eula.txt').text = 'eula=true\n'
-        delete file('build/run/gameTest/world'), file('build/run/gameTest/config/temper.json')
+        delete file('build/run/gameTest/world'), file('build/run/gameTest/config/temper.json'), file('build/run/gameTest/mods')
+        // -Pmending=vanilla or -Pmending=off runs the tests in a world with that setting.
+        if (project.hasProperty('mending')) {
+            file('build/run/gameTest/config').mkdirs()
+            file('build/run/gameTest/config/temper.json').text = "{\"mending\": \"${project.property('mending')}\"}"
+        }
+        // -PvanillaPlus=<jar> adds Vanilla+ Features, for the tests of elytra joined to chestplates.
+        if (project.hasProperty('vanillaPlus')) {
+            copy {
+                from project.property('vanillaPlus')
+                into 'build/run/gameTest/mods'
+            }
+        }
     }
 }
 
-// Development-only QA driver for a modded test client (scripted joins, sign editing and screenshots). Never released.
+// Development-only QA driver for a modded test client (scripted joins, screenshots). Never released.
 sourceSets {
     clientqa {
         compileClasspath += sourceSets.client.compileClasspath
@@ -113,7 +125,7 @@ tasks.register('clientqaJar', Jar) {
 }
 
 // What qa/run_client.py launches: Minecraft, its libraries and Fabric API from this build's caches, the QA driver
-// and the built Temper jar. With --vanilla it takes only the plain Minecraft libraries from the same file.
+// and the built Temper jar.
 tasks.register('qaClientLaunch') {
     dependsOn tasks.named('clientqaJar'), tasks.named('jar'), tasks.named('downloadAssets')
     def launchFile = layout.buildDirectory.file('qa/client-launch.json')

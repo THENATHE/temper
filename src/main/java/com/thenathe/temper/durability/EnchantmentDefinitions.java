@@ -32,9 +32,6 @@ public final class EnchantmentDefinitions {
             if (key.equals(Enchantments.UNBREAKING) && TemperConfig.get(Settings.DURABILITY_REWORK)) {
                 redefineUnbreaking(builder, TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS));
             }
-            if (key.equals(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) != MendingMode.VANILLA) {
-                effects(builder, EnchantmentEffectComponents.REPAIR_WITH_XP).clear();
-            }
         });
     }
 

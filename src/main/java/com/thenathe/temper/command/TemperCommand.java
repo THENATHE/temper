@@ -2,8 +2,6 @@ package com.thenathe.temper.command;
 
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -18,8 +16,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
@@ -40,11 +39,15 @@ public final class TemperCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> settings = Commands.literal("settings").executes(context -> list(context.getSource()));
         for (Setting<?> setting : Settings.ALL) {
-            settings.then(Commands.literal(setting.key())
+            LiteralArgumentBuilder<CommandSourceStack> named = Commands.literal(setting.key())
                     .executes(context -> show(context.getSource(), setting))
-                    .then(Commands.argument("value", StringArgumentType.greedyString())
-                            .suggests((context, builder) -> SuggestionContext.suggest(setting.examples(), builder))
-                            .executes(context -> change(context.getSource(), setting, StringArgumentType.getString(context, "value")))));
+                    .then(Commands.argument("value", StringArgument.greedyString())
+                            .executes(context -> change(context.getSource(), setting, StringArgument.getString(context, "value"))));
+            // The usual values are offered as words of their own.
+            for (String example : setting.examples()) {
+                named.then(Commands.literal(example).executes(context -> change(context.getSource(), setting, example)));
+            }
+            settings.then(named);
         }
         dispatcher.register(Commands.literal("temper")
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
@@ -52,7 +55,7 @@ public final class TemperCommand {
                 .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
                 .then(Commands.literal("progress")
                         .then(Commands.argument("targets", EntityArgument.entities())
-                                .then(Commands.argument("points", IntegerArgumentType.integer(1)).executes(TemperCommand::addProgress)))));
+                                .then(Commands.argument("points", IntegerArgument.integer(1)).executes(TemperCommand::addProgress)))));
     }
 
     private static int list(CommandSourceStack source) {
@@ -97,7 +100,7 @@ public final class TemperCommand {
     }
 
     private static int addProgress(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        int points = IntegerArgumentType.getInteger(context, "points");
+        int points = IntegerArgument.getInteger(context, "points");
         int items = 0;
         for (Entity entity : EntityArgument.getEntities(context, "targets")) {
             if (entity instanceof LivingEntity living && living.getMainHandItem().isEnchanted()) {

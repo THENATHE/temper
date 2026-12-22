@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 1,
+    "id": "temper_gametest",
+    "version": "1",
+    "name": "Temper game tests",
+    "description": "Development-only server game tests. Never released.",
+    "license": "MIT",
+    "environment": "*",
+    "entrypoints": {
+        "fabric-gametest": [
+            "com.thenathe.temper.gametest.LevelingGameTests",
+            "com.thenathe.temper.gametest.WorkshopGameTests",
+            "com.thenathe.temper.gametest.WorldGameTests",
+            "com.thenathe.temper.gametest.VanillaPlusGameTests"
+        ]
+    },
+    "depends": {
+        "temper": "*",
+        "fabric-gametest-api-v1": "*"
+    }
+}

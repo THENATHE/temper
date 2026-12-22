@@ -1,11 +1,17 @@
 package com.thenathe.temper.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.leveling.ItemProgress;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -17,7 +23,9 @@ import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.providers.EnchantmentProvider;
 import org.spongepowered.asm.mixin.Mixin;
@@ -75,6 +83,15 @@ public abstract class EnchantmentHelperMixin {
                 enchantment.stopLocationBasedEffects(entry.getIntValue(), item, entity);
             }
         }
+    }
+
+    /** Experience only goes into gear with Mending while Mending works as in vanilla. */
+    @ModifyExpressionValue(method = "getRandomItemWith", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/core/component/DataComponentMap;has(Lnet/minecraft/core/component/DataComponentType;)Z"))
+    private static boolean temper$keepExperienceFromMending(boolean hasEffect, DataComponentType<?> effect,
+            @Local Holder<Enchantment> enchantment) {
+        return hasEffect && (effect != EnchantmentEffectComponents.REPAIR_WITH_XP || !enchantment.is(Enchantments.MENDING)
+                || TemperConfig.get(Settings.MENDING) == MendingMode.VANILLA);
     }
 
     @Inject(method = "updateEnchantments", at = @At("TAIL"))

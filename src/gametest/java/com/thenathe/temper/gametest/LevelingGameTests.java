@@ -1,0 +1,164 @@
+package com.thenathe.temper.gametest;
+
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.leveling.ItemProgress;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
+
+/** Progress from use, and what happens as an item wears out. */
+public class LevelingGameTests {
+    @GameTest
+    public void miningBringsThePickaxeOn(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack pickaxe = bench.item(Items.IRON_PICKAXE, Enchantments.EFFICIENCY, 1, Enchantments.UNBREAKING, 4);
+            bench.player.setItemSlot(EquipmentSlot.MAINHAND, pickaxe);
+            BlockPos stone = new BlockPos(2, 2, 3);
+            for (int i = 0; i < 5; i++) {
+                helper.setBlock(stone, Blocks.STONE);
+                bench.player.gameMode.destroyBlock(helper.absolutePos(stone));
+            }
+            bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 5, "progress of Efficiency after five blocks");
+            bench.equal(Bench.points(pickaxe, Enchantments.UNBREAKING), 5, "progress of Unbreaking after five blocks");
+
+            int needed = ItemProgress.pointsNeeded(pickaxe, bench.enchantment(Enchantments.EFFICIENCY), 2);
+            for (int i = 5; i < needed; i++) {
+                pickaxe.setDamageValue(0);
+                pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+            }
+            bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 2, "level of Efficiency once it has enough");
+            bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 0, "progress left over");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void armorGainsFromHitsAndKills(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack chestplate = bench.item(Items.IRON_CHESTPLATE, Enchantments.PROTECTION, 1);
+            ItemStack boots = bench.item(Items.IRON_BOOTS, Enchantments.FEATHER_FALLING, 1);
+            bench.player.setItemSlot(EquipmentSlot.CHEST, chestplate);
+            bench.player.setItemSlot(EquipmentSlot.FEET, boots);
+            Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
+            zombie.setNoAi(true);
+            bench.player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 8.0F);
+            int fromHit = Bench.points(chestplate, Enchantments.PROTECTION);
+            bench.equal(chestplate.getDamageValue(), 2, "wear on the chestplate");
+            bench.equal(fromHit, 2, "progress of the chestplate after a hit");
+            bench.equal(Bench.points(boots, Enchantments.FEATHER_FALLING), 2, "progress of the boots after a hit");
+
+            zombie.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(bench.player), 1000.0F);
+            bench.equal(Bench.points(chestplate, Enchantments.PROTECTION), fromHit + 1, "progress of the chestplate after a kill");
+        }
+        helper.succeed();
+    }
+
+    private static ItemStack wornOut(Bench bench) {
+        ItemStack sword = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 1, Enchantments.MENDING, 1);
+        sword.setDamageValue(sword.getMaxDamage() - 1);
+        bench.player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        sword.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+        return sword;
+    }
+
+    @GameTest
+    public void mendingKeepsTheItemButItDoesNothing(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            if (TemperConfig.get(Settings.MENDING) != MendingMode.KEEPS) {
+                helper.succeed();
+                return;
+            }
+            ItemStack sword = wornOut(bench);
+            bench.isTrue(!sword.isEmpty() && BrokenItems.isBroken(sword), "the sword should stay, broken");
+            bench.isTrue(sword.getHoverName().getString().equals("Iron Sword"), "the real name should be untouched");
+            bench.isTrue(sword.getStyledHoverName().getString().startsWith("Broken"), "the shown name should say it is broken");
+            bench.player.doTick();
+            bench.equal(bench.player.getAttributeValue(Attributes.ATTACK_DAMAGE), 1.0, "attack damage with a broken sword");
+            int points = Bench.points(sword, Enchantments.SHARPNESS);
+            sword.hurtAndBreak(5, bench.player, EquipmentSlot.MAINHAND);
+            bench.equal(Bench.points(sword, Enchantments.SHARPNESS), points, "progress from hitting with a broken sword");
+            bench.equal(sword.getDamageValue(), sword.getMaxDamage(), "damage of the broken sword");
+
+            sword.setDamageValue(0);
+            bench.player.doTick();
+            bench.isTrue(bench.player.getAttributeValue(Attributes.ATTACK_DAMAGE) > 5, "a repaired sword should cut again");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void mendingAsInVanillaOrOffLetsTheItemBreak(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            Bench.with(Settings.MENDING, MendingMode.VANILLA, () -> bench.isTrue(wornOut(bench).isEmpty(), "vanilla: the sword should be gone"));
+            Bench.with(Settings.MENDING, MendingMode.OFF, () -> {
+                bench.isTrue(wornOut(bench).isEmpty(), "off: the sword should be gone");
+                ItemStack bow = new ItemStack(Items.BOW);
+                bow.enchant(bench.enchantment(Enchantments.MENDING), 1);
+                bench.equal(bench.level(bow, Enchantments.MENDING), 0, "Mending put on while it is off");
+            });
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void mendingOnlyDrawsExperienceInVanillaMode(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            for (MendingMode mode : MendingMode.values()) {
+                Bench.with(Settings.MENDING, mode, () -> {
+                    ItemStack sword = bench.item(Items.IRON_SWORD, Enchantments.MENDING, 1);
+                    sword.setDamageValue(100);
+                    bench.player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+                    ExperienceOrb orb = new ExperienceOrb(helper.getLevel(), bench.player.getX(), bench.player.getY(), bench.player.getZ(), 10);
+                    bench.player.takeXpDelay = 0;
+                    orb.playerTouch(bench.player);
+                    bench.equal(sword.getDamageValue(), mode == MendingMode.VANILLA ? 80 : 100, "damage after 10 experience in mode " + mode);
+                });
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void unbreakingFiveNeverWears(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack axe = bench.item(Items.DIAMOND_AXE, Enchantments.UNBREAKING, 5);
+            ItemStack chestplate = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.UNBREAKING, 5);
+            ItemStack lesser = bench.item(Items.DIAMOND_AXE, Enchantments.UNBREAKING, 3);
+            for (int i = 0; i < 400; i++) {
+                axe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+                chestplate.hurtAndBreak(1, bench.player, EquipmentSlot.CHEST);
+                lesser.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+            }
+            bench.equal(axe.getDamageValue(), 0, "wear on an axe with Unbreaking V");
+            bench.equal(chestplate.getDamageValue(), 0, "wear on armour with Unbreaking V");
+            bench.isTrue(lesser.getDamageValue() > 130 && lesser.getDamageValue() < 270,
+                    "Unbreaking III should take about half of 400, took " + lesser.getDamageValue());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void mobsLevelTheirGearToo(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            LivingEntity zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
+            ItemStack helmet = bench.item(Items.IRON_HELMET, Enchantments.PROTECTION, 1);
+            zombie.setItemSlot(EquipmentSlot.HEAD, helmet);
+            helmet.hurtAndBreak(3, zombie, EquipmentSlot.HEAD);
+            bench.equal(Bench.points(helmet, Enchantments.PROTECTION), 3, "progress of a zombie's helmet");
+        }
+        helper.succeed();
+    }
+}
