@@ -18,6 +18,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.SmithingMenu;
@@ -156,6 +157,17 @@ public class SwappingGameTests {
                 ItemStack kept = bench.pickUp(WorkshopGameTests.anvil(bench, combined.copy(), plain), 2);
                 bench.equal(kept.get(TemperComponents.RESTING_ENCHANTMENTS), combined.get(TemperComponents.RESTING_ENCHANTMENTS),
                         "what rests, after combining while swapping is off");
+            });
+
+            Bench.with(Settings.FREE_RENAMES, false, () -> {
+                ItemStack restingOnly = new ItemStack(Items.DIAMOND_SWORD);
+                EnchantmentSwaps.rest(restingOnly, Enchantments.SMITE, 3);
+                AnvilMenu anvil = WorkshopGameTests.anvil(bench, bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 2), restingOnly);
+                anvil.setItemName("Edge");
+                ItemStack renamed = bench.pickUp(anvil, 2);
+                bench.equal(renamed.getHoverName().getString(), "Edge", "name of the renamed sword");
+                bench.equal(bench.resting(renamed, Enchantments.SMITE), 0, "Smite on a sword that was only renamed");
+                bench.equal(bench.resting(anvil.getSlot(1).getItem(), Enchantments.SMITE), 3, "Smite on the sword left in the anvil");
             });
 
             GrindstoneMenu grindstone = bench.open(new GrindstoneMenu(Bench.nextMenuId(), bench.player.getInventory(), bench.access()));

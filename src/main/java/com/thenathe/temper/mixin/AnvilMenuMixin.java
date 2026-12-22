@@ -104,9 +104,12 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
             boolean renamed = !input.getHoverName().equals(result.getHoverName());
             cost.set(renamed && !freeRenames ? 1 : 0);
             result.set(DataComponents.REPAIR_COST, input.getOrDefault(DataComponents.REPAIR_COST, 0));
-        } else if (onlyRenaming && freeRenames) {
-            cost.set(0);
-            temper$sparesAnvil = true;
+        } else if (onlyRenaming) {
+            // The second item stays in the anvil, so nothing of it may go onto the result.
+            if (freeRenames) {
+                cost.set(0);
+                temper$sparesAnvil = true;
+            }
         } else if (addition.has(DataComponents.STORED_ENCHANTMENTS)) {
             temper$setAside.forEach((enchantment, level) -> EnchantmentSwaps.rest(result, enchantment, level));
         } else if (!addition.isEmpty()) {
