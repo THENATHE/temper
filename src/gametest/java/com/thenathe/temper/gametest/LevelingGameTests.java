@@ -8,13 +8,14 @@ import com.thenathe.temper.leveling.ItemProgress;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -179,6 +180,52 @@ public class LevelingGameTests {
             zombie.setItemSlot(EquipmentSlot.HEAD, helmet);
             helmet.hurtAndBreak(3, zombie, EquipmentSlot.HEAD);
             bench.equal(Bench.points(helmet, Enchantments.PROTECTION), 3, "progress of a zombie's helmet");
+        }
+        helper.succeed();
+    }
+
+    /** What a creature leaves of the sword it holds when the player kills it. */
+    private static ItemStack fromCreature(Bench bench, ItemStack held, float dropChance) {
+        var level = bench.helper.getLevel();
+        Zombie zombie = bench.helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
+        zombie.setNoAi(true);
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, held.copy());
+        zombie.setDropChance(EquipmentSlot.MAINHAND, dropChance);
+        zombie.hurtServer(level, level.damageSources().playerAttack(bench.player), 1000.0F);
+        List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, zombie.getBoundingBox().inflate(2));
+        zombie.discard();
+        dropped.forEach(ItemEntity::discard);
+        return dropped.stream().map(ItemEntity::getItem).filter(stack -> stack.is(held.getItem())).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    @GameTest
+    public void creaturesGiveBrokenItemsBackWhateverMendingDoes(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            float pickedUp = 2.0F;
+            for (MendingMode mode : MendingMode.values()) {
+                Bench.with(Settings.MENDING, mode, () -> {
+                    ItemStack sword = bench.item(Items.IRON_SWORD, Enchantments.MENDING, 1);
+                    sword.setDamageValue(sword.getMaxDamage());
+                    bench.isTrue(ItemStack.matches(sword, fromCreature(bench, sword, pickedUp)), "a broken sword should drop in mode " + mode);
+                });
+            }
+            ItemStack stripped = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 1);
+            stripped.setDamageValue(stripped.getMaxDamage());
+            bench.isTrue(ItemStack.matches(stripped, fromCreature(bench, stripped, pickedUp)), "a broken sword whose Mending was moved to a book should drop");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void creaturesOwnGearNeverDropsWornOut(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            int dropped = 0;
+            for (int i = 0; i < 100; i++) {
+                ItemStack sword = fromCreature(bench, new ItemStack(Items.GOLDEN_SWORD), 1.0F);
+                bench.isTrue(!sword.isBroken(), "a sword without Mending dropped worn out");
+                dropped += sword.getCount();
+            }
+            bench.isTrue(dropped > 0 && dropped < 100, "some of 100 swords should drop and some be lost, not " + dropped);
         }
         helper.succeed();
     }
