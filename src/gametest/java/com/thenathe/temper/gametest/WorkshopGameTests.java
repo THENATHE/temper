@@ -4,7 +4,7 @@ import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.MendingMode;
-import com.thenathe.temper.leveling.EnchantmentProgress;
+import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
 import com.thenathe.temper.table.TableChoice.Status;
@@ -90,7 +90,7 @@ public class WorkshopGameTests {
         try (Bench bench = new Bench(helper)) {
             TemperTableMenu menu = openTable(bench, 5, true);
             ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 4, Enchantments.UNBREAKING, 2);
-            sword.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.SHARPNESS, 9, Enchantments.UNBREAKING, 7)));
+            sword.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.SHARPNESS, 9, Enchantments.UNBREAKING, 7)));
             menu.getSlot(0).set(sword);
             menu.getSlot(1).set(new ItemStack(Items.BOOK));
             menu.choose(bench.player, bench.enchantment(Enchantments.SHARPNESS));
@@ -175,8 +175,8 @@ public class WorkshopGameTests {
 
             ItemStack first = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 2);
             ItemStack second = first.copy();
-            first.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.SHARPNESS, 3)));
-            second.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.SHARPNESS, 4)));
+            first.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.SHARPNESS, 3)));
+            second.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.SHARPNESS, 4)));
             ItemStack combined = bench.pickUp(anvil(bench, first, second), 2);
             bench.equal(bench.level(combined, Enchantments.SHARPNESS), 2, "level of two equal swords combined");
             bench.equal(Bench.points(combined, Enchantments.SHARPNESS), 7, "progress of two swords combined");

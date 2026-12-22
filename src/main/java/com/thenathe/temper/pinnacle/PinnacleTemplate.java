@@ -27,7 +27,7 @@ public final class PinnacleTemplate {
             text("base_slot"),
             text("addition_slot"),
             slotIcons("sword", "pickaxe", "axe", "helmet", "chestplate", "leggings", "boots"),
-            List.of(Temper.id("container/slot/echo_shard")),
+            List.of(Temper.id("container/slot/shard_outline")),
             new Item.Properties().setId(KEY).rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)));
 
     private PinnacleTemplate() {

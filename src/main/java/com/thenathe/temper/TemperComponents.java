@@ -1,6 +1,6 @@
 package com.thenathe.temper;
 
-import com.thenathe.temper.leveling.EnchantmentProgress;
+import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.Registry;
@@ -11,8 +11,8 @@ import net.minecraft.util.Unit;
 /** What Temper stores on items. */
 public final class TemperComponents {
     // Progress changes on almost every use; without ignoreSwapAnimation the held item would bob each time.
-    public static final DataComponentType<EnchantmentProgress> PROGRESS = register("progress", builder -> builder
-            .persistent(EnchantmentProgress.CODEC).networkSynchronized(EnchantmentProgress.STREAM_CODEC).cacheEncoding().ignoreSwapAnimation());
+    public static final DataComponentType<UseProgress> PROGRESS = register("progress", builder -> builder
+            .persistent(UseProgress.CODEC).networkSynchronized(UseProgress.STREAM_CODEC).cacheEncoding().ignoreSwapAnimation());
 
     public static final DataComponentType<PinnacleHistory> PINNACLE_HISTORY = register("pinnacle_history", builder -> builder
             .persistent(PinnacleHistory.CODEC).networkSynchronized(PinnacleHistory.STREAM_CODEC));

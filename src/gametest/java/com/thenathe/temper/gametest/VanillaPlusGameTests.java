@@ -5,7 +5,7 @@ import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
-import com.thenathe.temper.leveling.EnchantmentProgress;
+import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import java.util.Map;
@@ -64,7 +64,7 @@ public class VanillaPlusGameTests {
 
     private static ItemStack usedElytra(Bench bench) {
         ItemStack elytra = bench.item(Items.ELYTRA, Enchantments.UNBREAKING, 2);
-        elytra.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.UNBREAKING, 41)));
+        elytra.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.UNBREAKING, 41)));
         elytra.setDamageValue(12);
         return elytra;
     }
@@ -72,7 +72,7 @@ public class VanillaPlusGameTests {
     private static ItemStack usedChestplate(Bench bench) {
         ItemStack chestplate = bench.item(Items.NETHERITE_CHESTPLATE, Enchantments.PROTECTION, 5, Enchantments.UNBREAKING, 5,
                 Enchantments.MENDING, 1, Enchantments.THORNS, 2);
-        chestplate.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.THORNS, 33)));
+        chestplate.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.THORNS, 33)));
         chestplate.set(TemperComponents.PINNACLE_HISTORY, new PinnacleHistory(3));
         chestplate.setDamageValue(77);
         return chestplate;
@@ -208,7 +208,7 @@ public class VanillaPlusGameTests {
             bench.equal(fresh.getOrDefault(DataComponents.REPAIR_COST, -1), 0, "repair cost after netherite scrap");
 
             ItemStack first = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.PROTECTION, 2);
-            first.set(TemperComponents.PROGRESS, new EnchantmentProgress(Map.of(Enchantments.PROTECTION, 5)));
+            first.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.PROTECTION, 5)));
             ItemStack firstJoined = join(bench, first, new ItemStack(Items.ELYTRA));
             ItemStack combined = bench.pickUp(anvil(bench, firstJoined, first.copy()), 2);
             bench.equal(Bench.points(combined, Enchantments.PROTECTION), 10, "progress of a joined item combined with a chestplate");

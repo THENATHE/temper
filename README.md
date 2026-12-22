@@ -1,5 +1,7 @@
 # Temper
 
+<img src="src/main/resources/assets/temper/icon.png" alt="Temper icon: a diamond sword on an anvil" width="96">
+
 Gear that gets better the more you use it, for Minecraft 26.4 (Fabric). Enchantments start at level I and level up through
 use, the enchanting table lets you pick what you want, anvil repairs cost materials instead of experience, and a finished
 item can go one level past the maximum.
@@ -169,11 +171,22 @@ Each player's own choices are in `config/temper-client.json`: `always_show_progr
 
 ## Testing
 
-Tested on Minecraft 26.4: 33 unit tests; 27 tests on a running server, in each Mending mode and together with Tax Free
-Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1; and one client on OpenGL with Sodium 0.9.4 and Vanilla+ Features.
+Tested on Minecraft 26.4: 33 unit tests; 35 tests on a running server, in each Mending mode and together with Tax Free
+Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1; and one client on OpenGL that went through the table, the
+tooltips, a broken item and a pinnacle upgrade, with Vanilla+ Features and Tax Free Levels beside it.
 
-Not tested: several players on one server, a Vulkan client, long play, balance, and other mods that change anvils or
-enchantments.
+Not tested: several players on one server, a separate client on a dedicated server, a Vulkan client, long play, balance,
+and other mods that change anvils or enchantments. Built but not yet seen working in a game: `guaranteed_drops`, a
+librarian making its own offers, creatures spawning with the new enchantments, and finding a template in an ancient city.
+
+## Known faults
+
+- While you hold broken shears, a broken brush or a broken flint and steel, that hand can't trade with a villager, mount
+  an animal or use an item frame. Use the other hand or another slot.
+- Combining a fresh item with an upgraded one in an anvil starts the upgrade price again at the first cost.
+- Broken shears still disarm tripwire.
+- A mistake in a `repair_overrides` entry is not reported: units that aren't a whole number become 1, and an unknown
+  material leaves the item unrepairable.
 
 ## Credits
 

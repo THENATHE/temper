@@ -5,7 +5,7 @@
   "item.temper.pinnacle_smithing_template.base_slot": "Put in a tool, weapon or piece of armor that has everything it can hold, all at maximum level",
   "item.temper.pinnacle_smithing_template.addition_slot": "Add an echo shard",
   "key.category.temper.temper": "Temper",
-  "key.temper.show_progress": "Show Enchantment Progress",
+  "key.temper.show_progress": "Show Levelling Progress",
   "temper.broken_name": "Broken %s",
   "temper.level_up": "%s: %s",
   "temper.tooltip.never_wears": "Never wears out",

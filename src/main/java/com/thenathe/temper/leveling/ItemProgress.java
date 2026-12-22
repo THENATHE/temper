@@ -24,8 +24,8 @@ public final class ItemProgress {
     private ItemProgress() {
     }
 
-    public static EnchantmentProgress get(ItemStack stack) {
-        return stack.getOrDefault(TemperComponents.PROGRESS, EnchantmentProgress.NONE);
+    public static UseProgress get(ItemStack stack) {
+        return stack.getOrDefault(TemperComponents.PROGRESS, UseProgress.NONE);
     }
 
     private static void set(ItemStack stack, Map<ResourceKey<Enchantment>, Integer> points) {
@@ -33,7 +33,7 @@ public final class ItemProgress {
         if (points.isEmpty()) {
             stack.remove(TemperComponents.PROGRESS);
         } else {
-            stack.set(TemperComponents.PROGRESS, new EnchantmentProgress(points));
+            stack.set(TemperComponents.PROGRESS, new UseProgress(points));
         }
     }
 
@@ -54,7 +54,7 @@ public final class ItemProgress {
         if (amount <= 0 || enchantments.isEmpty()) {
             return List.of();
         }
-        EnchantmentProgress before = get(stack);
+        UseProgress before = get(stack);
         Map<ResourceKey<Enchantment>, Integer> points = new HashMap<>(before.points());
         List<LevelUp> levelUps = new ArrayList<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
@@ -97,12 +97,12 @@ public final class ItemProgress {
 
     /** Forgets the progress of enchantments the item no longer has, so putting one back starts it afresh. */
     public static void forgetRemoved(ItemStack stack) {
-        EnchantmentProgress progress = stack.get(TemperComponents.PROGRESS);
+        UseProgress progress = stack.get(TemperComponents.PROGRESS);
         if (progress == null) {
             return;
         }
         ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        EnchantmentProgress kept = progress.keeping(key -> enchantments.keySet().stream().anyMatch(enchantment -> enchantment.is(key)));
+        UseProgress kept = progress.keeping(key -> enchantments.keySet().stream().anyMatch(enchantment -> enchantment.is(key)));
         if (kept != progress) {
             set(stack, new HashMap<>(kept.points()));
         }

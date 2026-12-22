@@ -13,6 +13,7 @@
         "issues": "https://github.com/THENATHE/temper/issues"
     },
     "license": "MIT",
+    "icon": "assets/temper/icon.png",
     "environment": "*",
     "entrypoints": {
         "main": [

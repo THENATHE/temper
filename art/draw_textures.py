@@ -168,7 +168,7 @@ def draw_font():
     for bits in range(7):
         top = bits * 8 + 3
         draw.rectangle((0, top, (1 << bits) - 1, top + 2), fill=(255, 255, 255, 255))
-    save(pieces, "font/bar.png")
+    save(pieces, "font/progress_bar.png")
 
     icons = Image.new("RGBA", (33, 11), CLEAR)
     for index, rows in enumerate((SWORD, PICKAXE, CHESTPLATE)):
@@ -228,7 +228,7 @@ def draw_row(name, face, light, shade):
 
 def main():
     save(from_rows(TEMPLATE), "item/pinnacle_smithing_template.png")
-    save(from_rows(ECHO_SHARD_SLOT), "gui/sprites/container/slot/echo_shard.png")
+    save(from_rows(ECHO_SHARD_SLOT), "gui/sprites/container/slot/shard_outline.png")
     save(from_rows(BOOKS), "gui/sprites/enchanting_table/books.png")
     save(from_rows(LEVELS), "gui/sprites/enchanting_table/levels.png")
     grindstone = from_rows(GRINDSTONE)

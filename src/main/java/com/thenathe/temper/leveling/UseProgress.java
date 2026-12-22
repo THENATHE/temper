@@ -17,20 +17,20 @@ import net.minecraft.world.item.enchantment.Enchantment;
  * entry, so an item survives losing the mod one of its enchantments came from. Every field of the saved form is
  * optional: later versions can add more without making older items unreadable.
  */
-public record EnchantmentProgress(Map<ResourceKey<Enchantment>, Integer> points) {
-    public static final EnchantmentProgress NONE = new EnchantmentProgress(Map.of());
+public record UseProgress(Map<ResourceKey<Enchantment>, Integer> points) {
+    public static final UseProgress NONE = new UseProgress(Map.of());
 
-    public static final Codec<EnchantmentProgress> CODEC = RecordCodecBuilder.create(fields -> fields.group(
+    public static final Codec<UseProgress> CODEC = RecordCodecBuilder.create(fields -> fields.group(
             Codec.unboundedMap(ResourceKey.codec(Registries.ENCHANTMENT), Codec.INT)
-                    .optionalFieldOf("points", Map.of()).forGetter(EnchantmentProgress::points)
-    ).apply(fields, EnchantmentProgress::new));
+                    .optionalFieldOf("points", Map.of()).forGetter(UseProgress::points)
+    ).apply(fields, UseProgress::new));
 
-    public static final StreamCodec<ByteBuf, EnchantmentProgress> STREAM_CODEC = ByteBufCodecs
+    public static final StreamCodec<ByteBuf, UseProgress> STREAM_CODEC = ByteBufCodecs
             .<ByteBuf, ResourceKey<Enchantment>, Integer, Map<ResourceKey<Enchantment>, Integer>>map(
                     HashMap::new, ResourceKey.streamCodec(Registries.ENCHANTMENT), ByteBufCodecs.VAR_INT)
-            .map(EnchantmentProgress::new, EnchantmentProgress::points);
+            .map(UseProgress::new, UseProgress::points);
 
-    public EnchantmentProgress {
+    public UseProgress {
         points = Map.copyOf(points);
     }
 
@@ -42,9 +42,9 @@ public record EnchantmentProgress(Map<ResourceKey<Enchantment>, Integer> points)
         return points.isEmpty();
     }
 
-    public EnchantmentProgress keeping(Predicate<ResourceKey<Enchantment>> kept) {
+    public UseProgress keeping(Predicate<ResourceKey<Enchantment>> kept) {
         Map<ResourceKey<Enchantment>, Integer> remaining = new HashMap<>(points);
         remaining.keySet().removeIf(kept.negate());
-        return remaining.size() == points.size() ? this : new EnchantmentProgress(remaining);
+        return remaining.size() == points.size() ? this : new UseProgress(remaining);
     }
 }
