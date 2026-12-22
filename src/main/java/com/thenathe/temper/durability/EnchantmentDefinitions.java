@@ -57,6 +57,8 @@ public final class EnchantmentDefinitions {
         Enchantment.EnchantmentDefinition old = access.temper$definition();
         access.temper$setDefinition(new Enchantment.EnchantmentDefinition(old.supportedItems(), old.primaryItems(), old.weight(),
                 MendingMode.GROWN_LEVEL, old.minCost(), old.maxCost(), old.anvilCost(), old.slots()));
+        // Fabric only takes the builder's outcome if one of the builder's own methods was called.
+        builder.exclusiveWith(access.temper$exclusiveSet());
     }
 
     private static <E> List<E> effects(Enchantment.Builder builder, DataComponentType<List<E>> type) {

@@ -42,7 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 public class WorkshopGameTests {
     private static final BlockPos TABLE = new BlockPos(2, 1, 3);
 
-    private static TemperTableMenu openTable(Bench bench, int shelves, boolean grindstone) {
+    static TemperTableMenu openTable(Bench bench, int shelves, boolean grindstone) {
         bench.helper.setBlock(TABLE, Blocks.ENCHANTING_TABLE);
         for (int i = 0; i < shelves; i++) {
             bench.helper.setBlock(TABLE.offset(-2 + i % 5, i / 5, 2), Blocks.BOOKSHELF);
@@ -52,7 +52,7 @@ public class WorkshopGameTests {
         return bench.open((TemperTableMenu) provider.createMenu(Bench.nextMenuId(), bench.player.getInventory(), bench.player));
     }
 
-    private static Status status(Bench bench, TemperTableMenu menu, ResourceKey<Enchantment> key) {
+    static Status status(Bench bench, TemperTableMenu menu, ResourceKey<Enchantment> key) {
         return TableChoices.find(menu.choices(), bench.enchantment(key)).map(TableChoice::status).orElse(null);
     }
 
@@ -130,7 +130,7 @@ public class WorkshopGameTests {
         helper.succeed();
     }
 
-    private static AnvilMenu anvil(Bench bench, ItemStack left, ItemStack right) {
+    static AnvilMenu anvil(Bench bench, ItemStack left, ItemStack right) {
         AnvilMenu menu = bench.open(new AnvilMenu(Bench.nextMenuId(), bench.player.getInventory(), bench.access()));
         menu.getSlot(0).set(left);
         menu.getSlot(1).set(right);
@@ -205,31 +205,33 @@ public class WorkshopGameTests {
     public void pinnacleUpgradeChargesOnce(GameTestHelper helper) {
         helper.setBlock(TABLE, Blocks.SMITHING_TABLE);
         try (Bench bench = new Bench(helper)) {
-            ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 3,
-                    Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
-            SmithingMenu menu = smithing(bench, sword);
-            bench.player.setExperienceLevels(29);
-            bench.isTrue(Pinnacle.isPreview(menu.getSlot(3).getItem()), "the result slot should show the item");
-            bench.isTrue(bench.pickUp(menu, 3).isEmpty(), "29 levels shouldn't be enough");
-            bench.player.setExperienceLevels(80);
-            ItemStack upgraded = bench.pickUp(menu, 3);
-            bench.isTrue(Pinnacle.isPinnacle(upgraded) && !Pinnacle.isPreview(upgraded), "the sword should be upgraded");
-            // With Tax Free Levels 30 levels cost what the first 30 levels take, wherever the player stands.
-            boolean flattened = FabricLoader.getInstance().isModLoaded("taxfreelevels");
-            bench.equal(bench.player.experienceLevel, flattened ? 77 : 50, "levels after one upgrade");
-            bench.equal(menu.getSlot(0).getItem().getCount(), 3, "templates left");
-            bench.equal(menu.getSlot(2).getItem().getCount(), 3, "echo shards left");
-            int raised = bench.level(upgraded, Enchantments.SHARPNESS) + bench.level(upgraded, Enchantments.LOOTING)
-                    + bench.level(upgraded, Enchantments.SWEEPING_EDGE);
-            bench.equal(raised, 12, "levels in all, one more than the maximum");
+            Bench.withUnbreakingLeftAlone(() -> {
+                ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 3,
+                        Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
+                SmithingMenu menu = smithing(bench, sword);
+                bench.player.setExperienceLevels(29);
+                bench.isTrue(Pinnacle.isPreview(menu.getSlot(3).getItem()), "the result slot should show the item");
+                bench.isTrue(bench.pickUp(menu, 3).isEmpty(), "29 levels shouldn't be enough");
+                bench.player.setExperienceLevels(80);
+                ItemStack upgraded = bench.pickUp(menu, 3);
+                bench.isTrue(Pinnacle.isPinnacle(upgraded) && !Pinnacle.isPreview(upgraded), "the sword should be upgraded");
+                // With Tax Free Levels 30 levels cost what the first 30 levels take, wherever the player stands.
+                boolean flattened = FabricLoader.getInstance().isModLoaded("taxfreelevels");
+                bench.equal(bench.player.experienceLevel, flattened ? 77 : 50, "levels after one upgrade");
+                bench.equal(menu.getSlot(0).getItem().getCount(), 3, "templates left");
+                bench.equal(menu.getSlot(2).getItem().getCount(), 3, "echo shards left");
+                int raised = bench.level(upgraded, Enchantments.SHARPNESS) + bench.level(upgraded, Enchantments.LOOTING)
+                        + bench.level(upgraded, Enchantments.SWEEPING_EDGE);
+                bench.equal(raised, 12, "levels in all, one more than the maximum");
 
-            menu = smithing(bench, upgraded);
-            bench.shiftClick(menu, 3);
-            ItemStack again = bench.carried(Items.DIAMOND_SWORD);
-            bench.isTrue(Pinnacle.isPinnacle(again) && !Pinnacle.isPreview(again), "a shift-click should upgrade too");
-            bench.equal(bench.player.experienceLevel, flattened ? 73 : 15, "levels after a second, dearer upgrade");
-            bench.isTrue(bench.level(again, Enchantments.SHARPNESS) != bench.level(upgraded, Enchantments.SHARPNESS)
-                    || bench.level(again, Enchantments.LOOTING) != bench.level(upgraded, Enchantments.LOOTING), "the extra level should move");
+                menu = smithing(bench, upgraded);
+                bench.shiftClick(menu, 3);
+                ItemStack again = bench.carried(Items.DIAMOND_SWORD);
+                bench.isTrue(Pinnacle.isPinnacle(again) && !Pinnacle.isPreview(again), "a shift-click should upgrade too");
+                bench.equal(bench.player.experienceLevel, flattened ? 73 : 15, "levels after a second, dearer upgrade");
+                bench.isTrue(bench.level(again, Enchantments.SHARPNESS) != bench.level(upgraded, Enchantments.SHARPNESS)
+                        || bench.level(again, Enchantments.LOOTING) != bench.level(upgraded, Enchantments.LOOTING), "the extra level should move");
+            });
         }
         helper.succeed();
     }
@@ -238,13 +240,15 @@ public class WorkshopGameTests {
     public void maxedChestplateTakesAnUpgrade(GameTestHelper helper) {
         helper.setBlock(TABLE, Blocks.SMITHING_TABLE);
         try (Bench bench = new Bench(helper)) {
-            bench.player.setExperienceLevels(30);
-            ItemStack unfinished = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 4);
-            bench.isTrue(smithing(bench, unfinished).getSlot(3).getItem().isEmpty(), "an unfinished chestplate shouldn't match");
-            ItemStack upgraded = bench.pickUp(smithing(bench, maxedChestplate(bench)), 3);
-            bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection after the upgrade");
-            bench.equal(bench.level(upgraded, Enchantments.THORNS), 3, "Thorns after the upgrade");
-            bench.equal(bench.player.experienceLevel, 0, "levels left");
+            Bench.withUnbreakingLeftAlone(() -> {
+                bench.player.setExperienceLevels(30);
+                ItemStack unfinished = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 4);
+                bench.isTrue(smithing(bench, unfinished).getSlot(3).getItem().isEmpty(), "an unfinished chestplate shouldn't match");
+                ItemStack upgraded = bench.pickUp(smithing(bench, maxedChestplate(bench)), 3);
+                bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection after the upgrade");
+                bench.equal(bench.level(upgraded, Enchantments.THORNS), 3, "Thorns after the upgrade");
+                bench.equal(bench.player.experienceLevel, 0, "levels left");
+            });
         }
         helper.succeed();
     }
@@ -320,19 +324,21 @@ public class WorkshopGameTests {
     public void everyWayOfTakingAnUpgradeCompletesIt(GameTestHelper helper) {
         helper.setBlock(TABLE, Blocks.SMITHING_TABLE);
         try (Bench bench = new Bench(helper)) {
-            for (int way = 0; way < 3; way++) {
-                SmithingMenu menu = smithing(bench, maxedChestplate(bench));
-                bench.player.setExperienceLevels(29);
-                bench.isTrue(takeAnotherWay(bench, menu, 3, way).isEmpty(), "29 levels shouldn't be enough, way " + way);
-                bench.player.setExperiencePoints(0);
-                bench.player.setExperienceLevels(30);
-                ItemStack upgraded = takeAnotherWay(bench, menu, 3, way);
-                bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection after taking the upgrade, way " + way);
-                bench.isTrue(!Pinnacle.isPreview(upgraded), "nothing should be left of the preview, way " + way);
-                bench.equal(bench.player.experienceLevel, 0, "levels left, way " + way);
-                bench.equal(menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount(), 3, "templates left, way " + way);
-                bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "the chestplate should be used up, way " + way);
-            }
+            Bench.withUnbreakingLeftAlone(() -> {
+                for (int way = 0; way < 3; way++) {
+                    SmithingMenu menu = smithing(bench, maxedChestplate(bench));
+                    bench.player.setExperienceLevels(29);
+                    bench.isTrue(takeAnotherWay(bench, menu, 3, way).isEmpty(), "29 levels shouldn't be enough, way " + way);
+                    bench.player.setExperiencePoints(0);
+                    bench.player.setExperienceLevels(30);
+                    ItemStack upgraded = takeAnotherWay(bench, menu, 3, way);
+                    bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection after taking the upgrade, way " + way);
+                    bench.isTrue(!Pinnacle.isPreview(upgraded), "nothing should be left of the preview, way " + way);
+                    bench.equal(bench.player.experienceLevel, 0, "levels left, way " + way);
+                    bench.equal(menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount(), 3, "templates left, way " + way);
+                    bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "the chestplate should be used up, way " + way);
+                }
+            });
         }
         helper.succeed();
     }

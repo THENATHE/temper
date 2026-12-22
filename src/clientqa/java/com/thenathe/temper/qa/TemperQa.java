@@ -8,13 +8,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
@@ -241,6 +244,95 @@ public final class TemperQa implements FabricClientGameTest {
         check("the upgraded chestplate is back", upgraded.is(Items.NETHERITE_CHESTPLATE) && upgraded.has(DataComponents.GLIDER) == vanillaPlus,
                 tooltip(slotOf(4)));
         shot("12-upgraded");
+        close();
+        swap();
+        showBars();
+    }
+
+    private void openInventory() {
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+    }
+
+    private int activeLevel(int hotbarSlot, String enchantment) {
+        context.waitTicks(5);
+        return world.getServer().computeOnServer(server -> {
+            ItemStack stack = server.getPlayerList().getPlayers().getFirst().getInventory().getItem(hotbarSlot);
+            return stack.getEnchantments().entrySet().stream().filter(entry -> entry.getKey().getRegisteredName().equals("minecraft:" + enchantment))
+                    .mapToInt(Map.Entry::getValue).findFirst().orElse(0);
+        });
+    }
+
+    private void swap() {
+        command("temper settings swappable_enchantments true");
+        give("hotbar.0", "diamond_pickaxe[enchantments={efficiency:3,fortune:2},temper:resting_enchantments={levels:{\"minecraft:silk_touch\":1}},"
+                + "temper:progress={points:{\"minecraft:efficiency\":300,\"minecraft:fortune\":400}}]");
+        give("hotbar.1", "netherite_sword[enchantments={sharpness:5,looting:3,sweeping_edge:3,unbreaking:5},"
+                + "temper:resting_enchantments={levels:{\"minecraft:smite\":3,\"minecraft:bane_of_arthropods\":6}},"
+                + "temper:progress={points:{\"minecraft:smite\":200}}]");
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(5);
+        context.getInput().pressKey(InputConstants.KEY_Y);
+        check("the key swaps the only choice on the held item at once", activeLevel(0, "silk_touch") == 1 && activeLevel(0, "fortune") == 0, screenName());
+        shot("13-swapped-in-hand");
+
+        openInventory();
+        hover(slotOf(0), IMAGE_WIDTH, IMAGE_HEIGHT);
+        check("the tooltip lists what rests", tooltip(slotOf(0)).stream().anyMatch(line -> line.contains("Fortune II (resting)")), tooltip(slotOf(0)));
+        shot("14-resting");
+        hover(slotOf(1), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("15-resting-pinnacle");
+        context.getInput().pressKey(InputConstants.KEY_Y);
+        context.waitTicks(5);
+        check("with several choices the key asks", screenName().equals("SwapScreen"), screenName());
+        shot("16-chooser");
+        context.getInput().pressKey(InputConstants.KEY_2);
+        context.waitTicks(5);
+        check("choosing one goes back to the inventory", screenName().equals("InventoryScreen"), screenName());
+        check("and makes it active", activeLevel(1, "sharpness") == 0 && activeLevel(1, "smite") + activeLevel(1, "bane_of_arthropods") >= 3,
+                tooltip(slotOf(1)));
+        hover(slotOf(1), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("17-chosen");
+        close();
+
+        command("gamemode creative @a");
+        context.runOnClient(client -> client.gui.setScreen(
+                new CreativeModeInventoryScreen(client.player, client.player.connection.enabledFeatures(), false)));
+        context.waitTicks(5);
+        hover(slotOf(0), 195, 136);
+        context.getInput().pressKey(InputConstants.KEY_Y);
+        check("the key works in the creative inventory", activeLevel(0, "fortune") == 2, screenName());
+        shot("18-creative");
+        close();
+        command("gamemode survival @a");
+    }
+
+    private void showBars() {
+        context.runOnClient(client -> {
+            for (KeyMapping key : client.options.keyMappings) {
+                if (key.getName().equals("key.temper.toggle_progress")) {
+                    check("the key for the bars starts unbound", key.isUnbound(), key.saveString());
+                    key.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_U));
+                }
+            }
+            KeyMapping.resetMapping();
+        });
+        openInventory();
+        hover(slotOf(0), IMAGE_WIDTH, IMAGE_HEIGHT);
+        int without = tooltip(slotOf(0)).size();
+        context.getInput().pressKey(InputConstants.KEY_U);
+        context.waitTicks(3);
+        check("the bars show without holding a key", tooltip(slotOf(0)).size() > without, tooltip(slotOf(0)));
+        shot("19-bars-always");
+        close();
+        context.getInput().pressKey(InputConstants.KEY_U);
+        context.waitTicks(3);
+        shot("20-bars-off-again");
+        openInventory();
+        check("pressing it again hides them", tooltip(slotOf(0)).size() == without, tooltip(slotOf(0)));
+        command("temper settings always_show_progress true");
+        context.waitTicks(5);
+        check("the server can show them to everyone", tooltip(slotOf(0)).size() > without, tooltip(slotOf(0)));
         close();
     }
 

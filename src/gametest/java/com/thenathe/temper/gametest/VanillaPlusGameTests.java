@@ -3,25 +3,35 @@ package com.thenathe.temper.gametest;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.durability.MendingPerks;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Elytra joined to chestplates by Vanilla+ Features. Only meaningful with that mod in the test run (see
@@ -84,7 +94,7 @@ public class VanillaPlusGameTests {
             ItemStack chestplate = usedChestplate(bench);
             ItemStack elytra = usedElytra(bench);
             ItemStack joined = join(bench, chestplate, elytra);
-            for (var component : java.util.List.of(DataComponents.ENCHANTMENTS, TemperComponents.PROGRESS,
+            for (var component : List.of(DataComponents.ENCHANTMENTS, TemperComponents.PROGRESS,
                     TemperComponents.PINNACLE_HISTORY, DataComponents.DAMAGE)) {
                 bench.equal(joined.get(component), chestplate.get(component), component + " on the joined item");
             }
@@ -120,10 +130,6 @@ public class VanillaPlusGameTests {
             bench.isTrue(wear > 280 && wear <= 300, "five minutes of flight should wear about 300, wore " + wear);
             bench.isTrue(points > 8 && points < 60, "five minutes of flight should teach about 30, taught " + points);
 
-            ItemStack lasting = join(bench, bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.UNBREAKING, 5), new ItemStack(Items.ELYTRA));
-            fly(bench, lasting, 60);
-            bench.equal(lasting.getDamageValue(), 0, "wear from flying with Unbreaking V");
-
             bench.player.stopFallFlying();
             bench.player.setOnGround(true);
             int before = Bench.points(joined, Enchantments.PROTECTION);
@@ -131,6 +137,114 @@ public class VanillaPlusGameTests {
             joined.hurtAndBreak(4, bench.player, EquipmentSlot.CHEST);
             bench.isTrue(Bench.points(joined, Enchantments.PROTECTION) >= before + 4, "hits should teach the joined item in full");
         });
+    }
+
+    @GameTest
+    public void flyingNeverWearsAnUnbreakableChestplate(GameTestHelper helper) {
+        run(helper, bench -> {
+            boolean neverWears = TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
+            for (Item chestplate : List.of(Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE, Items.LEATHER_CHESTPLATE)) {
+                ItemStack joined = join(bench, bench.item(chestplate, Enchantments.PROTECTION, 1, Enchantments.UNBREAKING, 5), usedElytra(bench));
+                fly(bench, joined, 600);
+                Temper.LOGGER.info("600 s of flight with Unbreaking V: {} wear", joined.getDamageValue());
+                bench.equal(joined.getDamageValue() == 0, neverWears, "ten minutes of flight leave " + joined + " unworn");
+                bench.isTrue(Bench.points(joined, Enchantments.PROTECTION) > 0, "flying should still teach it");
+                separate(bench, joined);
+                bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), usedElytra(bench)), "the elytra inside should be as it was");
+            }
+        });
+    }
+
+    @GameTest
+    public void swappingLeavesTheElytraAlone(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> {
+            ItemStack chestplate = usedChestplate(bench);
+            EnchantmentSwaps.rest(chestplate, Enchantments.FIRE_PROTECTION, 3);
+            ItemStack elytra = usedElytra(bench);
+            ItemStack joined = join(bench, chestplate, elytra);
+            bench.equal(joined.get(TemperComponents.RESTING_ENCHANTMENTS), chestplate.get(TemperComponents.RESTING_ENCHANTMENTS), "what rests on the joined item");
+
+            bench.hold(joined);
+            EnchantmentSwaps.request(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(Enchantments.FIRE_PROTECTION));
+            bench.equal(bench.level(joined, Enchantments.FIRE_PROTECTION), 3, "Fire Protection after the swap");
+            bench.equal(bench.resting(joined, Enchantments.PROTECTION), 5, "Protection at rest, with its pinnacle level");
+            bench.isTrue(joined.has(DataComponents.GLIDER), "it should keep its wings");
+            fly(bench, joined, 5);
+            bench.isTrue(bench.player.isFallFlying(), "and still fly");
+
+            bench.hold(joined);
+            EnchantmentSwaps.request(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(Enchantments.PROTECTION));
+            ItemStack back = separate(bench, joined);
+            bench.isTrue(ItemStack.isSameItem(back, chestplate) && !back.has(DataComponents.GLIDER), "the chestplate should come off");
+            bench.equal(back.get(DataComponents.ENCHANTMENTS), chestplate.get(DataComponents.ENCHANTMENTS), "enchantments after swapping there and back");
+            bench.equal(back.get(TemperComponents.RESTING_ENCHANTMENTS), chestplate.get(TemperComponents.RESTING_ENCHANTMENTS), "what rests after taking it apart");
+            bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra should come back as it was");
+        }));
+    }
+
+    private static BlockPos findGrave(Bench bench) {
+        return BlockPos.betweenClosedStream(bench.player.getBoundingBox().inflate(4))
+                .filter(pos -> bench.helper.getLevel().getBlockState(pos).is(Blocks.MOSSY_STONE_BRICK_WALL))
+                .map(BlockPos::immutable).findFirst().orElseThrow(() -> new AssertionError("no grave near " + bench.player.blockPosition()));
+    }
+
+    private static List<ItemEntity> lyingAbout(Bench bench) {
+        return bench.helper.getLevel().getEntitiesOfClass(ItemEntity.class, bench.player.getBoundingBox().inflate(6));
+    }
+
+    private static void openGrave(Bench bench, BlockPos grave) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(grave), Direction.UP, grave, false);
+        bench.player.gameMode.useItemOn(bench.player, bench.helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static void dieWith(Bench bench, ItemStack sword, ItemStack chestplate) {
+        bench.player.getInventory().clearContent();
+        bench.player.getInventory().setItem(4, sword.copy());
+        bench.player.setItemSlot(EquipmentSlot.CHEST, chestplate.copy());
+        bench.player.kill(bench.helper.getLevel());
+        bench.isTrue(bench.player.isDeadOrDying(), "the player should have died");
+        bench.isTrue(lyingAbout(bench).isEmpty(), "nothing should lie beside the grave");
+    }
+
+    @GameTest
+    public void gravesGiveBackWhatMendingPerksApplyTo(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(values -> values.with(Settings.MENDING_PERKS, true).with(Settings.SWAPPABLE_ENCHANTMENTS, true), () -> {
+            if (TemperConfig.get(Settings.MENDING) == MendingMode.OFF) {
+                return;
+            }
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.AIR);
+            ItemStack sword = bench.item(Items.NETHERITE_SWORD, Enchantments.SMITE, 6, Enchantments.MENDING, 1, Enchantments.UNBREAKING, 5,
+                    Enchantments.LOOTING, 2);
+            sword.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.LOOTING, 12, Enchantments.BANE_OF_ARTHROPODS, 5)));
+            sword.set(TemperComponents.PINNACLE_HISTORY, new PinnacleHistory(2));
+            EnchantmentSwaps.rest(sword, Enchantments.BANE_OF_ARTHROPODS, 3);
+            ItemStack chestplate = usedChestplate(bench);
+            bench.isTrue(MendingPerks.isEligible(sword) && MendingPerks.isEligible(chestplate), "both should have the perks");
+
+            dieWith(bench, sword, chestplate);
+            BlockPos grave = findGrave(bench);
+            bench.respawn();
+            bench.isTrue(bench.player.getInventory().isEmpty(), "the player should come back with nothing");
+            openGrave(bench, grave);
+            bench.isTrue(ItemStack.matches(bench.player.getInventory().getItem(4), sword), "the sword should be back as it was");
+            bench.isTrue(ItemStack.matches(bench.player.getItemBySlot(EquipmentSlot.CHEST), chestplate), "the chestplate should be back on as it was");
+            bench.equal(bench.player.getInventory().countItem(Items.NETHERITE_SWORD), 1, "swords");
+            bench.isTrue(lyingAbout(bench).isEmpty(), "nothing should lie about after opening the grave");
+            bench.isTrue(!helper.getLevel().getBlockState(grave).is(Blocks.MOSSY_STONE_BRICK_WALL), "the grave should be gone");
+
+            dieWith(bench, sword, chestplate);
+            grave = findGrave(bench);
+            bench.respawn();
+            bench.player.setShiftKeyDown(true);
+            openGrave(bench, grave);
+            bench.player.setShiftKeyDown(false);
+            List<ItemEntity> spilled = lyingAbout(bench).stream().filter(item -> item.getItem().is(Items.NETHERITE_SWORD)).toList();
+            bench.equal(spilled.size(), 1, "swords spilled from the grave");
+            ItemEntity item = spilled.getFirst();
+            bench.isTrue(ItemStack.matches(item.getItem(), sword), "the spilled sword should be as it was");
+            bench.isTrue(MendingPerks.neverDespawns(item) && item.fireImmune(), "a spilled sword should last");
+            lyingAbout(bench).forEach(ItemEntity::discard);
+        }));
     }
 
     @GameTest
@@ -144,8 +258,8 @@ public class VanillaPlusGameTests {
                     bench.equal(joined.getMaxDamage() - joined.getDamageValue(), 1, "durability left after flying it out in mode " + mode);
                     bench.isTrue(!BrokenItems.looksBroken(joined), "with one point left it still protects, so it isn't broken");
                     joined.hurtAndBreak(3, bench.player, EquipmentSlot.CHEST);
-                    bench.equal(joined.isEmpty(), mode != MendingMode.KEEPS, "gone after a hit in mode " + mode);
-                    if (mode == MendingMode.KEEPS) {
+                    bench.equal(joined.isEmpty(), !mode.keepsBroken(), "gone after a hit in mode " + mode);
+                    if (mode.keepsBroken()) {
                         bench.isTrue(BrokenItems.isBroken(joined), "it should be broken");
                         fly(bench, joined, 3);
                         bench.isTrue(!bench.player.isFallFlying() || joined.getDamageValue() == joined.getMaxDamage(), "a broken one shouldn't wear");
@@ -163,7 +277,7 @@ public class VanillaPlusGameTests {
 
     @GameTest
     public void joinedChestplateTakesAnUpgrade(GameTestHelper helper) {
-        run(helper, bench -> {
+        run(helper, bench -> Bench.withUnbreakingLeftAlone(() -> {
             ItemStack elytra = usedElytra(bench);
             ItemStack joined = join(bench, WorkshopGameTests.maxedChestplate(bench), elytra);
             bench.isTrue(Pinnacle.isReady(joined, helper.getLevel().registryAccess()), "a joined chestplate should be ready");
@@ -180,7 +294,7 @@ public class VanillaPlusGameTests {
             bench.equal(bench.level(back, Enchantments.PROTECTION), 5, "Protection after taking it apart");
             bench.equal(back.get(TemperComponents.PINNACLE_HISTORY), new PinnacleHistory(1), "count of upgrades after taking it apart");
             bench.isTrue(!back.has(DataComponents.GLIDER) && ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra should come off whole");
-        });
+        }));
     }
 
     @GameTest

@@ -150,6 +150,8 @@ public class WorldGameTests {
         helper.assertTrue(sent.get(Enchantments.SHARPNESS.identifier()).isEmpty(), "clients should read Sharpness from their own files");
         Optional<Tag> unbreaking = sent.get(Enchantments.UNBREAKING.identifier());
         helper.assertTrue(unbreaking.isPresent(), "clients should be sent the changed Unbreaking");
+        boolean mendingChanged = sent.get(Enchantments.MENDING.identifier()).isPresent();
+        helper.assertValueEqual(mendingChanged, TemperConfig.get(Settings.MENDING) == MendingMode.GROWS, "clients are sent a changed Mending");
         helper.assertValueEqual(unbreakingMaximumOnClient(helper, unbreaking), 5, "maximum of Unbreaking on a client");
         helper.assertValueEqual(unbreakingMaximumOnClient(helper, Optional.empty()), 3, "maximum on a client of a server that leaves it alone");
         helper.succeed();

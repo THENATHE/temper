@@ -1,6 +1,7 @@
 package com.thenathe.temper.mixin;
 
 import java.util.List;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,9 @@ public interface EnchantmentBuilderAccessor {
     @Mutable
     @Accessor("definition")
     void temper$setDefinition(Enchantment.EnchantmentDefinition definition);
+
+    @Accessor("exclusiveSet")
+    HolderSet<Enchantment> temper$exclusiveSet();
 
     /** The list of effects of one kind, which can be added to and emptied. */
     @Invoker("getEffectsList")

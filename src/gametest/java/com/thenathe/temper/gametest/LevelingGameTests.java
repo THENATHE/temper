@@ -85,7 +85,7 @@ public class LevelingGameTests {
     @GameTest
     public void mendingKeepsTheItemButItDoesNothing(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
-            if (TemperConfig.get(Settings.MENDING) != MendingMode.KEEPS) {
+            if (!TemperConfig.get(Settings.MENDING).keepsBroken()) {
                 helper.succeed();
                 return;
             }
@@ -139,7 +139,7 @@ public class LevelingGameTests {
     }
 
     @GameTest
-    public void mendingOnlyDrawsExperienceInVanillaMode(GameTestHelper helper) {
+    public void mendingAtTheFirstLevelOnlyDrawsExperienceInVanillaMode(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
             for (MendingMode mode : MendingMode.values()) {
                 Bench.with(Settings.MENDING, mode, () -> {
@@ -167,8 +167,9 @@ public class LevelingGameTests {
                 chestplate.hurtAndBreak(1, bench.player, EquipmentSlot.CHEST);
                 lesser.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
             }
-            bench.equal(axe.getDamageValue(), 0, "wear on an axe with Unbreaking V");
-            bench.equal(chestplate.getDamageValue(), 0, "wear on armour with Unbreaking V");
+            boolean neverWears = TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
+            bench.equal(axe.getDamageValue() == 0, neverWears, "an axe with Unbreaking V is unworn");
+            bench.equal(chestplate.getDamageValue() == 0, neverWears, "armour with Unbreaking V is unworn");
             bench.isTrue(lesser.getDamageValue() > 130 && lesser.getDamageValue() < 270,
                     "Unbreaking III should take about half of 400, took " + lesser.getDamageValue());
         }

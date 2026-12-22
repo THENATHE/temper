@@ -89,10 +89,14 @@ tasks.named('runGameTest') {
         runDir.mkdirs()
         new File(runDir, 'eula.txt').text = 'eula=true\n'
         delete file('build/run/gameTest/world'), file('build/run/gameTest/config/temper.json'), file('build/run/gameTest/mods')
-        // -Pmending=vanilla or -Pmending=off runs the tests in a world with that setting.
+        // -Pmending=<mode> runs the tests in a world with that kind of Mending, and -Psettings=<json> with any settings.
         if (project.hasProperty('mending')) {
             file('build/run/gameTest/config').mkdirs()
             file('build/run/gameTest/config/temper.json').text = "{\"mending\": \"${project.property('mending')}\"}"
+        }
+        if (project.hasProperty('settings')) {
+            file('build/run/gameTest/config').mkdirs()
+            file('build/run/gameTest/config/temper.json').text = project.property('settings')
         }
         // -PotherMods=<jar>,<jar> adds other mods. Vanilla+ Features brings in the tests of elytra joined to chestplates.
         if (project.hasProperty('otherMods')) {
