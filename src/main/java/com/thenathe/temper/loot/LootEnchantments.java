@@ -5,6 +5,8 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.leveling.ItemProgress;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -24,7 +26,7 @@ public final class LootEnchantments {
     /** What a loot table may choose from for this item: books have a list of their own, and nothing switched off is given. */
     public static Optional<HolderSet<Enchantment>> options(Optional<HolderSet<Enchantment>> options, ItemStack stack, HolderLookup.Provider registries) {
         if (options.isEmpty()) {
-            return options;
+            return withoutDisabledFromAll(registries);
         }
         HolderSet<Enchantment> chosen = options.get();
         boolean isOrdinaryLoot = chosen.unwrapKey().filter(EnchantmentTags.ON_RANDOM_LOOT::equals).isPresent();
@@ -41,6 +43,12 @@ public final class LootEnchantments {
 
     private static Optional<HolderSet<Enchantment>> booksForAnyChest(HolderLookup.Provider registries) {
         return registries.lookupOrThrow(Registries.ENCHANTMENT).get(TemperTags.ON_RANDOM_LOOT_BOOKS).map(books -> books);
+    }
+
+    /** A loot table that names no enchantments picks from all of them, which only needs a list when some are switched off. */
+    private static Optional<HolderSet<Enchantment>> withoutDisabledFromAll(HolderLookup.Provider registries) {
+        List<Holder<Enchantment>> all = new ArrayList<>(registries.lookupOrThrow(Registries.ENCHANTMENT).listElements().toList());
+        return all.removeIf(DisabledEnchantments::isDisabled) ? Optional.of(HolderSet.direct(all)) : Optional.empty();
     }
 
     private static HolderSet<Enchantment> withoutDisabled(HolderSet<Enchantment> enchantments) {

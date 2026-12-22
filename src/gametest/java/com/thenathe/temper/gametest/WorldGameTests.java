@@ -38,8 +38,10 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -172,6 +174,20 @@ public class WorldGameTests {
             Files.writeString(file, before);
             TemperConfig.reload();
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void noChestGivesAnEmptyEnchantedBook(GameTestHelper helper) {
+        LootParams params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                .create(LootContextParamSets.CHEST);
+        var anyEnchantment = EnchantRandomlyFunction.randomEnchantment().build();
+        Bench.with(Settings.MENDING, MendingMode.OFF, () -> {
+            for (int i = 0; i < 1000; i++) {
+                ItemStack book = anyEnchantment.apply(new ItemStack(Items.BOOK), new LootContext.Builder(params).create(Optional.empty()));
+                helper.assertTrue(!EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty(), "found an enchanted book with nothing in it");
+            }
+        });
         helper.succeed();
     }
 }
