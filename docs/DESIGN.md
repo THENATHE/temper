@@ -44,7 +44,7 @@ its maximum, and the colour of its name.
 Settings
 - Settings the game reads while loading a world wait for the next load. An edit to the file on the title screen needs
   `/temper reload` or a restart.
-- A file with a mistake in it is never written over. Unknown entries are kept.
+- A file with a mistake in it is never written over: a command only writes the setting it changes. Unknown entries are kept.
 
 Levelling
 - Broken items and creative players earn nothing.

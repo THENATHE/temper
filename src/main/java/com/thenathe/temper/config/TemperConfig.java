@@ -66,7 +66,7 @@ public final class TemperConfig {
     public static <T> void change(Setting<T> setting, T value) {
         saved = saved.with(setting, value);
         running = saved.keepingLoadedFrom(running);
-        save();
+        save(setting);
     }
 
     /** True if the file holds a value the running world hasn't taken up yet. */
@@ -114,7 +114,8 @@ public final class TemperConfig {
         throw new JsonParseException("the file isn't a JSON object");
     }
 
-    private static void save() {
+    /** Only the changed setting is written, so a mistake elsewhere in the file stays there to be put right. */
+    private static void save(Setting<?> changed) {
         JsonObject json = new JsonObject();
         try {
             if (Files.isRegularFile(file())) {
@@ -124,7 +125,8 @@ public final class TemperConfig {
             LOGGER.warn("Couldn't read {} before saving; not saving over it", file(), failure);
             return;
         }
-        write(saved.writeInto(json));
+        saved.writeOne(changed, json);
+        write(json);
     }
 
     private static void write(JsonObject json) {

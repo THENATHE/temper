@@ -78,7 +78,8 @@ public final class SettingValues {
         return json;
     }
 
-    private <T> void writeOne(Setting<T> setting, JsonObject json) {
+    /** Writes one setting into {@code json} and leaves the rest of it as it is. */
+    <T> void writeOne(Setting<T> setting, JsonObject json) {
         json.add(setting.key(), setting.writer().apply(get(setting)));
     }
 }

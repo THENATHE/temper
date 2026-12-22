@@ -1,9 +1,15 @@
 package com.thenathe.temper.gametest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.MendingMode;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +18,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -143,6 +150,28 @@ public class WorldGameTests {
         helper.assertTrue(unbreaking.isPresent(), "clients should be sent the changed Unbreaking");
         helper.assertValueEqual(unbreakingMaximumOnClient(helper, unbreaking), 5, "maximum of Unbreaking on a client");
         helper.assertValueEqual(unbreakingMaximumOnClient(helper, Optional.empty()), 3, "maximum on a client of a server that leaves it alone");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void commandLeavesTheRestOfTheFileAlone(GameTestHelper helper) throws IOException {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("temper.json");
+        String before = Files.readString(file);
+        var server = helper.getLevel().getServer();
+        try {
+            JsonObject edited = TemperConfig.parse(before);
+            JsonElement rules = JsonParser.parseString("[{\"item\": \"minecraft:mace\", \"material\": \"minecraft:stick\", \"units\": 900}]");
+            edited.add("repair_overrides", rules);
+            Files.writeString(file, edited.toString());
+            TemperConfig.reload();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "temper settings pinnacle_base_cost 31");
+            JsonObject after = TemperConfig.parse(Files.readString(file));
+            helper.assertValueEqual(after.get("pinnacle_base_cost").getAsInt(), 31, "the changed setting in the file");
+            helper.assertValueEqual(after.get("repair_overrides"), rules, "a list with a mistake in it");
+        } finally {
+            Files.writeString(file, before);
+            TemperConfig.reload();
+        }
         helper.succeed();
     }
 }
