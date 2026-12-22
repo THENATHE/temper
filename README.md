@@ -19,7 +19,9 @@ Every enchantment on an item earns one point each time the item would lose durab
 point of durability a hit would cost, and one more for each hostile creature you kill while wearing it. Durable gear
 needs more points per level. Unbreaking never slows this down.
 
-Hold Left Control over an item to see a progress bar under each enchantment, and what repairs the item.
+Hold Left Control over an item to see a progress bar under each enchantment, and what repairs the item. To see the bars
+all the time, set a key for "Always Show Levelling Progress" under Controls and press it, or turn on `always_show_progress`
+on the server for everyone.
 
 ### An enchanting table where you choose
 
@@ -41,13 +43,34 @@ Librarians sell unidentified books that show their enchantment once you have bou
 
 Unbreaking goes up to V. Each level ignores another quarter of the wear, and at V the item never wears out.
 
-Mending has three modes:
+Mending has five modes:
 
 | `mending` | What it does |
 |---|---|
 | `keeps` (default) | It no longer repairs with experience. When the item runs out of durability it stays, broken, and does nothing until you repair it. |
 | `vanilla` | As in the unmodded game. |
 | `off` | It can't be obtained, and does nothing on items that already have it. |
+| `pinnacle` | As `keeps`. A pinnacle upgrade can raise it to II, which also repairs with experience as in the unmodded game. |
+| `grows` | As `keeps`. Anvil repairs bring it to II, where experience also repairs a tenth of what it would in the unmodded game. A pinnacle upgrade can raise II to III, which repairs in full. |
+
+In `grows`, Mending reaches II once anvils have restored the item's whole durability, however many repairs that took.
+`mending_growth_repairs` changes how often over. Wear doesn't bring it on. In both of these modes a finished item doesn't
+need Mending.
+
+An item with Unbreaking V never wears, so there is nothing for Mending to repair on it. Turn off
+`unbreaking_five_never_wears`, or give Mending something else to do:
+
+### Mending perks
+
+Off by default (`mending_perks`). An item with Mending and Unbreaking at its maximum then gets these, whichever Mending mode
+is on except `off`. Each has its own setting, and 0 or `false` turns it off:
+
+- Experience orbs you pick up are worth 10% more for each such item you hold or wear.
+- Looting on such a weapon has a 25% chance to count one level higher for a kill, and Fortune on such a tool for a block.
+- Lying in the world, the item never despawns and doesn't burn in fire or lava. The void, cactus and explosions still
+  destroy it.
+
+Items in a Vanilla+ Features grave come back as they were, and get the last perk when they spill out of one.
 
 ### Repairs without experience
 
@@ -81,12 +104,25 @@ their progress is added up instead.
 Axes and tridents can have sword enchantments, except Sweeping Edge, which stays with swords. Bows can have Mending and
 Infinity together.
 
+### Enchantments you can swap
+
+Off by default (`swappable_enchantments`). One item can then have enchantments that exclude each other, such as Fortune and
+Silk Touch. One is active and the others rest. A resting one does nothing and earns nothing, and keeps its level and
+progress. The table adds one at rest at level I, and combining two items in an anvil brings them over too.
+
+Press Y with the item in your hand, or with the pointer on it in your inventory or a chest. With one resting enchantment they
+swap at once; with more you choose. Swapping is free. If the setting is turned off again, resting enchantments stay on the
+item and wait.
+
 ### Pinnacle upgrades
 
 An item with everything it needs, all at maximum level, is ready for a pinnacle upgrade. Its tooltip says so, with a small
 sparkling sword, pickaxe or chestplate. In a smithing table, a pinnacle smithing template, the item and an echo shard raise
 one enchantment, picked at random, to one level above its maximum. That costs 30 levels, and 5 more each further time. Doing
 it again moves the extra level to another enchantment.
+
+`pinnacle_per_item` lets an item have more than one. Until it has that many, an upgrade picks one that isn't above its
+maximum yet and leaves the others alone. With 0 there is no limit, and nothing ever moves.
 
 Templates lie in one of ten ancient city chests. A template, seven diamonds and a sculk catalyst make two.
 
@@ -103,8 +139,23 @@ What an item needs:
 - Combat enchantments are the ones swords have, and Impaling.
 - Mending, Thorns, Fire Aspect, Punch and Knockback aren't needed and never go up, but if they are there they must be at
   their maximum. The list can be changed.
-- Enchantments with a single level, such as Silk Touch, never go up, and neither does Unbreaking while V never wears out.
+- Enchantments with a single level never go up, and neither does Unbreaking while V never wears out. Silk Touch can with
+  `silk_touch_pinnacle`. Mending can in two of its modes, even though it is on the list.
 - Curses rule an item out.
+
+With swappable enchantments, those that exclude each other share one place. Resting ones aren't needed and aren't picked
+while the item has room for another upgrade. Once it is full, further upgrades raise the rest of a raised set, active or
+resting, if they are at their maximum: with a limit of one, a sword can end up with Sharpness, Smite and Bane of Arthropods
+all above it. After that, the next upgrade puts the whole set back and raises something else. A resting one is also picked if
+nothing active is left to raise.
+
+### Silk Touch II
+
+Off by default (`silk_touch_pinnacle`). A pinnacle upgrade can then raise Silk Touch to II, which picks up blocks that nothing
+else does: budding amethyst, spawners with their creature, farmland and dirt paths. They leave no experience. Placed
+again, a spawner makes the same creature. `silk_touch_pinnacle_blocks` is the list; `minecraft:trial_spawner`,
+`minecraft:vault`, `minecraft:reinforced_deepslate`, `minecraft:suspicious_sand` and `minecraft:suspicious_gravel` are worth
+considering.
 
 ## Requirements
 
@@ -127,18 +178,29 @@ are on. Those marked * take effect the next time the world is loaded.
 | `no_anvil_books` | `true` | Anvils refuse enchanted books, also with other books. |
 | `guaranteed_drops` | `false` | Creatures always drop special enchanted gear, and tridents. |
 | `randomized_librarians` | `true` | Librarians sell unidentified books. |
-| `mending` * | `"keeps"` | `keeps`, `vanilla` or `off`. |
+| `always_show_progress` | `false` | Progress bars always show, for everyone. |
+| `mending` * | `"keeps"` | `keeps`, `vanilla`, `off`, `pinnacle` or `grows`. |
+| `mending_growth_repairs` | `1.0` | How often over the full durability has to be repaired before Mending reaches II in `grows`. |
+| `mending_perks` | `false` | Perks for items with Mending and Unbreaking at its maximum. |
+| `mending_perk_experience_percent` | `10` | Extra experience from orbs, for each such item. |
+| `mending_perk_looting_percent` | `25` | Chance that Looting counts one level higher. |
+| `mending_perk_fortune_percent` | `25` | Chance that Fortune counts one level higher. |
+| `mending_perk_no_despawn` | `true` | Such items don't despawn. |
+| `mending_perk_lava_proof` | `true` | Such items don't burn. |
 | `sword_enchantments_on_axes` | `true` | |
 | `sword_enchantments_on_tridents` | `true` | |
 | `mending_with_infinity` | `true` | Both on one bow. |
+| `swappable_enchantments` | `false` | Enchantments that exclude each other on one item. |
 | `material_repair` | `true` | The free repairs and the table above. |
 | `free_renames` | `true` | |
 | `repair_overrides` | `[]` | Your own repair rules, see below. |
 | `pinnacle` * | `true` | Pinnacle upgrades. |
 | `pinnacle_base_cost` | `30` | Levels for the first upgrade. |
 | `pinnacle_cost_step` | `5` | Levels added for each further one. |
-| `pinnacle_per_item` | `1` | How many enchantments may be above their maximum at once. |
+| `pinnacle_per_item` | `1` | How many enchantments may be above their maximum at once. 0: no limit. |
 | `pinnacle_excluded` | the five above | Enchantments that aren't needed and never go up. |
+| `silk_touch_pinnacle` | `false` | Upgrades can raise Silk Touch to II. |
+| `silk_touch_pinnacle_blocks` | the four above | What Silk Touch II picks up. Tags start with `#`. |
 
 A repair rule names an item, a material and how many make a full repair. Tags start with `#`:
 
@@ -148,10 +210,26 @@ A repair rule names an item, a material and how many make a full repair. Tags st
 ]
 ```
 
-Each player's own choices are in `config/temper-client.json`: `always_show_progress`, `show_key_hint`,
-`progress_bar_width` and `level_up_notice`. The key can be changed under Controls.
+An entry with a mistake in it is left out. The log and `/temper reload` say which one and why.
 
-`/temper progress <targets> <points>` gives held items progress, for operators.
+Each player's own choices are in `config/temper-client.json`: `always_show_progress`, `show_key_hint`,
+`progress_bar_width` and `level_up_notice`. The keys can be changed under Controls.
+
+## Commands
+
+For operators. They work on the item in the main hand, yours if you name nobody.
+
+| Command | |
+|---|---|
+| `/temper settings [name] [value]` | Shows or changes settings. |
+| `/temper reload` | Reads the settings file again. |
+| `/temper progress <targets> <points>` | Gives every active enchantment that many points. |
+| `/temper max [targets]` | Brings every enchantment on the item to its maximum, but not above. |
+| `/temper max full [targets]` | Also adds what the item needs for a pinnacle upgrade. Where enchantments exclude each other it adds the first by name. |
+| `/temper pinnacle [targets] [enchantment]` | Raises one enchantment above its maximum: the one you name, or a random one. |
+
+`/temper pinnacle` is free, works on unfinished items and ignores `pinnacle_per_item`: use it twice and two are raised. A
+later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Good to know
 
@@ -159,34 +237,34 @@ Each player's own choices are in `config/temper-client.json`: `always_show_progr
 - A broken item keeps its enchantments and progress, and can be stored anywhere.
 - Wings joined to a chestplate by another mod wear every second in the air. Only about one in ten of those counts as
   progress.
-- Removing an enchantment forgets its progress.
+- Removing an enchantment forgets its progress. A resting one keeps it.
+- A grindstone takes resting enchantments off with the others.
+- When an enchantment leaves an item, one that rested because of it becomes active.
+- A spawner picked up with Silk Touch II only gives its creature back in the world it came from.
 
 ## Other mods
 
 - **Tax Free Levels** works alongside. Upgrades cost what the first 30 levels take, wherever you stand.
 - **Vanilla+ Features** works alongside. A chestplate keeps its enchantments, progress and upgrades when an elytra is
-  joined to it and taken off again, and can level and be upgraded while joined.
+  joined to it and taken off again, and can level, swap and be upgraded while joined. With Unbreaking V, flying doesn't wear
+  it at all. Its graves give everything back as it was.
 - Temper doesn't run beside Penchant or Menderman, because they change the same things. Fabric warns about Simple Smithing
   Overhaul for the same reason.
 
 ## Testing
 
-Tested on Minecraft 26.4: 33 unit tests; 35 tests on a running server, in each Mending mode and together with Tax Free
-Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1; and one client on OpenGL that went through the table, the
-tooltips, a broken item and a pinnacle upgrade, with Vanilla+ Features and Tax Free Levels beside it.
+Tested on Minecraft 26.4: 56 unit tests; 60 tests on a running server, in each Mending mode and together with Tax Free
+Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1, including its graves and joined elytra; and one client on
+OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, swapping and the progress bars, with
+Vanilla+ Features beside it.
 
 Not tested: several players on one server, a separate client on a dedicated server, a Vulkan client, long play, balance,
-and other mods that change anvils or enchantments. Built but not yet seen working in a game: `guaranteed_drops`, a
+and other mods that change anvils, loot or enchantments. Built but not yet seen working in a game: `guaranteed_drops`, a
 librarian making its own offers, creatures spawning with the new enchantments, and finding a template in an ancient city.
 
 ## Known faults
 
-- While you hold broken shears, a broken brush or a broken flint and steel, that hand can't trade with a villager, mount
-  an animal or use an item frame. Use the other hand or another slot.
 - Combining a fresh item with an upgraded one in an anvil starts the upgrade price again at the first cost.
-- Broken shears still disarm tripwire.
-- A mistake in a `repair_overrides` entry is not reported: units that aren't a whole number become 1, and an unknown
-  material leaves the item unrepairable.
 
 ## Credits
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0+26.4
+
+Items and settings from 0.1.0 carry over unchanged. Everything new is off until you turn it on.
+
+- `swappable_enchantments`: enchantments that exclude each other on one item, with a key (Y) to swap which one is active.
+- `mending`: two more modes. In `pinnacle` an upgrade makes it repair with experience, and in `grows` anvil repairs bring it
+  to II first.
+- `mending_perks`: items with Mending and Unbreaking at its maximum give more experience, sometimes count Looting or Fortune
+  one level higher, and don't despawn or burn.
+- `pinnacle_per_item` can be 0 for no limit.
+- `silk_touch_pinnacle`: upgrades can raise Silk Touch to II, which picks up budding amethyst, spawners, farmland and dirt
+  paths.
+- Progress bars can always show, with a key for yourself or `always_show_progress` for everyone.
+- `/temper max`, `/temper max full` and `/temper pinnacle` for operators.
+- Combining items in an anvil no longer takes a pinnacle level off the first one.
+- Broken shears, brushes and flint and steel only stop their own action, so that hand can trade, mount and use item frames.
+  Broken shears no longer disarm tripwire.
+- Mistakes in `repair_overrides` are named in the log and by `/temper reload`. The rest of the list still works.
+
 ## 0.1.0+26.4
 
 First version, for Minecraft 26.4 with Fabric Loader 0.20.1 and Fabric API 0.169.2+26.4.

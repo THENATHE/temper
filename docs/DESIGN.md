@@ -10,8 +10,10 @@ For whoever works on the code next. The README describes what players see.
 | `leveling` | `Leveling` is the arithmetic, `ItemProgress` reads and writes items, `ProgressEvents` decides what earns |
 | `table` | The menu, and `TableChoices`, which works out the rows on both sides |
 | `loot`, `trading` | Enchantment categories, added chest rolls, unidentified books |
-| `durability` | Mending modes, broken items, the Unbreaking definition |
+| `durability` | Mending modes and perks, broken items, the definitions of Unbreaking and Mending |
 | `repair` | What repairs what, and how many units |
+| `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
+| `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
 | `compat` | Tax Free Levels, by reflection |
 | `mixin` | Thin hooks into the game. Rules belong in the packages above. |
@@ -19,8 +21,11 @@ For whoever works on the code next. The README describes what players see.
 ## What is stored
 
 On items: `temper:progress` (points by enchantment id), `temper:pinnacle_history` (number of upgrades) and
-`temper:unidentified`. All fields are optional when read, so later versions can add to them. `temper:pinnacle_preview` only
-marks the item in a smithing table's result slot.
+`temper:unidentified`, `temper:resting_enchantments` (levels by enchantment id; their progress stays in `temper:progress`) and
+`temper:block_data_seal`. All fields are optional when read, so later versions can add to them. `temper:pinnacle_preview`
+only marks the item in a smithing table's result slot.
+
+In the world: `temper:block_data_seal`, the secret that the seals are made with.
 
 Everything else is worked out when needed: whether an item is broken (no durability left), ready for an upgrade, or above
 its maximum, and the colour of its name.
@@ -33,6 +38,12 @@ its maximum, and the colour of its name.
 - **Components need a codec even if they are never saved**, because clients hash the components of what they click.
 - **Fabric's enchantment event can change effects but not remove them.** An emptied effect list still counts as having the
   effect, so Mending's repair is stopped in `EnchantmentHelper.getRandomItemWith`.
+- **Fabric drops what the event did to an enchantment unless one of the builder's own methods was called.** Setting the
+  definition through the accessor isn't enough, see `EnchantmentDefinitions.letMendingGrow`.
+- **Active enchantments stay in the game's own component, and only those.** Everything that reads enchantments then ignores
+  resting ones without knowing about them. When both change, write the resting ones first: setting the active ones forgets
+  the progress of whatever is on neither list.
+- **`/give` shows an item that nobody can pick up** and relies on it despawning a tick later. The no-despawn perk skips it.
 - **A shift-click moves the result before it counts as taken.** Upgrades and unidentified books are settled before the
   move, and only if there is a free slot.
 - **`AnvilMenuMixin` wraps `createResult`** and only touches a result the game's own rules made. Other mods that cancel the
@@ -54,6 +65,14 @@ Levelling
   `temper:levels_as_armor` and `temper:starts_at_maximum` do the same for items. There is no list of which kinds of use
   count for which enchantment.
 
+Swapping
+- One enchantment can rest several: Riptide rests both Loyalty and Channeling. Anything at rest wakes once nothing active
+  excludes it, so choosing Loyalty brings Channeling back too.
+- The client asks for a swap by slot. The server checks the menu, that the slot's item is the player's to change (which rules
+  out result slots), the setting and the swap itself.
+- Curses never rest. Books never hold anything at rest. A grindstone strips resting enchantments too.
+- An active enchantment put on by a command that the item already has at rest merges with it at the higher level.
+
 Table
 - Creative players skip levels, lapis, books and locks, but not conflicts.
 - Chiseled bookshelves unlock enchantments even with `bookshelf_placement` off, from the vanilla positions.
@@ -64,7 +83,25 @@ Mending
 - A broken item acts like an empty hand. Broken armour can still be put on.
 - Plain elytra are shown as broken with one point left, where the game stops them flying. Armour with wings isn't, because
   it still protects.
+- In `pinnacle` and `grows` the maximum stays below the raised level, so an upgrade is what gets it there. In `grows` a found
+  item always has Mending I.
+- The tenth in `grows` applies to the durability restored, not to the experience used: an orb is used up as usual. Fractions
+  are rounded at random, so small orbs lose nothing on average.
+- Levels of Mending and Silk Touch that the current settings give no meaning stay on the item and count as its maximum.
 - With `off`, a chest that would only have had Mending gives an ordinary book instead.
+
+Mending perks
+- Unbreaking "at its maximum" is whatever the maximum is, so III counts with `durability_rework` off.
+- Everything one kill or block drops shares one roll, kept on the `LootContext`. The roll doesn't use the context's own random
+  numbers, which may come from a seed.
+- An item in the world doesn't age while it has the perk. If the perk is turned off, it gets the time it had left.
+- Broken items give no experience or loot perks, but still don't burn or despawn.
+
+Silk Touch II
+- It takes the place of the block's own drops and experience in `ServerPlayerGameMode.destroyBlock`. Creative players get
+  nothing, as with any block.
+- The game only lets operators place a spawner that already has a creature, because creative players can make items with any
+  data. A picked-up one carries a seal over its data, made with a secret of the world, and is let through if it fits.
 
 Anvil
 - A material repair with a new name costs one level if `free_renames` is off. Combining two items keeps vanilla's price.
@@ -80,6 +117,11 @@ Pinnacle
 - Fire Aspect or Knockback alone makes an axe a combat axe, but as they never go up it can't be upgraded without another.
 - Other mods' enchantments on axes and tridents aren't needed, but have to be at their maximum.
 - Unbreaking is always needed and only goes up if V doesn't already stop all wear.
+- Which enchantment goes up: under the limit any active one not raised yet, each as likely as the others. At the limit the
+  unraised members of groups that already have a raised one, active or at rest. If there are none, one such group goes back to
+  its maximum and an active one outside it goes up. The limit counts groups; `PinnacleRules.steps` has the whole rule.
+- Resting ones are otherwise only picked if nothing active is left.
+- The command doesn't touch the upgrade count, so it never makes the next upgrade dearer.
 - The upgrade is only decided once it is paid for, so the result slot shows the item unchanged.
 - Fabric's own `conflicts` entry warns about Simple Smithing Overhaul instead of stopping the game.
 
@@ -89,8 +131,8 @@ Tax Free Levels
 ## Tests
 
 - `./gradlew test`: the rules, without a game.
-- `./gradlew runGameTest`: on a server. `-Pmending=vanilla` or `-Pmending=off` sets the Mending mode, and
-  `-PotherMods=<jar>,<jar>` adds other mods. The Vanilla+ Features tests do nothing without its jar.
+- `./gradlew runGameTest`: on a server. `-Pmending=<mode>` sets the Mending mode, `-Psettings=<json>` any
+  settings, and `-PotherMods=<jar>,<jar>` adds other mods. The Vanilla+ Features tests do nothing without its jar.
 - `./gradlew qaClientLaunch`, then `python3 -I qa/run_client.py <label> [--mod <jar>]`: opens a client on a virtual display,
   goes through every screen and leaves pictures in `qa/runs`. Linux only.
 
