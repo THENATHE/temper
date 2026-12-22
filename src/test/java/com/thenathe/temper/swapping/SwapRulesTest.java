@@ -1,0 +1,69 @@
+package com.thenathe.temper.swapping;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.thenathe.temper.swapping.SwapRules.Arrangement;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class SwapRulesTest {
+    private static final List<Set<String>> EXCLUSIVE = List.of(Set.of("fortune", "silk_touch"), Set.of("sharpness", "smite", "bane"),
+            Set.of("riptide", "loyalty"), Set.of("riptide", "channeling"), Set.of("clumsiness", "grace"));
+
+    private static final SwapRules.Traits<String> TRAITS = new SwapRules.Traits<>() {
+        @Override
+        public boolean areCompatible(String first, String second) {
+            return EXCLUSIVE.stream().noneMatch(set -> set.contains(first) && set.contains(second));
+        }
+
+        @Override
+        public boolean mayRest(String enchantment) {
+            return !enchantment.equals("clumsiness");
+        }
+
+        @Override
+        public boolean mayWake(String enchantment) {
+            return !enchantment.equals("silk_touch_off");
+        }
+    };
+
+    private static Optional<Arrangement<String>> activate(Map<String, Integer> active, Map<String, Integer> resting, String chosen) {
+        return SwapRules.activate(new Arrangement<>(active, resting), chosen, TRAITS);
+    }
+
+    @Test
+    void theChosenOneTakesTheOthersPlace() {
+        assertEquals(new Arrangement<>(Map.of("silk_touch", 1, "efficiency", 4), Map.of("fortune", 3)),
+                activate(Map.of("fortune", 3, "efficiency", 4), Map.of("silk_touch", 1), "silk_touch").orElseThrow());
+        assertEquals(new Arrangement<>(Map.of("bane", 6), Map.of("smite", 2, "sharpness", 5)),
+                activate(Map.of("sharpness", 5), Map.of("smite", 2, "bane", 6), "bane").orElseThrow());
+    }
+
+    @Test
+    void oneCanTakeThePlaceOfSeveralAndBack() {
+        Arrangement<String> diving = activate(Map.of("loyalty", 3, "channeling", 1), Map.of("riptide", 2), "riptide").orElseThrow();
+        assertEquals(new Arrangement<>(Map.of("riptide", 2), Map.of("loyalty", 3, "channeling", 1)), diving);
+        // Channeling only rested because of Riptide, so it comes back together with Loyalty.
+        assertEquals(new Arrangement<>(Map.of("loyalty", 3, "channeling", 1), Map.of("riptide", 2)),
+                SwapRules.activate(diving, "loyalty", TRAITS).orElseThrow());
+    }
+
+    @Test
+    void whatIsNotAtRestOrMayNotChangeIsRefused() {
+        assertTrue(activate(Map.of("fortune", 3), Map.of("silk_touch", 1), "looting").isEmpty());
+        assertTrue(activate(Map.of("fortune", 3), Map.of("silk_touch", 1), "fortune").isEmpty());
+        assertTrue(activate(Map.of("clumsiness", 1), Map.of("grace", 1), "grace").isEmpty());
+        assertTrue(activate(Map.of(), Map.of("silk_touch_off", 1), "silk_touch_off").isEmpty());
+    }
+
+    @Test
+    void onlyOneWakesWhenTheActiveOneLeaves() {
+        Arrangement<String> after = SwapRules.wake(new Arrangement<>(Map.of("looting", 1), Map.of("smite", 2, "bane", 3)), TRAITS);
+        assertEquals(2, after.active().size());
+        assertEquals(1, after.resting().size());
+    }
+}

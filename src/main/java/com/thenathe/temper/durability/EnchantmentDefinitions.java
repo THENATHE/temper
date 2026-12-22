@@ -32,6 +32,9 @@ public final class EnchantmentDefinitions {
             if (key.equals(Enchantments.UNBREAKING) && TemperConfig.get(Settings.DURABILITY_REWORK)) {
                 redefineUnbreaking(builder, TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS));
             }
+            if (key.equals(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) == MendingMode.GROWS) {
+                letMendingGrow(builder);
+            }
         });
     }
 
@@ -47,6 +50,13 @@ public final class EnchantmentDefinitions {
                 effects(builder, EnchantmentEffectComponents.ITEM_DAMAGE);
         effects.clear();
         builder.withEffect(EnchantmentEffectComponents.ITEM_DAMAGE, new RemoveBinomial(chance));
+    }
+
+    private static void letMendingGrow(Enchantment.Builder builder) {
+        EnchantmentBuilderAccessor access = (EnchantmentBuilderAccessor) builder;
+        Enchantment.EnchantmentDefinition old = access.temper$definition();
+        access.temper$setDefinition(new Enchantment.EnchantmentDefinition(old.supportedItems(), old.primaryItems(), old.weight(),
+                MendingMode.GROWN_LEVEL, old.minCost(), old.maxCost(), old.anvilCost(), old.slots()));
     }
 
     private static <E> List<E> effects(Enchantment.Builder builder, DataComponentType<List<E>> type) {

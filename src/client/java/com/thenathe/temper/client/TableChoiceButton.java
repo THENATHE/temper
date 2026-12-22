@@ -13,14 +13,12 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EnchantmentTags;
-import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
 /** One enchantment in the table's list, with what it takes to get it. */
@@ -73,12 +71,16 @@ final class TableChoiceButton extends Button {
         lines.add(name.copy().withStyle(ChatFormatting.WHITE));
         switch (choice.status()) {
             case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
-            case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", names(choice.conflicts())).withStyle(ChatFormatting.RED));
+            case RESTING -> lines.add(Component.translatable("temper.table.resting").withStyle(ChatFormatting.GRAY));
+            case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", EnchantmentTooltips.names(choice.conflicts())).withStyle(ChatFormatting.RED));
             case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
             default -> {
             }
         }
-        if (choice.status() != Status.APPLIED) {
+        if (choice.status() != Status.CONFLICTING && !isOnItem(choice) && !choice.conflicts().isEmpty()) {
+            lines.add(Component.translatable("temper.table.will_rest", EnchantmentTooltips.names(choice.conflicts())).withStyle(ChatFormatting.YELLOW));
+        }
+        if (!isOnItem(choice)) {
             if (choice.books() > 0) {
                 lines.add(Component.translatable("temper.table.books_needed", choice.books(), booksPresent)
                         .withStyle(booksPresent >= choice.books() ? ChatFormatting.GRAY : ChatFormatting.RED));
@@ -91,17 +93,13 @@ final class TableChoiceButton extends Button {
         return CommonComponents.joinLines(lines);
     }
 
+    private static boolean isOnItem(TableChoice choice) {
+        return choice.status() == Status.APPLIED || choice.status() == Status.RESTING;
+    }
+
     /** Enough of the name to know what to look for, but not all of it. */
     private static String beginningOf(String name) {
         return name.substring(0, Math.ceilDiv(name.length() * 2, 3)).stripTrailing() + "...";
-    }
-
-    private static Component names(List<Holder<Enchantment>> enchantments) {
-        MutableComponent names = Component.empty();
-        for (int i = 0; i < enchantments.size(); i++) {
-            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
-        }
-        return names;
     }
 
     @Override
@@ -119,7 +117,7 @@ final class TableChoiceButton extends Button {
         if (choice.status() == Status.CONFLICTING) {
             right = drawCost(graphics, font, right, "!", null, SHORT_COLOR);
         } else if (choice.status() != Status.LOCKED) {
-            boolean dimmed = choice.status() == Status.APPLIED;
+            boolean dimmed = isOnItem(choice);
             if (choice.levels() > 0) {
                 int color = dimmed ? DIMMED_COLOR : choice.status() == Status.NEEDS_LEVELS ? SHORT_COLOR : LEVELS_COLOR;
                 right = drawCost(graphics, font, right, String.valueOf(choice.levels()), LEVELS_ICON, color);

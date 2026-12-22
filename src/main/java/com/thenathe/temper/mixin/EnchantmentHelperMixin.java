@@ -2,11 +2,10 @@ package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.thenathe.temper.config.Settings;
-import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.durability.MendingRepair;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
@@ -85,23 +84,25 @@ public abstract class EnchantmentHelperMixin {
         }
     }
 
-    /** Experience only goes into gear with Mending while Mending works as in vanilla. */
+    /** Experience only goes into gear whose Mending repairs with it, which depends on the mode and the level. */
     @ModifyExpressionValue(method = "getRandomItemWith", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/component/DataComponentMap;has(Lnet/minecraft/core/component/DataComponentType;)Z"))
     private static boolean temper$keepExperienceFromMending(boolean hasEffect, DataComponentType<?> effect,
-            @Local Holder<Enchantment> enchantment) {
-        return hasEffect && (effect != EnchantmentEffectComponents.REPAIR_WITH_XP || !enchantment.is(Enchantments.MENDING)
-                || TemperConfig.get(Settings.MENDING) == MendingMode.VANILLA);
+            @Local Object2IntMap.Entry<Holder<Enchantment>> entry) {
+        return hasEffect && (effect != EnchantmentEffectComponents.REPAIR_WITH_XP || !entry.getKey().is(Enchantments.MENDING)
+                || MendingRepair.drawsExperience(entry.getIntValue()));
     }
 
     @Inject(method = "updateEnchantments", at = @At("TAIL"))
     private static void temper$forgetAfterUpdate(ItemStack stack, Consumer<ItemEnchantments.Mutable> consumer,
             CallbackInfoReturnable<ItemEnchantments> callback) {
+        EnchantmentSwaps.mergeRepeated(stack);
         ItemProgress.forgetRemoved(stack);
     }
 
     @Inject(method = "setEnchantments", at = @At("TAIL"))
     private static void temper$forgetAfterSet(ItemStack stack, ItemEnchantments enchantments, CallbackInfo callback) {
+        EnchantmentSwaps.mergeRepeated(stack);
         ItemProgress.forgetRemoved(stack);
     }
 

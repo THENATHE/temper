@@ -4,7 +4,10 @@ import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.compat.TaxFreeLevels;
+import com.thenathe.temper.loot.LootEnchantments;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
@@ -162,20 +165,22 @@ public final class TemperTableMenu extends AbstractContainerMenu {
 
     /** Does what the player asked for, if the screen could have offered it; anything else is ignored. */
     public void choose(ServerPlayer player, Holder<Enchantment> enchantment) {
-        if (!stillValid(player) || TableChoices.find(choices(), enchantment).filter(TableChoice::isReady).isEmpty()) {
+        Optional<TableChoice> choice = TableChoices.find(choices(), enchantment).filter(TableChoice::isReady);
+        if (!stillValid(player) || choice.isEmpty()) {
             Temper.LOGGER.debug("{} asked an enchanting table for something it doesn't offer", player.getPlainTextName());
             return;
         }
         if (isMoving()) {
             move(player, enchantment);
         } else {
-            enchant(player, enchantment);
+            enchant(player, choice.get());
         }
         table.setChanged();
         broadcastChanges();
     }
 
-    private void enchant(ServerPlayer player, Holder<Enchantment> enchantment) {
+    private void enchant(ServerPlayer player, TableChoice choice) {
+        Holder<Enchantment> enchantment = choice.enchantment();
         ItemStack item = asEnchantable(table.getItem(ITEM_SLOT));
         ItemStack payment = table.getItem(INGREDIENT_SLOT);
         int levels = player.hasInfiniteMaterials() ? 0 : TableChoices.levelCost(enchantment.value());
@@ -184,7 +189,12 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         // The vanilla way of paying a table, which other mods build on.
         player.onEnchantmentPerformed(item, levels);
         payment.consume(1, player);
-        item.enchant(enchantment, 1);
+        if (choice.conflicts().isEmpty()) {
+            item.enchant(enchantment, 1);
+        } else {
+            int level = LootEnchantments.levelWhenApplied(item, enchantment, 1);
+            enchantment.unwrapKey().ifPresent(key -> EnchantmentSwaps.rest(item, key, level));
+        }
         table.setItem(ITEM_SLOT, item);
 
         player.awardStat(Stats.ENCHANT_ITEM);
@@ -196,6 +206,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         ItemStack item = table.getItem(ITEM_SLOT);
         ItemStack book = asEnchantable(table.getItem(INGREDIENT_SLOT));
         EnchantmentHelper.updateEnchantments(item, enchantments -> enchantments.set(enchantment, 0));
+        EnchantmentSwaps.wake(item, player.registryAccess());
         if (item.is(Items.ENCHANTED_BOOK) && EnchantmentHelper.getEnchantmentsForCrafting(item).isEmpty()) {
             item = item.transmuteCopy(Items.BOOK);
         }

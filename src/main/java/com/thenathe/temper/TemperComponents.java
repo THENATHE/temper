@@ -1,11 +1,14 @@
 package com.thenathe.temper;
 
+import com.mojang.serialization.Codec;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
+import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.Unit;
 
 /** What Temper stores on items. */
@@ -14,12 +17,20 @@ public final class TemperComponents {
     public static final DataComponentType<UseProgress> PROGRESS = register("progress", builder -> builder
             .persistent(UseProgress.CODEC).networkSynchronized(UseProgress.STREAM_CODEC).cacheEncoding().ignoreSwapAnimation());
 
+    /** Levels of enchantments that others on the item exclude. Their progress is in {@link #PROGRESS} like any other's. */
+    public static final DataComponentType<RestingEnchantments> RESTING_ENCHANTMENTS = register("resting_enchantments", builder -> builder
+            .persistent(RestingEnchantments.CODEC).networkSynchronized(RestingEnchantments.STREAM_CODEC).cacheEncoding());
+
     public static final DataComponentType<PinnacleHistory> PINNACLE_HISTORY = register("pinnacle_history", builder -> builder
             .persistent(PinnacleHistory.CODEC).networkSynchronized(PinnacleHistory.STREAM_CODEC));
 
     /** On a librarian's book whose enchantment is only chosen once it has been paid for. */
     public static final DataComponentType<Unit> UNIDENTIFIED = register("unidentified", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
+    /** On a block picked up with Silk Touch II: proof that its block data comes from this world, so placing it may put that back. */
+    public static final DataComponentType<String> BLOCK_DATA_SEAL = register("block_data_seal", builder -> builder
+            .persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
     /**
      * On the item shown in a smithing table's result slot before the upgrade is paid for. Saveable only because clients hash every

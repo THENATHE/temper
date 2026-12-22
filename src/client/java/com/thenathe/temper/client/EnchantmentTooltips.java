@@ -5,11 +5,16 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.UnbreakingRule;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.pinnacle.Pinnacle;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TableChoices;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -38,7 +43,7 @@ public final class EnchantmentTooltips {
 
     /** @param name what the game would call the enchantment, level included */
     public static Component name(Component name, Holder<Enchantment> enchantment, int level) {
-        if (level > enchantment.value().getMaxLevel()) {
+        if (Pinnacle.isRaised(enchantment, level)) {
             return name.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
         }
         boolean onBook = described != null && TableChoices.isBook(described);
@@ -60,7 +65,7 @@ public final class EnchantmentTooltips {
             lines.accept(INDENT.copy().append(Component.translatable("temper.tooltip.never_wears").withStyle(ChatFormatting.BLUE)));
         }
         int maximum = enchantment.value().getMaxLevel();
-        if (!isShowingProgress() || maximum <= 1 || !ItemProgress.levelsThroughUse(stack, enchantment)) {
+        if (!isShowingProgress() || maximum <= 1 || !ItemProgress.holdsProgress(stack, enchantment)) {
             return;
         }
         int width = ClientSettings.get().progressBarWidth();
@@ -77,14 +82,39 @@ public final class EnchantmentTooltips {
         return INDENT.copy().append(TooltipGlyphs.bar(width, progress)).append(" ").append(label.copy().withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    /** What the item has at rest goes under everything that is active, and darker. */
+    public static void addResting(HolderLookup.@Nullable Provider registries, Consumer<Component> lines) {
+        ItemStack stack = described;
+        if (stack == null || registries == null) {
+            return;
+        }
+        EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
+            ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
+            String name = Enchantment.getFullname(enchantment, level).getString();
+            lines.accept(Component.translatable("temper.tooltip.resting", name).withStyle(color));
+            addBelow(enchantment, level, lines);
+        });
+        if (ClientSettings.get().showKeyHint && TemperKeys.canSwap() && !EnchantmentSwaps.choices(stack, registries).isEmpty()) {
+            lines.accept(Component.translatable("temper.tooltip.swap_hint", TemperKeys.swapKeyName()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    static Component names(List<Holder<Enchantment>> enchantments) {
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < enchantments.size(); i++) {
+            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
+        }
+        return names;
+    }
+
     public static void addHint(Consumer<Component> lines) {
-        boolean wanted = ClientSettings.get().showKeyHint && ProgressKey.isBound() && !isShowingProgress();
+        boolean wanted = ClientSettings.get().showKeyHint && TemperKeys.canShowProgress() && !isShowingProgress();
         if (wanted && described != null && !TableChoices.isBook(described) && !described.is(TemperTags.STARTS_AT_MAXIMUM) && described.isEnchanted()) {
-            lines.accept(Component.translatable("temper.tooltip.hint", ProgressKey.name()).withStyle(ChatFormatting.DARK_GRAY));
+            lines.accept(Component.translatable("temper.tooltip.hint", TemperKeys.progressKeyName()).withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 
     static boolean isShowingProgress() {
-        return ClientSettings.get().alwaysShowProgress || ProgressKey.isHeld();
+        return ClientSettings.get().alwaysShowProgress || TemperConfig.get(Settings.ALWAYS_SHOW_PROGRESS) || TemperKeys.isShowingProgress();
     }
 }

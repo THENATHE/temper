@@ -10,15 +10,22 @@ import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.repair.RepairMath;
 import com.thenathe.temper.repair.RepairOption;
 import com.thenathe.temper.repair.RepairTable;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -28,7 +35,9 @@ import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LevelEvent;
 import org.jspecify.annotations.Nullable;
@@ -62,6 +71,12 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
     private boolean temper$sparesAnvil;
     @Unique
     private boolean temper$renamedOnly;
+    /** What the second item brings that something on the first excludes, with its levels. It goes on at rest. */
+    @Unique
+    private final Map<ResourceKey<Enchantment>, Integer> temper$setAside = new HashMap<>();
+    /** Levels that Mending gained from this repair, told to the player once the item is taken. */
+    @Unique
+    private List<ItemProgress.LevelUp> temper$grown = List.of();
 
     protected AnvilMenuMixin(@Nullable MenuType<?> type, int containerId, Inventory inventory, ContainerLevelAccess access,
             ItemCombinerMenuSlotDefinition slots) {
@@ -74,6 +89,8 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         temper$repair = null;
         temper$free = false;
         temper$sparesAnvil = false;
+        temper$setAside.clear();
+        temper$grown = List.of();
         original.call();
 
         ItemStack result = resultSlots.getItem(0);
@@ -90,10 +107,16 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         } else if (onlyRenaming && freeRenames) {
             cost.set(0);
             temper$sparesAnvil = true;
-        } else if (!addition.isEmpty() && !addition.has(DataComponents.STORED_ENCHANTMENTS)) {
-            ItemProgress.combine(input, addition, result);
+        } else if (addition.has(DataComponents.STORED_ENCHANTMENTS)) {
+            temper$setAside.forEach((enchantment, level) -> EnchantmentSwaps.rest(result, enchantment, level));
+        } else if (!addition.isEmpty()) {
+            ItemProgress.combine(input, addition, result, temper$setAside.keySet(), player.registryAccess());
+            EnchantmentSwaps.wake(result, player.registryAccess());
         }
         temper$free = cost.get() == 0;
+        if (!addition.isEmpty()) {
+            temper$grown = ItemProgress.addRepair(result, input.getDamageValue() - result.getDamageValue());
+        }
     }
 
     @Inject(method = "createResult", at = @At(value = "INVOKE",
@@ -150,6 +173,27 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         return equal && !entry.getKey().is(TemperTags.KEEPS_VANILLA_LEVELS) ? current - 1 : current;
     }
 
+    /** What excludes each other can still share an item, so the game mustn't refuse it. A book never holds any at rest. */
+    @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/Enchantment;areCompatible(Lnet/minecraft/core/Holder;Lnet/minecraft/core/Holder;)Z"))
+    private boolean temper$letShareItem(Holder<Enchantment> enchantment, Holder<Enchantment> other, Operation<Boolean> original) {
+        return original.call(enchantment, other)
+                || !inputSlots.getItem(0).is(Items.ENCHANTED_BOOK) && EnchantmentSwaps.canShareItem(enchantment, other);
+    }
+
+    @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;set(Lnet/minecraft/core/Holder;I)V"))
+    private void temper$setAsideExcluded(ItemEnchantments.Mutable enchantments, Holder<Enchantment> enchantment, int level, Operation<Void> original) {
+        boolean excluded = enchantments.keySet().stream()
+                .anyMatch(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other));
+        if (excluded) {
+            enchantment.unwrapKey().ifPresent(key -> temper$setAside.put(key, level));
+        } else {
+            // The game caps levels at the maximum here, which would undo a pinnacle upgrade of the first item.
+            original.call(enchantments, enchantment, Math.max(level, enchantments.getLevel(enchantment)));
+        }
+    }
+
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
     private void temper$allowFree(Player player, boolean hasItem, CallbackInfoReturnable<Boolean> callback) {
         if (temper$free && hasItem) {
@@ -161,6 +205,9 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
     @WrapMethod(method = "onTake")
     private void temper$rememberJob(Player player, ItemStack carried, Operation<Void> original) {
         temper$renamedOnly = temper$sparesAnvil;
+        if (player instanceof ServerPlayer serverPlayer) {
+            temper$grown.forEach(levelUp -> TemperNetworking.sendLevelUp(serverPlayer, levelUp, inputSlots.getItem(0)));
+        }
         original.call(player, carried);
         temper$renamedOnly = false;
     }

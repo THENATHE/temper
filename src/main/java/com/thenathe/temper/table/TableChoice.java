@@ -10,13 +10,15 @@ import net.minecraft.world.item.enchantment.Enchantment;
  *
  * @param levels experience levels it costs
  * @param books books that must stand around the table
- * @param conflicts enchantments that keep it off
+ * @param conflicts enchantments that exclude it; if it can be had anyway, it goes on at rest
  */
 public record TableChoice(Holder<Enchantment> enchantment, int levels, int books, Status status, List<Holder<Enchantment>> conflicts) {
     public enum Status {
         READY,
         /** On the item already. */
         APPLIED,
+        /** On the item already, at rest. */
+        RESTING,
         CONFLICTING,
         NEEDS_PAYMENT,
         NEEDS_BOOKS,

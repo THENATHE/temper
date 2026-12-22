@@ -31,6 +31,8 @@ public final class TemperConfig {
     private static SettingValues saved = SettingValues.DEFAULTS;
     private static volatile SettingValues running = SettingValues.DEFAULTS;
     private static volatile @Nullable SettingValues fromServer;
+    /** What was wrong with the file when it was last read. */
+    private static List<String> problems = List.of();
 
     private TemperConfig() {
     }
@@ -63,6 +65,11 @@ public final class TemperConfig {
         return true;
     }
 
+    /** What was wrong in the file when it was last read, as sentences for whoever looks after the server. */
+    public static List<String> problems() {
+        return problems;
+    }
+
     public static <T> void change(Setting<T> setting, T value) {
         saved = saved.with(setting, value);
         running = saved.keepingLoadedFrom(running);
@@ -92,9 +99,10 @@ public final class TemperConfig {
     private static boolean readFile() {
         try {
             JsonObject json = Files.isRegularFile(file()) ? parse(Files.readString(file())) : new JsonObject();
-            List<String> problems = new ArrayList<>();
-            saved = SettingValues.read(json, problems);
-            problems.forEach(problem -> LOGGER.warn("{}: {}", file(), problem));
+            List<String> found = new ArrayList<>();
+            saved = SettingValues.read(json, found);
+            found.forEach(problem -> LOGGER.warn("{}: {}", file(), problem));
+            problems = List.copyOf(found);
             boolean complete = Settings.ALL.stream().allMatch(setting -> json.has(setting.key()));
             // A file with a mistake in it is left alone, so nobody's typing is overwritten.
             if (!complete && problems.isEmpty()) {

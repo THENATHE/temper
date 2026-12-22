@@ -32,8 +32,9 @@ public abstract class ItemEnchantmentsMixin {
     }
 
     @Inject(method = "addToTooltip", at = @At("TAIL"))
-    private void temper$addHint(Item.TooltipContext context, Consumer<Component> lines, TooltipFlag flag, DataComponentGetter components,
+    private void temper$addAfterwards(Item.TooltipContext context, Consumer<Component> lines, TooltipFlag flag, DataComponentGetter components,
             CallbackInfo callback) {
+        EnchantmentTooltips.addResting(context.registries(), lines);
         EnchantmentTooltips.addHint(lines);
     }
 }

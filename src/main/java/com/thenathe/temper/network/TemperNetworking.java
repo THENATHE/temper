@@ -6,6 +6,7 @@ import com.thenathe.temper.Temper;
 import com.thenathe.temper.config.SettingValues;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.ArrayList;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -23,7 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 
-/** The three messages Temper sends: the server's settings, a level gained, and the player's choice at the table. */
+/** The messages Temper sends: the server's settings, a level gained, and what the player picks at the table or swaps. */
 public final class TemperNetworking {
     private static final Gson GSON = new Gson();
     private static final int MAX_JSON_LENGTH = 1 << 18;
@@ -71,6 +72,21 @@ public final class TemperNetworking {
         }
     }
 
+    /** The player wants a resting enchantment made active. {@code slot} is one of the open menu's or {@link EnchantmentSwaps#HELD}. */
+    public record SwapEnchantmentPayload(int containerId, int slot, Holder<Enchantment> enchantment) implements CustomPacketPayload {
+        public static final Type<SwapEnchantmentPayload> TYPE = new Type<>(Temper.id("swap_enchantment"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SwapEnchantmentPayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.CONTAINER_ID, SwapEnchantmentPayload::containerId,
+                ByteBufCodecs.VAR_INT, SwapEnchantmentPayload::slot,
+                Enchantment.STREAM_CODEC, SwapEnchantmentPayload::enchantment,
+                SwapEnchantmentPayload::new);
+
+        @Override
+        public Type<SwapEnchantmentPayload> type() {
+            return TYPE;
+        }
+    }
+
     private TemperNetworking() {
     }
 
@@ -78,6 +94,9 @@ public final class TemperNetworking {
         PayloadTypeRegistry.clientboundPlay().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(LevelUpPayload.TYPE, LevelUpPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ChooseEnchantmentPayload.TYPE, ChooseEnchantmentPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SwapEnchantmentPayload.TYPE, SwapEnchantmentPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SwapEnchantmentPayload.TYPE,
+                (swap, context) -> EnchantmentSwaps.request(context.player(), swap.containerId(), swap.slot(), swap.enchantment()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendSettings(handler.player));
         ServerPlayNetworking.registerGlobalReceiver(ChooseEnchantmentPayload.TYPE, (choice, context) -> {
             ServerPlayer player = context.player();

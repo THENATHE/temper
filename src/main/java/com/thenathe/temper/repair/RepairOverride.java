@@ -5,14 +5,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
+import com.thenathe.temper.config.NamedContent;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
@@ -25,31 +23,45 @@ import net.minecraft.world.item.Item;
 public record RepairOverride(String item, String material, int units) {
     private static final int MOST_UNITS = 64;
 
-    public static List<RepairOverride> readList(JsonElement json) {
+    /** An entry with a mistake in it is left out, with the reason in {@code problems}. */
+    public static List<RepairOverride> readList(JsonElement json, List<String> problems) {
         if (!(json instanceof JsonArray array)) {
             throw new JsonParseException("expected a list such as [{\"item\": \"minecraft:mace\", \"material\": \"minecraft:breeze_rod\", \"units\": 2}]");
         }
         List<RepairOverride> overrides = new ArrayList<>();
         for (JsonElement entry : array) {
-            overrides.add(read(entry));
+            try {
+                overrides.add(read(entry));
+            } catch (JsonParseException problem) {
+                problems.add(entry + ": " + problem.getMessage());
+            }
         }
         return List.copyOf(overrides);
     }
 
     private static RepairOverride read(JsonElement json) {
         if (!(json instanceof JsonObject object)) {
-            throw new JsonParseException(json + " isn't a repair rule");
+            throw new JsonParseException("isn't a repair rule");
         }
-        int units = object.get("units") instanceof JsonPrimitive primitive && primitive.isNumber() ? primitive.getAsInt() : 1;
-        if (units < 1 || units > MOST_UNITS) {
-            throw new JsonParseException("units must be from 1 to " + MOST_UNITS);
+        return new RepairOverride(readName(object, "item"), readName(object, "material"), readUnits(object));
+    }
+
+    private static int readUnits(JsonObject object) {
+        if (!object.has("units")) {
+            return 1;
         }
-        return new RepairOverride(readName(object, "item"), readName(object, "material"), units);
+        if (object.get("units") instanceof JsonPrimitive primitive && primitive.isNumber()) {
+            double units = primitive.getAsDouble();
+            if (units == Math.rint(units) && units >= 1 && units <= MOST_UNITS) {
+                return (int) units;
+            }
+        }
+        throw new JsonParseException("units must be a whole number from 1 to " + MOST_UNITS);
     }
 
     private static String readName(JsonObject object, String field) {
         String name = object.get(field) instanceof JsonPrimitive primitive && primitive.isString() ? primitive.getAsString() : "";
-        if (name.isEmpty() || Identifier.tryParse(withoutHash(name)) == null) {
+        if (!NamedContent.isName(name)) {
             throw new JsonParseException("a repair rule needs an item or tag as its \"" + field + "\"");
         }
         return name;
@@ -67,16 +79,7 @@ public record RepairOverride(String item, String material, int units) {
         return array;
     }
 
-    private static String withoutHash(String name) {
-        return name.startsWith("#") ? name.substring(1) : name;
-    }
-
-    /** The items a name in a rule stands for; empty if nothing by that name exists. */
-    static HolderSet<Item> resolve(String name, HolderGetter<Item> items) {
-        Identifier id = Identifier.parse(withoutHash(name));
-        if (name.startsWith("#")) {
-            return items.get(TagKey.create(Registries.ITEM, id)).<HolderSet<Item>>map(tag -> tag).orElse(HolderSet.empty());
-        }
-        return items.get(ResourceKey.create(Registries.ITEM, id)).<HolderSet<Item>>map(HolderSet::direct).orElse(HolderSet.empty());
+    static HolderSet<Item> resolve(String name) {
+        return NamedContent.resolve(name, Registries.ITEM, BuiltInRegistries.ITEM);
     }
 }

@@ -2,11 +2,9 @@ package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.thenathe.temper.durability.BrokenItems;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -28,8 +26,7 @@ public abstract class PlayerMixin {
             CallbackInfoReturnable<InteractionResult> callback) {
         Player player = (Player) (Object) this;
         ItemStack held = player.getItemInHand(hand);
-        boolean isBrokenScraper = entity instanceof CopperGolem && held.is(ItemTags.AXES) && BrokenItems.isBroken(held);
-        if (!player.isSpectator() && (isBrokenScraper || BrokenItems.isBrokenHandTool(held))) {
+        if (!player.isSpectator() && BrokenItems.isBrokenToolFor(entity, held)) {
             callback.setReturnValue(InteractionResult.PASS);
         }
     }

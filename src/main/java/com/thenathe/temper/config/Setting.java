@@ -22,25 +22,40 @@ import net.minecraft.resources.Identifier;
  * @param reader turns the JSON value into a setting, or throws {@link JsonParseException} with a reason
  * @param examples what the command suggests
  */
-public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Function<JsonElement, T> reader,
+public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Reader<T> reader,
         Function<T, JsonElement> writer, List<String> examples) {
 
+    /** Turns JSON into a value. What can be left out without losing the rest goes into {@code problems}. */
+    interface Reader<T> {
+        T read(JsonElement json, List<String> problems);
+    }
+
     static Setting<Boolean> flag(String key, boolean defaultValue) {
-        return new Setting<>(key, defaultValue, false, Setting::readBoolean, JsonPrimitive::new, List.of("true", "false"));
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readBoolean(json), JsonPrimitive::new, List.of("true", "false"));
     }
 
     static Setting<Integer> number(String key, int defaultValue, int least, int most) {
-        return new Setting<>(key, defaultValue, false, json -> readNumber(json, least, most), JsonPrimitive::new,
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readNumber(json, least, most), JsonPrimitive::new,
+                List.of(String.valueOf(defaultValue)));
+    }
+
+    static Setting<Double> decimal(String key, double defaultValue, double least, double most) {
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readDecimal(json, least, most), JsonPrimitive::new,
                 List.of(String.valueOf(defaultValue)));
     }
 
     static Setting<MendingMode> mending(String key, MendingMode defaultValue) {
         List<String> names = Arrays.stream(MendingMode.values()).map(MendingMode::key).toList();
-        return new Setting<>(key, defaultValue, false, Setting::readMending, mode -> new JsonPrimitive(mode.key()), names);
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readMending(json), mode -> new JsonPrimitive(mode.key()), names);
     }
 
     static Setting<List<Identifier>> identifiers(String key, List<Identifier> defaultValue) {
-        return new Setting<>(key, defaultValue, false, Setting::readIdentifiers, Setting::writeIdentifiers, List.of("[]"));
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readIdentifiers(json), Setting::writeIdentifiers, List.of("[]"));
+    }
+
+    /** Ids, or tags with {@code #} in front. */
+    static Setting<List<String>> names(String key, List<String> defaultValue) {
+        return new Setting<>(key, defaultValue, false, Setting::readNames, Setting::writeNames, List.of("[]"));
     }
 
     static Setting<List<RepairOverride>> repairs(String key) {
@@ -60,7 +75,12 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Fun
         } catch (JsonParseException notJson) {
             json = new JsonPrimitive(text);
         }
-        return reader.apply(json);
+        List<String> problems = new ArrayList<>();
+        T value = reader.read(json, problems);
+        if (!problems.isEmpty()) {
+            throw new JsonParseException(String.join("; ", problems));
+        }
+        return value;
     }
 
     public String describe(T value) {
@@ -85,6 +105,16 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Fun
         throw new JsonParseException("expected a whole number from " + least + " to " + most);
     }
 
+    private static double readDecimal(JsonElement json, double least, double most) {
+        if (json instanceof JsonPrimitive primitive && primitive.isNumber()) {
+            double value = primitive.getAsDouble();
+            if (value >= least && value <= most) {
+                return value;
+            }
+        }
+        throw new JsonParseException("expected a number from " + least + " to " + most);
+    }
+
     private static MendingMode readMending(JsonElement json) {
         if (json instanceof JsonPrimitive primitive && primitive.isString()) {
             String name = primitive.getAsString().toLowerCase(Locale.ROOT);
@@ -94,7 +124,7 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Fun
                 }
             }
         }
-        throw new JsonParseException("expected \"off\", \"vanilla\" or \"keeps\"");
+        throw new JsonParseException("expected one of " + Arrays.stream(MendingMode.values()).map(MendingMode::key).toList());
     }
 
     private static List<Identifier> readIdentifiers(JsonElement json) {
@@ -115,6 +145,28 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Fun
     private static JsonElement writeIdentifiers(List<Identifier> ids) {
         JsonArray array = new JsonArray();
         ids.forEach(id -> array.add(id.toString()));
+        return array;
+    }
+
+    private static List<String> readNames(JsonElement json, List<String> problems) {
+        if (!(json instanceof JsonArray array)) {
+            throw new JsonParseException("expected a list of ids or tags such as [\"minecraft:spawner\", \"#minecraft:dirt\"]");
+        }
+        List<String> names = new ArrayList<>();
+        for (JsonElement entry : array) {
+            String name = entry.isJsonPrimitive() ? entry.getAsString() : "";
+            if (NamedContent.isName(name)) {
+                names.add(name);
+            } else {
+                problems.add(entry + " is not an id or a tag");
+            }
+        }
+        return List.copyOf(names);
+    }
+
+    private static JsonElement writeNames(List<String> names) {
+        JsonArray array = new JsonArray();
+        names.forEach(array::add);
         return array;
     }
 }

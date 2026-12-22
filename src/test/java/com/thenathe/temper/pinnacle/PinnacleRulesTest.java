@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.thenathe.temper.pinnacle.PinnacleRules.Kind;
+import com.thenathe.temper.pinnacle.PinnacleRules.Levels;
 import com.thenathe.temper.pinnacle.PinnacleRules.Problem;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
 import com.thenathe.temper.pinnacle.PinnacleRules.Verdict;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,7 +42,10 @@ class PinnacleRulesTest {
     private static final List<String> TRIDENT = List.of("impaling", "loyalty", "riptide", "channeling", "unbreaking", "mending");
     private static final List<String> ARMOR = List.of("protection", "fire_protection", "thorns", "unbreaking", "mending", "binding_curse");
 
-    private static final PinnacleRules.Traits<String> TRAITS = new PinnacleRules.Traits<>() {
+    private static final PinnacleRules.Traits<String> TRAITS = new Rules(false, false);
+
+    /** Whether upgrades may raise Silk Touch and Mending, which both stop at I otherwise. */
+    private record Rules(boolean raisesSilkTouch, boolean raisesMending) implements PinnacleRules.Traits<String> {
         @Override
         public int maxLevel(String enchantment) {
             return MAXIMUM.get(enchantment);
@@ -52,7 +58,17 @@ class PinnacleRulesTest {
 
         @Override
         public boolean isExcluded(String enchantment) {
-            return Set.of("mending", "thorns", "fire_aspect", "punch", "knockback").contains(enchantment);
+            return Set.of("mending", "thorns", "fire_aspect", "punch", "knockback").contains(enchantment) && !isOptional(enchantment);
+        }
+
+        @Override
+        public boolean isOptional(String enchantment) {
+            return raisesMending && enchantment.equals("mending");
+        }
+
+        @Override
+        public boolean isWorthRaisingFromOne(String enchantment) {
+            return isOptional(enchantment) || raisesSilkTouch && enchantment.equals("silk_touch");
         }
 
         @Override
@@ -75,7 +91,7 @@ class PinnacleRulesTest {
                 default -> Purpose.OTHER;
             };
         }
-    };
+    }
 
     private static Map<String, Integer> atMaximum(String... enchantments) {
         Map<String, Integer> levels = new LinkedHashMap<>();
@@ -86,7 +102,7 @@ class PinnacleRulesTest {
     }
 
     private static Verdict<String> judge(Kind kind, List<String> applicable, String... enchantments) {
-        return PinnacleRules.judge(kind, atMaximum(enchantments), applicable, TRAITS);
+        return PinnacleRules.judge(kind, new Levels<>(atMaximum(enchantments)), applicable, 1, TRAITS);
     }
 
     private static void assertReady(Kind kind, List<String> applicable, String... enchantments) {
@@ -100,11 +116,15 @@ class PinnacleRulesTest {
 
     /** Everything an upgrade can turn out to raise on this item. */
     private static Set<String> possiblePicks(Kind kind, String... enchantments) {
-        Map<String, Integer> levels = atMaximum(enchantments);
+        return possiblePicks(kind, TRAITS, enchantments);
+    }
+
+    private static Set<String> possiblePicks(Kind kind, PinnacleRules.Traits<String> traits, String... enchantments) {
+        Levels<String> levels = new Levels<>(atMaximum(enchantments));
         Random random = new Random(1);
         Set<String> picks = new HashSet<>();
         for (int i = 0; i < 300; i++) {
-            picks.addAll(PinnacleRules.raised(PinnacleRules.upgrade(kind, levels, 1, TRAITS, random::nextInt), TRAITS));
+            picks.addAll(PinnacleRules.raised(PinnacleRules.upgrade(kind, levels, 1, traits, random::nextInt), traits));
         }
         return picks;
     }
@@ -121,7 +141,7 @@ class PinnacleRulesTest {
     void anythingBelowItsMaximumHoldsTheItemBackEvenIfExcluded() {
         Map<String, Integer> levels = atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking");
         levels.put("knockback", 1);
-        assertEquals(new Verdict<>(Problem.BELOW_MAXIMUM, List.of("knockback")), PinnacleRules.judge(Kind.ORDINARY, levels, SWORD, TRAITS));
+        assertEquals(new Verdict<>(Problem.BELOW_MAXIMUM, List.of("knockback")), PinnacleRules.judge(Kind.ORDINARY, new Levels<>(levels), SWORD, 1, TRAITS));
         assertEquals(Problem.CURSED, judge(Kind.ORDINARY, SWORD, "sharpness", "looting", "sweeping_edge", "unbreaking", "binding_curse").problem());
     }
 
@@ -162,7 +182,7 @@ class PinnacleRulesTest {
     void extraCombatStatsOnAnAxeMustBeAtMaximumToo() {
         Map<String, Integer> levels = atMaximum("sharpness", "unbreaking");
         levels.put("looting", 2);
-        assertEquals(new Verdict<>(Problem.BELOW_MAXIMUM, List.of("looting")), PinnacleRules.judge(Kind.AXE, levels, AXE, TRAITS));
+        assertEquals(new Verdict<>(Problem.BELOW_MAXIMUM, List.of("looting")), PinnacleRules.judge(Kind.AXE, new Levels<>(levels), AXE, 1, TRAITS));
     }
 
     @Test
@@ -209,17 +229,21 @@ class PinnacleRulesTest {
         assertEquals(Problem.NOTHING_TO_RAISE, judge(Kind.ORDINARY, List.of("unbreaking", "mending"), "unbreaking").problem());
     }
 
+    private static List<String> raised(Levels<String> levels) {
+        return PinnacleRules.raised(levels, TRAITS);
+    }
+
     @Test
     void anotherUpgradeMovesTheExtraLevelElsewhere() {
         Random random = new Random(7);
-        Map<String, Integer> levels = atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking");
+        Levels<String> levels = new Levels<>(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking"));
         String before = "";
         for (int i = 0; i < 200; i++) {
             levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, random::nextInt);
-            List<String> raised = PinnacleRules.raised(levels, TRAITS);
+            List<String> raised = raised(levels);
             assertEquals(1, raised.size());
             assertNotEquals(before, raised.getFirst());
-            assertEquals(MAXIMUM.get(raised.getFirst()) + 1, levels.get(raised.getFirst()));
+            assertEquals(MAXIMUM.get(raised.getFirst()) + 1, levels.active().get(raised.getFirst()));
             before = raised.getFirst();
         }
     }
@@ -227,19 +251,175 @@ class PinnacleRulesTest {
     @Test
     void aHigherLimitFillsUpBeforeAnythingIsReplaced() {
         Random random = new Random(3);
-        Map<String, Integer> levels = atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking");
+        Levels<String> levels = new Levels<>(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking"));
         for (int upgrades = 1; upgrades <= 5; upgrades++) {
             levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 2, TRAITS, random::nextInt);
-            assertEquals(Math.min(2, upgrades), PinnacleRules.raised(levels, TRAITS).size());
+            assertEquals(Math.min(2, upgrades), raised(levels).size());
         }
     }
 
     @Test
+    void withoutALimitEverythingGoesUpOnceAndNothingMoves() {
+        Random random = new Random(5);
+        Levels<String> levels = new Levels<>(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking"));
+        for (int upgrades = 1; upgrades <= 3; upgrades++) {
+            assertTrue(PinnacleRules.judge(Kind.ORDINARY, levels, SWORD, 0, TRAITS).isReady());
+            List<String> before = raised(levels);
+            levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 0, TRAITS, random::nextInt);
+            assertEquals(upgrades, raised(levels).size());
+            assertTrue(raised(levels).containsAll(before));
+        }
+        assertEquals(Problem.NOTHING_TO_RAISE, PinnacleRules.judge(Kind.ORDINARY, levels, SWORD, 0, TRAITS).problem());
+        assertEquals(levels, PinnacleRules.upgrade(Kind.ORDINARY, levels, 0, TRAITS, random::nextInt));
+    }
+
+    @Test
     void anItemWhoseOnlyChoiceIsAlreadyRaisedIsRefused() {
-        Map<String, Integer> levels = atMaximum("protection", "unbreaking");
+        Levels<String> levels = new Levels<>(atMaximum("protection", "unbreaking"));
         levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, bound -> 0);
-        assertEquals(5, levels.get("protection"));
-        assertEquals(Problem.NOTHING_TO_RAISE, PinnacleRules.judge(Kind.ORDINARY, levels, ARMOR, TRAITS).problem());
-        assertTrue(PinnacleRules.raised(levels, TRAITS).contains("protection"));
+        assertEquals(5, levels.active().get("protection"));
+        assertEquals(Problem.NOTHING_TO_RAISE, PinnacleRules.judge(Kind.ORDINARY, levels, ARMOR, 1, TRAITS).problem());
+        assertEquals(List.of("protection"), raised(levels));
+    }
+
+    private static Levels<String> swordWithRest() {
+        return new Levels<>(atMaximum("smite", "looting", "sweeping_edge", "unbreaking"), atMaximum("bane", "sharpness"));
+    }
+
+    @Test
+    void whileThereIsRoomTheEnchantmentsAtRestChangeNothing() {
+        Levels<String> plain = new Levels<>(swordWithRest().active());
+        Map<String, Integer> firstPicks = new HashMap<>();
+        for (int seed = 0; seed < 3000; seed++) {
+            Random random = new Random(seed);
+            Random sameRandom = new Random(seed);
+            Levels<String> withRest = swordWithRest();
+            Levels<String> without = plain;
+            for (int upgrades = 1; upgrades <= 2; upgrades++) {
+                withRest = PinnacleRules.upgrade(Kind.ORDINARY, withRest, 2, TRAITS, random::nextInt);
+                without = PinnacleRules.upgrade(Kind.ORDINARY, without, 2, TRAITS, sameRandom::nextInt);
+                assertEquals(without.active(), withRest.active());
+                assertEquals(swordWithRest().resting(), withRest.resting());
+                if (upgrades == 1) {
+                    firstPicks.merge(raised(withRest).getFirst(), 1, Integer::sum);
+                }
+            }
+        }
+        assertEquals(Set.of("smite", "looting", "sweeping_edge"), firstPicks.keySet());
+        firstPicks.values().forEach(count -> assertTrue(count > 850 && count < 1150, "picked " + count + " times in 3000"));
+    }
+
+    @Test
+    void onceTheLimitIsReachedTheRestOfARaisedGroupFollows() {
+        int withSmite = 0;
+        for (int seed = 0; seed < 500; seed++) {
+            Random random = new Random(seed);
+            Levels<String> levels = swordWithRest();
+            for (int i = 0; i < 2; i++) {
+                levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 2, TRAITS, random::nextInt);
+            }
+            if (!raised(levels).contains("smite")) {
+                continue;
+            }
+            withSmite++;
+            Set<String> expected = new HashSet<>(raised(levels));
+            expected.addAll(Set.of("bane", "sharpness"));
+            for (int i = 0; i < 2; i++) {
+                assertTrue(PinnacleRules.judge(Kind.ORDINARY, levels, SWORD, 2, TRAITS).isReady());
+                levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 2, TRAITS, random::nextInt);
+            }
+            assertEquals(expected, Set.copyOf(raised(levels)));
+            assertEquals(Map.of("bane", 6, "sharpness", 6), levels.resting());
+        }
+        assertTrue(withSmite > 100);
+    }
+
+    @Test
+    void oneAtRestBelowItsMaximumIsPassedOver() {
+        Map<String, Integer> resting = atMaximum("bane", "sharpness");
+        resting.put("bane", 4);
+        Levels<String> levels = new Levels<>(atMaximum("smite", "looting", "sweeping_edge", "unbreaking"), resting);
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, bound -> 0);
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, bound -> 0);
+        assertEquals(List.of("smite", "sharpness"), raised(levels));
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, bound -> 0);
+        assertEquals(List.of("looting"), raised(levels));
+        assertEquals(4, levels.resting().get("bane"));
+    }
+
+    @Test
+    void aWholeGroupSharesOnePlaceAndGivesItUpTogether() {
+        Random random = new Random(11);
+        Levels<String> levels = PinnacleRules.upgrade(Kind.ORDINARY, swordWithRest(), 1, TRAITS, bound -> 0);
+        assertEquals(List.of("smite"), raised(levels));
+        for (int i = 0; i < 2; i++) {
+            levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, random::nextInt);
+        }
+        assertEquals(Set.of("smite", "bane", "sharpness"), Set.copyOf(raised(levels)));
+
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, TRAITS, random::nextInt);
+        assertEquals(1, raised(levels).size());
+        assertTrue(Set.of("looting", "sweeping_edge").contains(raised(levels).getFirst()));
+        assertEquals(atMaximum("bane", "sharpness"), levels.resting());
+        assertEquals(5, levels.active().get("smite"));
+    }
+
+    @Test
+    void fortuneAndSilkTouchBothGoUpWhereSilkTouchCan() {
+        Rules rules = new Rules(true, false);
+        Levels<String> levels = new Levels<>(atMaximum("fortune", "efficiency", "unbreaking"), atMaximum("silk_touch"));
+        for (int i = 0; i < 2; i++) {
+            levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 1, rules, bound -> 0);
+        }
+        assertEquals(List.of("fortune", "silk_touch"), PinnacleRules.raised(levels, rules));
+        assertEquals(2, levels.resting().get("silk_touch"));
+    }
+
+    @Test
+    void oneAtRestIsRaisedBelowTheLimitOnlyIfNothingActiveIsLeft() {
+        Levels<String> levels = new Levels<>(atMaximum("protection", "unbreaking"), atMaximum("fire_protection"));
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 3, TRAITS, bound -> 0);
+        assertEquals(List.of("protection"), raised(levels));
+        levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 3, TRAITS, bound -> 0);
+        assertEquals(List.of("protection", "fire_protection"), raised(levels));
+        assertEquals(Problem.NOTHING_TO_RAISE, PinnacleRules.judge(Kind.ORDINARY, levels, ARMOR, 3, TRAITS).problem());
+    }
+
+    @Test
+    void silkTouchCanOnlyBePickedWithItsSetting() {
+        assertEquals(Set.of("efficiency"), possiblePicks(Kind.ORDINARY, "efficiency", "silk_touch", "unbreaking"));
+        assertEquals(Set.of("efficiency", "silk_touch"),
+                possiblePicks(Kind.ORDINARY, new Rules(true, false), "efficiency", "silk_touch", "unbreaking"));
+    }
+
+    @Test
+    void mendingCanBePickedInSomeModesButIsNeverNeeded() {
+        Rules rules = new Rules(false, true);
+        assertEquals(Set.of("protection", "mending"), possiblePicks(Kind.ORDINARY, rules, "protection", "mending", "unbreaking"));
+        assertEquals(Set.of("sharpness", "mending"), possiblePicks(Kind.AXE, rules, "sharpness", "mending", "unbreaking"));
+        assertTrue(PinnacleRules.judge(Kind.ORDINARY, new Levels<>(atMaximum("protection", "unbreaking")), ARMOR, 1, rules).isReady());
+    }
+
+    private static Map<String, Integer> finished(Kind kind, List<String> applicable, Map<String, Integer> levels) {
+        return PinnacleRules.finish(kind, levels, applicable, Comparator.naturalOrder(), TRAITS);
+    }
+
+    @Test
+    void finishingAddsWhatIsNeededAndNoMore() {
+        assertEquals(atMaximum("bane", "looting", "sweeping_edge", "unbreaking"), finished(Kind.ORDINARY, SWORD, Map.of()));
+        assertEquals(atMaximum("smite", "knockback", "looting", "sweeping_edge", "unbreaking"),
+                finished(Kind.ORDINARY, SWORD, Map.of("smite", 2, "knockback", 1)));
+        assertEquals(atMaximum("efficiency", "fortune", "unbreaking"), finished(Kind.AXE, AXE, Map.of()));
+        assertEquals(atMaximum("sharpness", "unbreaking"), finished(Kind.AXE, AXE, Map.of("sharpness", 1)));
+        assertEquals(atMaximum("impaling", "riptide", "unbreaking"), finished(Kind.TRIDENT, TRIDENT, Map.of("riptide", 1)));
+        assertEquals(6, finished(Kind.ORDINARY, SWORD, Map.of("sharpness", 6)).get("sharpness"));
+    }
+
+    @Test
+    void theCommandPicksFromWhateverIsActiveAndNotRaised() {
+        Map<String, Integer> levels = atMaximum("sharpness", "looting", "unbreaking", "mending", "fire_aspect");
+        levels.put("looting", 1);
+        levels.put("sharpness", 6);
+        assertEquals(List.of("looting"), PinnacleRules.raisable(Kind.ORDINARY, levels, TRAITS));
     }
 }

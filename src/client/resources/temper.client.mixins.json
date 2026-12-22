@@ -4,6 +4,7 @@
     "package": "com.thenathe.temper.client.mixin",
     "compatibilityLevel": "JAVA_25",
     "client": [
+        "AbstractContainerScreenAccessor",
         "HudMixin",
         "ItemEnchantmentsMixin",
         "ItemStackTooltipMixin",

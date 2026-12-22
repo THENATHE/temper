@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.core.HolderGetter;
+import java.util.stream.Stream;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -56,7 +56,7 @@ public final class RepairTable {
 
     /** Looked up each time, because what counts as planks can change when data is reloaded. */
     private static List<RepairOption> shieldOptions() {
-        HolderSet<Item> planks = RepairOverride.resolve("#" + ItemTags.PLANKS.location(), BuiltInRegistries.ITEM);
+        HolderSet<Item> planks = RepairOverride.resolve("#" + ItemTags.PLANKS.location());
         return List.of(of(1, Items.IRON_INGOT), new RepairOption(planks, 2));
     }
 
@@ -88,14 +88,22 @@ public final class RepairTable {
     }
 
     private static List<RepairOption> fromSettings(ItemStack stack) {
-        HolderGetter<Item> items = BuiltInRegistries.ITEM;
         List<RepairOption> options = new ArrayList<>();
         for (RepairOverride override : TemperConfig.get(Settings.REPAIR_OVERRIDES)) {
-            if (stack.is(RepairOverride.resolve(override.item(), items))) {
-                options.add(new RepairOption(RepairOverride.resolve(override.material(), items), override.units()));
+            HolderSet<Item> materials = RepairOverride.resolve(override.material());
+            // A rule whose material doesn't exist would leave the item unrepairable; the built-in rules apply instead.
+            if (materials.size() > 0 && stack.is(RepairOverride.resolve(override.item()))) {
+                options.add(new RepairOption(materials, override.units()));
             }
         }
         return options;
+    }
+
+    /** Names in the settings file's rules that no item goes by. */
+    public static List<String> unknownNames() {
+        return TemperConfig.get(Settings.REPAIR_OVERRIDES).stream()
+                .flatMap(override -> Stream.of(override.item(), override.material()))
+                .filter(name -> RepairOverride.resolve(name).size() == 0).distinct().toList();
     }
 
     private static int unitsBySlot(ItemStack stack) {

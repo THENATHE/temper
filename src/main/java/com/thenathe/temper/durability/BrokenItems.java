@@ -3,14 +3,15 @@ package com.thenathe.temper.durability;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.entity.animal.armadillo.Armadillo;
+import net.minecraft.world.entity.animal.golem.CopperGolem;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.equipment.Equippable;
 
 /**
@@ -42,24 +43,20 @@ public final class BrokenItems {
 
     /** Whether the item stays when it runs out of durability, rather than disappearing as in vanilla. */
     public static boolean staysWhenBroken(ItemStack stack) {
-        return TemperConfig.get(Settings.MENDING) == MendingMode.KEEPS && hasMending(stack);
-    }
-
-    private static boolean hasMending(ItemStack stack) {
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-            if (enchantment.is(Enchantments.MENDING)) {
-                return true;
-            }
-        }
-        return false;
+        return TemperConfig.get(Settings.MENDING).keepsBroken() && MendingRepair.levelOn(stack) > 0;
     }
 
     /**
      * Creatures look at the held item themselves: a sheep at shears, a creeper at a fire starter. They never ask the
-     * item, so a broken one has to be turned away before they see it.
+     * item, so a broken one has to be turned away before they see it. Everything else a hand can do still works.
      */
-    public static boolean isBrokenHandTool(ItemStack stack) {
-        return isBroken(stack) && (stack.is(Items.SHEARS) || stack.is(Items.BRUSH) || stack.is(ItemTags.CREEPER_IGNITERS));
+    public static boolean isBrokenToolFor(Entity entity, ItemStack stack) {
+        if (!isBroken(stack)) {
+            return false;
+        }
+        return stack.is(Items.SHEARS) && entity instanceof Shearable shearable && shearable.readyForShearing()
+                || stack.is(Items.BRUSH) && entity instanceof Armadillo
+                || stack.is(ItemTags.CREEPER_IGNITERS) && entity instanceof Creeper
+                || stack.is(ItemTags.AXES) && entity instanceof CopperGolem;
     }
 }

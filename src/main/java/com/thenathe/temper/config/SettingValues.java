@@ -2,6 +2,7 @@ package com.thenathe.temper.config;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,8 +63,11 @@ public final class SettingValues {
     }
 
     private <T> SettingValues reading(Setting<T> setting, JsonObject json, List<String> problems) {
+        List<String> leftOut = new ArrayList<>();
         try {
-            return with(setting, setting.reader().apply(json.get(setting.key())));
+            SettingValues result = with(setting, setting.reader().read(json.get(setting.key()), leftOut));
+            leftOut.forEach(problem -> problems.add(setting.key() + ": " + problem + "; left out"));
+            return result;
         } catch (JsonParseException problem) {
             problems.add(setting.key() + ": " + problem.getMessage() + "; using " + setting.describe(setting.defaultValue()));
             return this;

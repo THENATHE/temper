@@ -15,7 +15,7 @@ import net.minecraft.core.WritableRegistry;
 public final class TemperClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ProgressKey.register();
+        TemperKeys.register();
         MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
                 TemperTableMenu.TYPE, TemperTableScreen::new);
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ItemTooltips.add(stack, context, lines));

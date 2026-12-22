@@ -3,6 +3,7 @@ package com.thenathe.temper;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.command.TemperCommand;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.config.UnknownNames;
 import com.thenathe.temper.durability.EnchantmentDefinitions;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.AddedRolls;
@@ -47,6 +48,8 @@ public final class Temper implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> TemperCommand.register(dispatcher));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
                 .register(output -> output.insertAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, PinnacleTemplate.ITEM));
+        ServerLifecycleEvents.SERVER_STARTED.register(server ->
+                UnknownNames.problems().forEach(problem -> LOGGER.warn("config/temper.json: {}", problem)));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> TemperConfig.loadBetweenWorlds());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % TICKS_BETWEEN_COUNTS == 0) {

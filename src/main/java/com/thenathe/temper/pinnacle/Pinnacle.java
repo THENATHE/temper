@@ -8,10 +8,17 @@ import com.thenathe.temper.compat.TaxFreeLevels;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.leveling.ItemProgress.LevelUp;
 import com.thenathe.temper.pinnacle.PinnacleRules.Kind;
+import com.thenathe.temper.pinnacle.PinnacleRules.Levels;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
 import com.thenathe.temper.pinnacle.PinnacleRules.Verdict;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
+import com.thenathe.temper.swapping.RestingEnchantments;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +27,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,8 +57,22 @@ public final class Pinnacle {
         @Override
         public boolean isExcluded(Holder<Enchantment> enchantment) {
             List<Identifier> excluded = TemperConfig.get(Settings.PINNACLE_EXCLUDED);
+            if (isOptional(enchantment)) {
+                return false;
+            }
             return DisabledEnchantments.isDisabled(enchantment)
                     || enchantment.unwrapKey().filter(key -> excluded.contains(key.identifier())).isPresent();
+        }
+
+        /** Mending, in the modes where an upgrade makes it repair with experience. */
+        @Override
+        public boolean isOptional(Holder<Enchantment> enchantment) {
+            return enchantment.is(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING).hasLevels();
+        }
+
+        @Override
+        public boolean isWorthRaisingFromOne(Holder<Enchantment> enchantment) {
+            return isOptional(enchantment) || enchantment.is(Enchantments.SILK_TOUCH) && TemperConfig.get(Settings.SILK_TOUCH_PINNACLE);
         }
 
         /** Another level of Unbreaking is wasted on an item that already never wears out. */
@@ -89,24 +113,56 @@ public final class Pinnacle {
         return stack.is(Items.TRIDENT) ? Kind.TRIDENT : Kind.ORDINARY;
     }
 
-    private static Map<Holder<Enchantment>, Integer> levels(ItemStack stack) {
+    /** While swapping is off, what an item has at rest is out of the game's sight altogether. */
+    private static Levels<Holder<Enchantment>> levels(ItemStack stack, HolderLookup.Provider registries) {
+        Map<Holder<Enchantment>, Integer> resting = EnchantmentSwaps.areOn() ? EnchantmentSwaps.resting(stack, registries) : new HashMap<>();
+        resting.replaceAll(Pinnacle::meaningful);
+        return new Levels<>(active(stack), resting);
+    }
+
+    private static Map<Holder<Enchantment>, Integer> active(ItemStack stack) {
         Map<Holder<Enchantment>, Integer> levels = new LinkedHashMap<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
-            levels.put(entry.getKey(), entry.getIntValue());
+            levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
         }
         return levels;
     }
 
+    /**
+     * Levels of Mending and Silk Touch that the settings give no meaning at the moment don't count as raised, and so
+     * aren't put back either. The item keeps them for when the settings change again.
+     */
+    private static int meaningful(Holder<Enchantment> enchantment, int level) {
+        return canPassMaximum(enchantment) ? level : Math.min(level, enchantment.value().getMaxLevel());
+    }
+
+    private static boolean canPassMaximum(Holder<Enchantment> enchantment) {
+        return !enchantment.is(Enchantments.MENDING) && !enchantment.is(Enchantments.SILK_TOUCH) || TRAITS.isWorthRaisingFromOne(enchantment);
+    }
+
+    /** Whether this level counts as raised by an upgrade. */
+    public static boolean isRaised(Holder<Enchantment> enchantment, int level) {
+        return meaningful(enchantment, level) > enchantment.value().getMaxLevel();
+    }
+
     /** Only a single piece of gear that wears out can be upgraded; for anything else this is empty. */
     public static Optional<Verdict<Holder<Enchantment>>> judge(ItemStack stack, HolderLookup.Provider registries) {
-        if (!TemperConfig.get(Settings.PINNACLE) || !stack.isDamageableItem() || stack.getMaxStackSize() > 1) {
+        if (!TemperConfig.get(Settings.PINNACLE) || !canBeFinished(stack)) {
             return Optional.empty();
         }
-        List<Holder<Enchantment>> applicable = registries.lookupOrThrow(Registries.ENCHANTMENT).listElements()
+        return Optional.of(PinnacleRules.judge(kind(stack), levels(stack, registries), applicable(stack, registries),
+                TemperConfig.get(Settings.PINNACLE_PER_ITEM), TRAITS));
+    }
+
+    private static boolean canBeFinished(ItemStack stack) {
+        return stack.isDamageableItem() && stack.getMaxStackSize() == 1;
+    }
+
+    private static List<Holder<Enchantment>> applicable(ItemStack stack, HolderLookup.Provider registries) {
+        return registries.lookupOrThrow(Registries.ENCHANTMENT).listElements()
                 .filter(enchantment -> enchantment.value().canEnchant(stack))
                 .<Holder<Enchantment>>map(enchantment -> enchantment)
                 .toList();
-        return Optional.of(PinnacleRules.judge(kind(stack), levels(stack), applicable, TRAITS));
     }
 
     public static boolean isReady(ItemStack stack, HolderLookup.Provider registries) {
@@ -115,12 +171,70 @@ public final class Pinnacle {
 
     /** Whether the item has something on it for this purpose, for telling combat axes from utility axes. */
     public static boolean serves(ItemStack stack, Purpose purpose) {
-        return levels(stack).keySet().stream().anyMatch(enchantment -> TRAITS.purpose(enchantment) == purpose);
+        return active(stack).keySet().stream().anyMatch(enchantment -> TRAITS.purpose(enchantment) == purpose);
     }
 
-    /** True once an upgrade has raised something on the item. */
+    /** True if an upgrade has raised something that is active on the item. */
     public static boolean isPinnacle(ItemStack stack) {
-        return !PinnacleRules.raised(levels(stack), TRAITS).isEmpty();
+        return !PinnacleRules.raised(new Levels<>(active(stack)), TRAITS).isEmpty();
+    }
+
+    /** Brings everything on the item to its maximum and adds what it still needs for an upgrade. */
+    public static void finish(ItemStack stack, HolderLookup.Provider registries) {
+        ItemProgress.maximize(stack, registries);
+        if (canBeFinished(stack)) {
+            Map<Holder<Enchantment>, Integer> before = active(stack);
+            Map<Holder<Enchantment>, Integer> after = PinnacleRules.finish(kind(stack), before, applicable(stack, registries),
+                    Comparator.comparing(Holder::getRegisteredName), TRAITS);
+            writeActive(stack, before, after);
+        }
+    }
+
+    /**
+     * Raises one enchantment above its maximum outside the smithing table: for free, whatever the item lacks, and
+     * without regard to how many it may have.
+     *
+     * @param wanted the one to raise, active or at rest; if empty, a random active one that an upgrade could pick
+     * @return what was raised, with its new level, or empty if there was nothing
+     */
+    public static Optional<LevelUp> raise(ItemStack stack, Optional<Holder<Enchantment>> wanted, HolderLookup.Provider registries, RandomSource random) {
+        Levels<Holder<Enchantment>> levels = levels(stack, registries);
+        Optional<Holder<Enchantment>> picked = wanted.isPresent()
+                ? wanted.filter(enchantment -> canBeRaisedByName(levels, enchantment))
+                : Util.getRandomSafe(PinnacleRules.raisable(kind(stack), levels.active(), TRAITS), random);
+        return picked.map(enchantment -> {
+            int level = TRAITS.maxLevel(enchantment) + 1;
+            if (levels.active().containsKey(enchantment)) {
+                EnchantmentHelper.updateEnchantments(stack, enchantments -> enchantments.set(enchantment, level));
+            } else {
+                enchantment.unwrapKey().ifPresent(key -> EnchantmentSwaps.rest(stack, key, level));
+            }
+            enchantment.unwrapKey().ifPresent(key -> ItemProgress.forget(stack, key));
+            return new LevelUp(enchantment, level);
+        });
+    }
+
+    private static boolean canBeRaisedByName(Levels<Holder<Enchantment>> levels, Holder<Enchantment> enchantment) {
+        Integer level = levels.active().getOrDefault(enchantment, levels.resting().get(enchantment));
+        return level != null && !isRaised(enchantment, level) && canPassMaximum(enchantment)
+                && !TRAITS.isCurse(enchantment) && TRAITS.maxLevel(enchantment) < Enchantment.MAX_LEVEL;
+    }
+
+    /** Writes only the levels that differ, so that those {@link #meaningful} hides stay as they are. */
+    private static void writeActive(ItemStack stack, Map<Holder<Enchantment>, Integer> before, Map<Holder<Enchantment>, Integer> after) {
+        Map<Holder<Enchantment>, Integer> changed = new LinkedHashMap<>(after);
+        changed.entrySet().removeAll(before.entrySet());
+        EnchantmentHelper.updateEnchantments(stack, enchantments -> changed.forEach(enchantments::set));
+    }
+
+    private static void writeResting(ItemStack stack, Map<Holder<Enchantment>, Integer> before, Map<Holder<Enchantment>, Integer> after) {
+        Map<ResourceKey<Enchantment>, Integer> levels = new HashMap<>(RestingEnchantments.on(stack).levels());
+        after.forEach((enchantment, level) -> {
+            if (!level.equals(before.get(enchantment))) {
+                enchantment.unwrapKey().ifPresent(key -> levels.put(key, level));
+            }
+        });
+        RestingEnchantments.put(stack, levels);
     }
 
     /** What the next upgrade of this item costs in levels. */
@@ -159,9 +273,11 @@ public final class Pinnacle {
         }
         int price = price(stack);
         stack.remove(TemperComponents.PINNACLE_PREVIEW);
-        Map<Holder<Enchantment>, Integer> upgraded = PinnacleRules.upgrade(kind(stack), levels(stack),
+        Levels<Holder<Enchantment>> before = levels(stack, player.registryAccess());
+        Levels<Holder<Enchantment>> after = PinnacleRules.upgrade(kind(stack), before,
                 TemperConfig.get(Settings.PINNACLE_PER_ITEM), TRAITS, player.getRandom()::nextInt);
-        EnchantmentHelper.updateEnchantments(stack, enchantments -> upgraded.forEach(enchantments::set));
+        writeActive(stack, before.active(), after.active());
+        writeResting(stack, before.resting(), after.resting());
         PinnacleHistory history = history(stack).next();
         stack.set(TemperComponents.PINNACLE_HISTORY, history);
         if (!player.hasInfiniteMaterials()) {

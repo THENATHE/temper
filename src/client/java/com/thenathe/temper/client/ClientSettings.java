@@ -33,6 +33,13 @@ final class ClientSettings {
         return current;
     }
 
+    /** Changes and saves the choice, and says what it is now. */
+    boolean toggleAlwaysShowProgress() {
+        alwaysShowProgress = !alwaysShowProgress;
+        save();
+        return alwaysShowProgress;
+    }
+
     int progressBarWidth() {
         return Math.clamp(progressBarWidth, NARROWEST_BAR, WIDEST_BAR);
     }

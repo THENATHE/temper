@@ -1,17 +1,17 @@
 package com.thenathe.temper.table;
 
+import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
+import com.thenathe.temper.swapping.RestingEnchantments;
 import com.thenathe.temper.table.TableChoice.Status;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +59,7 @@ public final class TableChoices {
 
     private static List<TableChoice> movable(Player player, ItemStack item, ItemStack book, TableSurroundings surroundings) {
         List<TableChoice> choices = new ArrayList<>();
-        for (Holder<Enchantment> enchantment : inTooltipOrder(player.registryAccess())) {
+        for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(player.registryAccess())) {
             // An enchantment that is switched off can't be put on anything, so moving it would only destroy it.
             if (levelOn(item, enchantment) == 0 || DisabledEnchantments.isDisabled(enchantment)) {
                 continue;
@@ -81,8 +81,9 @@ public final class TableChoices {
 
     private static List<TableChoice> purchasable(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings) {
         List<TableChoice> choices = new ArrayList<>();
-        for (Holder<Enchantment> enchantment : inTooltipOrder(player.registryAccess())) {
-            boolean applied = levelOn(item, enchantment) > 0;
+        for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(player.registryAccess())) {
+            boolean resting = enchantment.unwrapKey().filter(RestingEnchantments.on(item)::has).isPresent();
+            boolean applied = resting || levelOn(item, enchantment) > 0;
             if (!applied && (DisabledEnchantments.isDisabled(enchantment) || !isBook(item) && !WiderEnchantments.accepts(item, enchantment))) {
                 continue;
             }
@@ -92,23 +93,23 @@ public final class TableChoices {
             if (enchantment.is(EnchantmentTags.CURSE) && !unlocked && !applied) {
                 continue;
             }
-            choices.add(price(player, item, payment, surroundings, enchantment, applied, unlocked));
+            choices.add(price(player, item, payment, surroundings, enchantment, applied, resting, unlocked));
         }
         choices.sort(Comparator.comparingInt(TableChoices::group));
         return choices;
     }
 
     private static TableChoice price(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings,
-            Holder<Enchantment> enchantment, boolean applied, boolean unlocked) {
+            Holder<Enchantment> enchantment, boolean applied, boolean resting, boolean unlocked) {
         int levels = levelCost(enchantment.value());
         int books = booksNeeded(enchantment.value());
         List<Holder<Enchantment>> conflicts = conflicts(item, enchantment);
         Status status = Status.READY;
         if (applied) {
-            status = Status.APPLIED;
+            status = resting ? Status.RESTING : Status.APPLIED;
         } else if (!unlocked && !player.hasInfiniteMaterials()) {
             status = Status.LOCKED;
-        } else if (!conflicts.isEmpty()) {
+        } else if (!conflicts.isEmpty() && !canRest(item, enchantment, conflicts)) {
             status = Status.CONFLICTING;
         } else if (!player.hasInfiniteMaterials()) {
             if (surroundings.books() < books) {
@@ -134,6 +135,11 @@ public final class TableChoices {
         return choices.stream().filter(choice -> choice.enchantment().equals(enchantment)).findFirst();
     }
 
+    /** Whether the enchantment can go on at rest, beside those that exclude it. A book never holds any at rest. */
+    private static boolean canRest(ItemStack item, Holder<Enchantment> enchantment, List<Holder<Enchantment>> conflicts) {
+        return !isBook(item) && conflicts.stream().allMatch(other -> EnchantmentSwaps.canShareItem(enchantment, other));
+    }
+
     private static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {
         return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
     }
@@ -143,13 +149,5 @@ public final class TableChoices {
         return present.keySet().stream()
                 .filter(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other))
                 .toList();
-    }
-
-    private static List<Holder<Enchantment>> inTooltipOrder(HolderLookup.Provider registries) {
-        HolderLookup.RegistryLookup<Enchantment> lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
-        List<Holder<Enchantment>> ordered = new ArrayList<>();
-        lookup.get(EnchantmentTags.TOOLTIP_ORDER).map(HolderSet.Named::stream).ifPresent(stream -> stream.forEach(ordered::add));
-        lookup.listElements().filter(enchantment -> !ordered.contains(enchantment)).forEach(ordered::add);
-        return ordered;
     }
 }
