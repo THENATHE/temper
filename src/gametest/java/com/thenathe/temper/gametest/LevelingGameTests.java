@@ -10,11 +10,13 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeatheringCopper;
 
 /** Progress from use, and what happens as an item wears out. */
 public class LevelingGameTests {
@@ -226,6 +229,24 @@ public class LevelingGameTests {
                 dropped += sword.getCount();
             }
             bench.isTrue(dropped > 0 && dropped < 100, "some of 100 swords should drop and some be lost, not " + dropped);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void brokenAxesDontScrapeCopperGolems(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            CopperGolem golem = helper.spawn(EntityTypes.COPPER_GOLEM, new BlockPos(3, 1, 3));
+            golem.setNoAi(true);
+            golem.setWeatherState(WeatheringCopper.WeatherState.EXPOSED);
+            ItemStack axe = bench.item(Items.IRON_AXE, Enchantments.MENDING, 1);
+            axe.setDamageValue(axe.getMaxDamage());
+            bench.player.setItemSlot(EquipmentSlot.MAINHAND, axe);
+            bench.player.interactOn(golem, InteractionHand.MAIN_HAND, golem.position());
+            bench.equal(golem.getWeatherState(), WeatheringCopper.WeatherState.EXPOSED, "the golem after a broken axe");
+            axe.setDamageValue(0);
+            bench.player.interactOn(golem, InteractionHand.MAIN_HAND, golem.position());
+            bench.equal(golem.getWeatherState(), WeatheringCopper.WeatherState.UNAFFECTED, "the golem after a working axe");
         }
         helper.succeed();
     }
