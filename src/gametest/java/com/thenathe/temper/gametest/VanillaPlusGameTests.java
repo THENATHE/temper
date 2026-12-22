@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Elytra joined to chestplates by Vanilla+ Features. Only meaningful with that mod in the test run (see
- * {@code -PvanillaPlus} in build.gradle); without it these tests say they were skipped.
+ * {@code -PotherMods} in build.gradle); without it these tests say they were skipped.
  */
 public class VanillaPlusGameTests {
     private static void run(GameTestHelper helper, Consumer<Bench> test) {
@@ -169,6 +169,8 @@ public class VanillaPlusGameTests {
             bench.isTrue(Pinnacle.isReady(joined, helper.getLevel().registryAccess()), "a joined chestplate should be ready");
             helper.setBlock(new BlockPos(2, 1, 3), Blocks.SMITHING_TABLE);
             bench.player.setExperienceLevels(30);
+            // Joining may have left the bar partly filled, which Tax Free Levels counts.
+            bench.player.setExperiencePoints(0);
             ItemStack upgraded = bench.pickUp(WorkshopGameTests.smithing(bench, joined), 3);
             bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection on the joined item");
             bench.equal(bench.player.experienceLevel, 0, "levels left");

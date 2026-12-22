@@ -1,5 +1,6 @@
 package com.thenathe.temper.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -58,6 +59,15 @@ public abstract class ItemStackMixin {
         if (!BrokenItems.staysWhenBroken(stack)) {
             original.call(stack, amount);
         }
+    }
+
+    /**
+     * The game calls an item without durability malformed, and gives back nothing when one is taken out of a bundle or
+     * a shulker box. This doesn't depend on the settings, so items that broke earlier are never lost.
+     */
+    @ModifyExpressionValue(method = "validateStrict", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isBroken()Z"))
+    private static boolean temper$acceptBroken(boolean broken) {
+        return false;
     }
 
     @Inject(method = "enchant", at = @At("HEAD"), cancellable = true)

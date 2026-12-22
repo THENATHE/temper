@@ -19,8 +19,9 @@ public final class PinnacleSmithing {
     private static final int AFFORDABLE_COLOR = 0xFF80FF20;
     private static final int SHORT_COLOR = 0xFFFF6060;
     private static final int BACKDROP_COLOR = 0x4F000000;
-    private static final int PRICE_RIGHT = 118;
-    private static final int PRICE_Y = 71;
+    /** Under the title, where the game leaves room. */
+    private static final int PRICE_X = 44;
+    private static final int PRICE_Y = 29;
     private static final int MOST_NAMED = 6;
 
     private PinnacleSmithing() {
@@ -33,10 +34,10 @@ public final class PinnacleSmithing {
             return;
         }
         Font font = minecraft.font;
-        Component price = Component.translatable("container.repair.cost", Pinnacle.price(result));
-        int x = left + PRICE_RIGHT - font.width(price);
+        Component price = Component.translatable("temper.pinnacle.price", Pinnacle.price(result));
+        int x = left + PRICE_X;
         int y = top + PRICE_Y;
-        graphics.fill(x - 2, y - 2, left + PRICE_RIGHT + 2, y + 10, BACKDROP_COLOR);
+        graphics.fill(x - 2, y - 2, x + font.width(price) + 2, y + 10, BACKDROP_COLOR);
         graphics.text(font, price, x, y, Pinnacle.canAfford(minecraft.player, result) ? AFFORDABLE_COLOR : SHORT_COLOR);
     }
 

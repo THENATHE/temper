@@ -1,0 +1,14 @@
+{
+    "schemaVersion": 1,
+    "id": "temper_clientqa",
+    "version": "1",
+    "name": "Temper client QA driver (development only)",
+    "license": "MIT",
+    "environment": "client",
+    "entrypoints": {
+        "fabric-client-gametest": ["com.thenathe.temper.qa.TemperQa"]
+    },
+    "depends": {
+        "fabric-client-gametest-api-v1": "*"
+    }
+}

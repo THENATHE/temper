@@ -117,15 +117,15 @@ PICKAXE = [
 
 CHESTPLATE = [
     ".........w.",
-    "ss...ss.wyw",
-    "sss.sssS.w.",
-    "sSsssSsS...",
-    ".SsssSS....",
-    "..ssSS.....",
-    "..sssS.....",
-    "..ssSS.....",
-    "..sSSS.....",
-    "...........",
+    "........wyw",
+    "sss...ssSw.",
+    "ssss.sssS..",
+    "sssssssSS..",
+    "S.sssSS.S..",
+    "..ssssS....",
+    "..sssSS....",
+    "..ssssS....",
+    "..sSSSS....",
     "...........",
 ]
 

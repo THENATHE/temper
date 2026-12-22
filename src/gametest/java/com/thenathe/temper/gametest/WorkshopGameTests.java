@@ -14,6 +14,7 @@ import com.thenathe.temper.table.TemperTableMenu;
 import com.thenathe.temper.trading.UnidentifiedBooks;
 import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -209,7 +210,9 @@ public class WorkshopGameTests {
             bench.player.setExperienceLevels(80);
             ItemStack upgraded = bench.pickUp(menu, 3);
             bench.isTrue(Pinnacle.isPinnacle(upgraded) && !Pinnacle.isPreview(upgraded), "the sword should be upgraded");
-            bench.equal(bench.player.experienceLevel, 50, "levels after one upgrade");
+            // With Tax Free Levels 30 levels cost what the first 30 levels take, wherever the player stands.
+            boolean flattened = FabricLoader.getInstance().isModLoaded("taxfreelevels");
+            bench.equal(bench.player.experienceLevel, flattened ? 77 : 50, "levels after one upgrade");
             bench.equal(menu.getSlot(0).getItem().getCount(), 3, "templates left");
             bench.equal(menu.getSlot(2).getItem().getCount(), 3, "echo shards left");
             int raised = bench.level(upgraded, Enchantments.SHARPNESS) + bench.level(upgraded, Enchantments.LOOTING)
@@ -220,7 +223,7 @@ public class WorkshopGameTests {
             bench.shiftClick(menu, 3);
             ItemStack again = bench.carried(Items.DIAMOND_SWORD);
             bench.isTrue(Pinnacle.isPinnacle(again) && !Pinnacle.isPreview(again), "a shift-click should upgrade too");
-            bench.equal(bench.player.experienceLevel, 15, "levels after a second, dearer upgrade");
+            bench.equal(bench.player.experienceLevel, flattened ? 73 : 15, "levels after a second, dearer upgrade");
             bench.isTrue(bench.level(again, Enchantments.SHARPNESS) != bench.level(upgraded, Enchantments.SHARPNESS)
                     || bench.level(again, Enchantments.LOOTING) != bench.level(upgraded, Enchantments.LOOTING), "the extra level should move");
         }

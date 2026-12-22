@@ -94,10 +94,10 @@ tasks.named('runGameTest') {
             file('build/run/gameTest/config').mkdirs()
             file('build/run/gameTest/config/temper.json').text = "{\"mending\": \"${project.property('mending')}\"}"
         }
-        // -PvanillaPlus=<jar> adds Vanilla+ Features, for the tests of elytra joined to chestplates.
-        if (project.hasProperty('vanillaPlus')) {
+        // -PotherMods=<jar>,<jar> adds other mods. Vanilla+ Features brings in the tests of elytra joined to chestplates.
+        if (project.hasProperty('otherMods')) {
             copy {
-                from project.property('vanillaPlus')
+                from project.property('otherMods').split(',')
                 into 'build/run/gameTest/mods'
             }
         }

@@ -21,9 +21,12 @@ public final class TemperComponents {
     public static final DataComponentType<Unit> UNIDENTIFIED = register("unidentified", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 
-    /** On the item shown in a smithing table's result slot before the upgrade is paid for. Never saved. */
+    /**
+     * On the item shown in a smithing table's result slot before the upgrade is paid for. Saveable only because clients hash every
+     * component of an item they click, which needs a codec.
+     */
     public static final DataComponentType<Unit> PINNACLE_PREVIEW = register("pinnacle_preview", builder -> builder
-            .networkSynchronized(Unit.STREAM_CODEC));
+            .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 
     private TemperComponents() {
     }

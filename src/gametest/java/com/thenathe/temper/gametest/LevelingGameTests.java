@@ -5,8 +5,10 @@ import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.leveling.ItemProgress;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,7 +17,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 
@@ -95,6 +99,23 @@ public class LevelingGameTests {
             sword.setDamageValue(0);
             bench.player.doTick();
             bench.isTrue(bench.player.getAttributeValue(Attributes.ATTACK_DAMAGE) > 5, "a repaired sword should cut again");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void brokenItemsSurviveStorage(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack sword = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 1, Enchantments.MENDING, 1);
+            sword.setDamageValue(sword.getMaxDamage());
+
+            ItemStack fromBox = ItemContainerContents.fromItems(List.of(sword.copy())).nonEmptyItemCopyStream().findFirst().orElse(ItemStack.EMPTY);
+            bench.isTrue(ItemStack.matches(sword, fromBox), "a broken sword should come out of a shulker box");
+            bench.isTrue(ItemStack.matches(sword, ItemStackTemplate.fromStack(sword).create()), "a broken sword should come out of a bundle");
+
+            var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+            ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, sword).getOrThrow()).getOrThrow();
+            bench.isTrue(ItemStack.matches(sword, loaded), "a broken sword should be saved and loaded");
         }
         helper.succeed();
     }

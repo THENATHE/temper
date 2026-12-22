@@ -84,7 +84,7 @@ final class TableChoiceButton extends Button {
                         .withStyle(booksPresent >= choice.books() ? ChatFormatting.GRAY : ChatFormatting.RED));
             }
             if (choice.levels() > 0) {
-                lines.add(Component.translatable("temper.table.levels_needed", choice.levels())
+                lines.add(Component.translatable(choice.levels() == 1 ? "temper.table.level_needed" : "temper.table.levels_needed", choice.levels())
                         .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
         }

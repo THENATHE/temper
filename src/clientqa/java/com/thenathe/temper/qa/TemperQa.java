@@ -1,0 +1,271 @@
+package com.thenathe.temper.qa;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** One look at everything Temper draws, in a single-player world: the table, the tooltips and the smithing table. */
+public final class TemperQa implements FabricClientGameTest {
+    private static final int IMAGE_WIDTH = 176;
+    private static final int IMAGE_HEIGHT = 166;
+
+    private final JsonArray checks = new JsonArray();
+    private ClientGameTestContext context;
+    private TestSingleplayerContext world;
+    private boolean passed = true;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        this.context = context;
+        context.runOnClient(client -> client.options.pauseOnLostFocus = false);
+        context.getInput().resizeWindow(1000, 640);
+        try (TestSingleplayerContext opened = context.worldBuilder().create()) {
+            world = opened;
+            context.waitTicks(40);
+            look();
+        } catch (Throwable failure) {
+            check("finished without an exception", false, failure);
+            failure.printStackTrace();
+        }
+    }
+
+    private void check(String name, boolean ok, Object detail) {
+        JsonObject check = new JsonObject();
+        check.addProperty("name", name);
+        check.addProperty("passed", ok);
+        check.addProperty("detail", String.valueOf(detail));
+        checks.add(check);
+        passed &= ok;
+        JsonObject result = new JsonObject();
+        result.addProperty("passed", passed);
+        result.add("checks", checks);
+        try {
+            Files.writeString(Path.of("qa-result.json"), new GsonBuilder().setPrettyPrinting().create().toJson(result));
+        } catch (IOException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private void command(String command) {
+        world.getServer().runCommand(command);
+        context.waitTicks(2);
+    }
+
+    private void give(String slot, String item) {
+        command("item replace entity @p " + slot + " with " + item);
+    }
+
+    private static String at(BlockPos pos) {
+        return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+    }
+
+    private void use(BlockPos pos) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        context.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit));
+        context.waitTicks(10);
+    }
+
+    private String screenName() {
+        return context.computeOnClient(client -> client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName());
+    }
+
+    private void close() {
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitTicks(5);
+    }
+
+    private int slotOf(int inventoryIndex) {
+        return context.computeOnClient(client -> {
+            for (Slot slot : client.player.containerMenu.slots) {
+                if (slot.container == client.player.getInventory() && slot.getContainerSlot() == inventoryIndex) {
+                    return slot.index;
+                }
+            }
+            return -1;
+        });
+    }
+
+    private void click(int slot, ContainerInput input) {
+        context.runOnClient(client -> {
+            AbstractContainerMenu menu = client.player.containerMenu;
+            client.gameMode.handleContainerInput(menu.containerId, slot, 0, input, client.player);
+        });
+        context.waitTicks(4);
+    }
+
+    private void move(int inventoryIndex, int into) {
+        click(slotOf(inventoryIndex), ContainerInput.PICKUP);
+        click(into, ContainerInput.PICKUP);
+    }
+
+    private ItemStack inSlot(int slot) {
+        return context.computeOnClient(client -> client.player.containerMenu.getSlot(slot).getItem().copy());
+    }
+
+    private void shot(String name) {
+        context.runOnClient(client -> client.gui.toastManager().clear());
+        context.waitTicks(2);
+        context.takeScreenshot(name);
+    }
+
+    /** Rests the pointer on a slot of the open screen; the slot positions are those of a screen of the given size. */
+    private void hover(int slot, int width, int height) {
+        double[] position = context.computeOnClient(client -> {
+            Slot target = client.player.containerMenu.getSlot(slot);
+            double scale = client.getWindow().getGuiScale();
+            int left = (client.getWindow().getGuiScaledWidth() - width) / 2;
+            int top = (client.getWindow().getGuiScaledHeight() - height) / 2;
+            return new double[] {(left + target.x + 8) * scale, (top + target.y + 8) * scale};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.waitTicks(3);
+    }
+
+    private List<String> tooltip(int slot) {
+        return context.computeOnClient(client -> net.minecraft.client.gui.screens.Screen
+                .getTooltipFromItem(client, client.player.containerMenu.getSlot(slot).getItem()).stream()
+                .map(net.minecraft.network.chat.Component::getString).toList());
+    }
+
+    private void look() {
+        boolean vanillaPlus = FabricLoader.getInstance().isModLoaded("vanilla_plus_features");
+        BlockPos feet = context.computeOnClient(client -> client.player.blockPosition());
+        BlockPos table = feet.offset(0, 0, 2);
+        BlockPos anvil = feet.offset(2, 0, 1);
+        BlockPos smithing = feet.offset(-2, 0, 1);
+        command("gamemode survival @a");
+        command("difficulty peaceful");
+        command("time set noon");
+        command("fill " + at(table.offset(-2, 0, 2)) + " " + at(table.offset(2, 1, 2)) + " bookshelf");
+        command("setblock " + at(table) + " enchanting_table");
+        command("setblock " + at(anvil) + " anvil");
+        command("setblock " + at(smithing) + " smithing_table");
+        command("experience set @p 60 levels");
+
+        give("hotbar.0", "diamond_sword");
+        give("hotbar.1", "lapis_lazuli 12");
+        use(table);
+        check("the table opens Temper's screen", screenName().equals("TemperTableScreen"), screenName());
+        move(0, 0);
+        move(1, 1);
+        shot("01-table");
+        press("Sharpness");
+        check("a click buys the enchantment", inSlot(0).isEnchanted(), inSlot(0));
+        shot("02-table-bought");
+        close();
+
+        String progress = "temper:progress={points:{\"minecraft:sharpness\":300,\"minecraft:looting\":90,\"minecraft:unbreaking\":500}}";
+        give("hotbar.0", "diamond_sword[enchantments={sharpness:3,looting:2,unbreaking:2,mending:1}," + progress + "]");
+        give("hotbar.1", "netherite_sword[enchantments={sharpness:5,looting:3,sweeping_edge:3,unbreaking:5}]");
+        give("hotbar.2", "diamond_axe[enchantments={sharpness:5,efficiency:5,fortune:3,unbreaking:5}]");
+        give("hotbar.3", "diamond_pickaxe[enchantments={efficiency:5,silk_touch:1,unbreaking:5}]");
+        give("hotbar.4", "netherite_chestplate[enchantments={protection:4,thorns:3,unbreaking:5}]");
+        give("hotbar.5", "elytra[enchantments={unbreaking:2}]");
+        give("hotbar.6", "iron_sword[enchantments={sharpness:2,mending:1},damage=250]");
+        give("hotbar.7", "temper:pinnacle_smithing_template");
+        give("hotbar.8", "echo_shard");
+        if (vanillaPlus) {
+            use(anvil);
+            move(4, 0);
+            move(5, 1);
+            check("Vanilla+ Features joins the elytra", inSlot(2).has(DataComponents.GLIDER), inSlot(2));
+            click(2, ContainerInput.PICKUP);
+            click(slotOf(4), ContainerInput.PICKUP);
+            close();
+        }
+
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        String[] names = {"03-progress", "04-ready-sword", "05-ready-combo-axe", "06-ready-pickaxe", "07-ready-chestplate", null, "08-broken"};
+        for (int i = 0; i < names.length; i++) {
+            if (names[i] != null) {
+                int slot = slotOf(i);
+                hover(slot, IMAGE_WIDTH, IMAGE_HEIGHT);
+                boolean ready = i >= 1 && i <= 4;
+                List<String> lines = tooltip(slot);
+                check(names[i] + " says whether it is ready", lines.stream().anyMatch(line -> line.contains("innacle")) == ready, lines);
+                shot(names[i]);
+            }
+        }
+        context.getInput().holdKey(InputConstants.KEY_LCONTROL);
+        hover(slotOf(0), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("09-progress-key-held");
+        hover(slotOf(4), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("10-chestplate-key-held");
+        context.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+        close();
+
+        use(smithing);
+        move(7, 0);
+        move(4, 1);
+        move(8, 2);
+        context.getInput().setCursorPos(5, 5);
+        check("the smithing table offers the upgrade", !inSlot(3).isEmpty(), inSlot(3));
+        shot("11-smithing");
+        int before = context.computeOnClient(client -> client.player.experienceLevel);
+        click(3, ContainerInput.PICKUP);
+        click(slotOf(4), ContainerInput.PICKUP);
+        int levels = context.computeOnClient(client -> client.player.experienceLevel);
+        check("the upgrade was paid for", levels == before - 30, before + " to " + levels);
+        close();
+        give("armor.chest", "air");
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        hover(slotOf(4), IMAGE_WIDTH, IMAGE_HEIGHT);
+        ItemStack upgraded = inSlot(slotOf(4));
+        check("the upgraded chestplate is back", upgraded.is(Items.NETHERITE_CHESTPLATE) && upgraded.has(DataComponents.GLIDER) == vanillaPlus,
+                tooltip(slotOf(4)));
+        shot("12-upgraded");
+        close();
+    }
+
+    private static Button find(ContainerEventHandler container, String label) {
+        for (GuiEventListener child : container.children()) {
+            if (child instanceof Button button && button.getMessage().getString().contains(label)) {
+                return button;
+            }
+            Button nested = child instanceof ContainerEventHandler handler ? find(handler, label) : null;
+            if (nested != null) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    private void press(String label) {
+        boolean pressed = context.computeOnClient(client -> {
+            Button button = find(client.gui.screen(), label);
+            if (button != null) {
+                button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+            }
+            return button != null;
+        });
+        check("the screen has a row for " + label, pressed, "");
+        context.waitTicks(10);
+    }
+}

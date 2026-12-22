@@ -29,13 +29,25 @@ public final class LootEnchantments {
         HolderSet<Enchantment> chosen = options.get();
         boolean isOrdinaryLoot = chosen.unwrapKey().filter(EnchantmentTags.ON_RANDOM_LOOT::equals).isPresent();
         if (isOrdinaryLoot && stack.is(Items.BOOK) && TemperConfig.get(Settings.LOOT_REWORK)) {
-            chosen = registries.lookupOrThrow(Registries.ENCHANTMENT).get(TemperTags.ON_RANDOM_LOOT_BOOKS)
-                    .<HolderSet<Enchantment>>map(books -> books).orElse(chosen);
+            chosen = booksForAnyChest(registries).orElse(chosen);
         }
-        if (chosen.stream().anyMatch(DisabledEnchantments::isDisabled)) {
-            chosen = HolderSet.direct(chosen.stream().filter(enchantment -> !DisabledEnchantments.isDisabled(enchantment)).toList());
+        HolderSet<Enchantment> enabled = withoutDisabled(chosen);
+        // A chest that only ever offered Mending gives an ordinary book instead.
+        if (enabled.size() == 0 && chosen.size() > 0) {
+            enabled = withoutDisabled(booksForAnyChest(registries).orElse(enabled));
         }
-        return Optional.of(chosen);
+        return Optional.of(enabled);
+    }
+
+    private static Optional<HolderSet<Enchantment>> booksForAnyChest(HolderLookup.Provider registries) {
+        return registries.lookupOrThrow(Registries.ENCHANTMENT).get(TemperTags.ON_RANDOM_LOOT_BOOKS).map(books -> books);
+    }
+
+    private static HolderSet<Enchantment> withoutDisabled(HolderSet<Enchantment> enchantments) {
+        if (enchantments.stream().noneMatch(DisabledEnchantments::isDisabled)) {
+            return enchantments;
+        }
+        return HolderSet.direct(enchantments.stream().filter(enchantment -> !DisabledEnchantments.isDisabled(enchantment)).toList());
     }
 
     /** Found gear comes with some progress; books never have any. */

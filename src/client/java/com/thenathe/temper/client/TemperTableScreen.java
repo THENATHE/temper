@@ -8,6 +8,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -34,6 +35,7 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
     private static final int LIST_X = 71;
     private static final int LIST_Y = 17;
     private static final int LIST_HEIGHT = 5 * TableChoiceButton.HEIGHT;
+    private static final int SCROLLBAR_SPACING = 4;
     private static final int BOOK_X = 17;
     private static final int BOOK_Y = 26;
     private static final int BOOK_WIDTH = 38;
@@ -57,7 +59,7 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
 
     TemperTableScreen(TemperTableMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WIDTH, HEIGHT);
-        inventoryLabelX = TemperTableMenu.INVENTORY_X;
+        inventoryLabelX = TemperTableMenu.ITEM_X;
         inventoryLabelY = TemperTableMenu.INVENTORY_Y - 11;
     }
 
@@ -80,7 +82,8 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         for (TableChoice choice : shown) {
             rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice)));
         }
-        list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT);
+        list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,
+                ScrollableLayout.ReserveStrategy.RIGHT, null);
         list.setMinWidth(TableChoiceButton.WIDTH);
         list.arrangeElements();
         list.setPosition(leftPos + LIST_X, topPos + LIST_Y);
