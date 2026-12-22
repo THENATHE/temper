@@ -153,9 +153,10 @@ nothing active is left to raise.
 
 Off by default (`silk_touch_pinnacle`). A pinnacle upgrade can then raise Silk Touch to II, which picks up blocks that nothing
 else does: budding amethyst, spawners with their creature, farmland and dirt paths. They leave no experience. Placed
-again, a spawner makes the same creature. `silk_touch_pinnacle_blocks` is the list; `minecraft:trial_spawner`,
-`minecraft:vault`, `minecraft:reinforced_deepslate`, `minecraft:suspicious_sand` and `minecraft:suspicious_gravel` are worth
-considering.
+again, a spawner makes the same creature. `silk_touch_pinnacle_blocks` is the list; `minecraft:vault`,
+`minecraft:reinforced_deepslate`, `minecraft:suspicious_sand` and `minecraft:suspicious_gravel` are worth considering.
+`minecraft:trial_spawner` works too, but a moved trial spawner probably forgets its cooldown, so it could be farmed again
+at once.
 
 ## Requirements
 
@@ -253,7 +254,7 @@ later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Testing
 
-Tested on Minecraft 26.4: 56 unit tests; 60 tests on a running server, in each Mending mode and together with Tax Free
+Tested on Minecraft 26.4: 56 unit tests; 61 tests on a running server, in each Mending mode and together with Tax Free
 Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.1, including its graves and joined elytra; and one client on
 OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, swapping and the progress bars, with
 Vanilla+ Features beside it.
@@ -265,6 +266,9 @@ librarian making its own offers, creatures spawning with the new enchantments, a
 ## Known faults
 
 - Combining a fresh item with an upgraded one in an anvil starts the upgrade price again at the first cost.
+- A spawner picked up with Silk Touch II gives its creature back only in the world it was picked up in, and may place
+  empty for players who aren't operators after a later Minecraft version changes how spawners are saved.
+- Swapping has no cooldown, and each swap plays a sound to players nearby.
 
 ## Credits
 
