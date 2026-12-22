@@ -75,6 +75,8 @@ public final class PickedUpBlocks {
             TagValueOutput output = TagValueOutput.createWithContext(problems, level.registryAccess());
             blockEntity.saveCustomOnly(output);
             blockEntity.removeComponentsFromTag(output);
+            // A furnace pays out its experience on breaking but still remembers it, so it would pay again every time.
+            output.discard("RecipesUsed");
             BlockItem.setBlockEntityData(stack, blockEntity.getType(), output);
             stack.applyComponents(blockEntity.collectComponents());
         }

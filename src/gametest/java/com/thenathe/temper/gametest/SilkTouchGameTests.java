@@ -3,12 +3,14 @@ package com.thenathe.temper.gametest;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -16,11 +18,13 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -105,6 +109,26 @@ public class SilkTouchGameTests {
             Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true,
                     () -> bench.isTrue(mine(bench, Blocks.BUDDING_AMETHYST).isEmpty(), "nor should level II at rest"));
         });
+    }
+
+    @GameTest
+    public void aFurnacePaysItsExperienceOnce(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(Settings.SILK_TOUCH_PINNACLE_BLOCKS, List.of("minecraft:furnace"), () -> {
+            holdPickaxe(bench, 2);
+            helper.setBlock(BLOCK, Blocks.FURNACE);
+            CompoundTag recipesUsed = new CompoundTag();
+            recipesUsed.putInt("minecraft:iron_ingot_from_smelting_iron_ore", 20);
+            CompoundTag contents = new CompoundTag();
+            contents.put("RecipesUsed", recipesUsed);
+            contents.putShort("lit_time_remaining", (short) 90);
+            TypedEntityData.of(BlockEntityTypes.FURNACE, contents)
+                    .loadInto(helper.getLevel().getBlockEntity(helper.absolutePos(BLOCK)), helper.getLevel().registryAccess());
+            ItemStack furnace = bench.mine(BLOCK);
+            bench.isTrue(experienceLeft(bench) > 0, "breaking the furnace should pay its experience");
+            CompoundTag kept = furnace.get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId();
+            bench.isTrue(kept.contains("lit_time_remaining"), "the furnace should keep its fire: " + kept);
+            bench.isTrue(!kept.contains("RecipesUsed"), "but not experience that was already paid: " + kept);
+        }));
     }
 
     @GameTest
