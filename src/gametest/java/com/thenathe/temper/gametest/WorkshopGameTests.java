@@ -7,8 +7,8 @@ import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.leveling.EnchantmentProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
-import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoice.Status;
+import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoices;
 import com.thenathe.temper.table.TemperTableMenu;
 import com.thenathe.temper.trading.UnidentifiedBooks;
@@ -21,10 +21,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.SmithingMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -287,5 +291,70 @@ public class WorkshopGameTests {
     private static void checkRevealed(Bench bench, ItemStack book) {
         bench.isTrue(book.is(Items.ENCHANTED_BOOK) && !UnidentifiedBooks.isUnidentified(book), "a bought book should be identified");
         bench.equal(book.get(DataComponents.STORED_ENCHANTMENTS).size(), 1, "enchantments on the bought book");
+    }
+
+    private static ItemStack dropped(Bench bench, Item item) {
+        return bench.helper.getLevel().getEntitiesOfClass(ItemEntity.class, bench.player.getBoundingBox().inflate(8)).stream()
+                .map(ItemEntity::getItem).filter(stack -> stack.is(item)).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** Takes a result with a number key, the drop key and a bundle, which each move it in their own way. */
+    private static ItemStack takeAnotherWay(Bench bench, AbstractContainerMenu menu, int slot, int way) {
+        Item item = menu.getSlot(slot).getItem().getItem();
+        bench.player.getInventory().clearContent();
+        switch (way) {
+            case 0 -> menu.clicked(slot, 3, ContainerInput.SWAP, bench.player);
+            case 1 -> menu.clicked(slot, 0, ContainerInput.THROW, bench.player);
+            default -> {
+                menu.setCarried(new ItemStack(Items.BUNDLE));
+                menu.clicked(slot, 0, ContainerInput.PICKUP, bench.player);
+                ItemStack bundle = menu.getCarried();
+                menu.setCarried(ItemStack.EMPTY);
+                return bundle.get(DataComponents.BUNDLE_CONTENTS).itemCopies().findFirst().orElse(ItemStack.EMPTY);
+            }
+        }
+        return way == 0 ? bench.player.getInventory().getItem(3) : dropped(bench, item);
+    }
+
+    @GameTest
+    public void everyWayOfTakingAnUpgradeCompletesIt(GameTestHelper helper) {
+        helper.setBlock(TABLE, Blocks.SMITHING_TABLE);
+        try (Bench bench = new Bench(helper)) {
+            for (int way = 0; way < 3; way++) {
+                SmithingMenu menu = smithing(bench, maxedChestplate(bench));
+                bench.player.setExperienceLevels(29);
+                bench.isTrue(takeAnotherWay(bench, menu, 3, way).isEmpty(), "29 levels shouldn't be enough, way " + way);
+                bench.player.setExperiencePoints(0);
+                bench.player.setExperienceLevels(30);
+                ItemStack upgraded = takeAnotherWay(bench, menu, 3, way);
+                bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 5, "Protection after taking the upgrade, way " + way);
+                bench.isTrue(!Pinnacle.isPreview(upgraded), "nothing should be left of the preview, way " + way);
+                bench.equal(bench.player.experienceLevel, 0, "levels left, way " + way);
+                bench.equal(menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount(), 3, "templates left, way " + way);
+                bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "the chestplate should be used up, way " + way);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void everyWayOfTakingALibrariansBookRevealsIt(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            for (int way = 0; way < 3; way++) {
+                Villager villager = helper.spawn(EntityTypes.VILLAGER, new BlockPos(3, 1, 3));
+                ItemStack unidentified = new ItemStack(Items.ENCHANTED_BOOK);
+                unidentified.set(TemperComponents.UNIDENTIFIED, net.minecraft.util.Unit.INSTANCE);
+                MerchantOffers offers = new MerchantOffers();
+                offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, 15), unidentified, 1, 1, 0.2F));
+                villager.setOffers(offers);
+                villager.setTradingPlayer(bench.player);
+                MerchantMenu menu = bench.open(new MerchantMenu(Bench.nextMenuId(), bench.player.getInventory(), villager));
+                menu.getSlot(0).set(new ItemStack(Items.EMERALD, 15));
+                checkRevealed(bench, takeAnotherWay(bench, menu, 2, way));
+                bench.isTrue(menu.getSlot(0).getItem().isEmpty(), "the emeralds should be spent, way " + way);
+                villager.discard();
+            }
+        }
+        helper.succeed();
     }
 }

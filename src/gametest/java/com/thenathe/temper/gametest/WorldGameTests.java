@@ -4,15 +4,27 @@ import com.thenathe.temper.Temper;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.MendingMode;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrySynchronization;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.tags.TagNetworkSerialization;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -98,6 +110,39 @@ public class WorldGameTests {
         boolean changed = !TemperConfig.get(Settings.FREE_RENAMES);
         server.getCommands().performPrefixedCommand(source, "temper settings free_renames true");
         helper.assertTrue(changed && TemperConfig.get(Settings.FREE_RENAMES), "the command should switch the setting off and on");
+        helper.succeed();
+    }
+
+    private static int unbreakingMaximumOnClient(GameTestHelper helper, Optional<Tag> sent) {
+        var server = helper.getLevel().getServer();
+        var entry = new RegistrySynchronization.PackedRegistryEntry(Enchantments.UNBREAKING.identifier(), sent);
+        var data = new RegistryDataLoader.NetworkedRegistryData(List.of(entry), TagNetworkSerialization.NetworkPayload.EMPTY);
+        List<HolderLookup.RegistryLookup<?>> context = server.registries().compositeAccess().registries()
+                .filter(registry -> !registry.key().equals(Registries.ENCHANTMENT))
+                .<HolderLookup.RegistryLookup<?>>map(RegistryAccess.RegistryEntry::value).toList();
+        List<RegistryDataLoader.RegistryData<?>> wanted = RegistryDataLoader.SYNCHRONIZED_REGISTRIES.stream()
+                .filter(registry -> registry.key().equals(Registries.ENCHANTMENT)).toList();
+        return RegistryDataLoader.load(Map.of(Registries.ENCHANTMENT, data), server.getResourceManager(), context, wanted, Runnable::run).join()
+                .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING).value().getMaxLevel();
+    }
+
+    /** Clients read what they can from their own files, where they would find the game's own Unbreaking. */
+    @GameTest
+    public void clientsUseTheServersUnbreaking(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var known = server.getResourceManager().listPacks().flatMap(pack -> pack.knownPackInfo().stream()).collect(Collectors.toSet());
+        Map<Identifier, Optional<Tag>> sent = new HashMap<>();
+        RegistrySynchronization.packRegistries(server.registryAccess().createSerializationContext(NbtOps.INSTANCE), server.registryAccess(), known,
+                (registry, entries) -> {
+                    if (registry.equals(Registries.ENCHANTMENT)) {
+                        entries.forEach(entry -> sent.put(entry.id(), entry.data()));
+                    }
+                });
+        helper.assertTrue(sent.get(Enchantments.SHARPNESS.identifier()).isEmpty(), "clients should read Sharpness from their own files");
+        Optional<Tag> unbreaking = sent.get(Enchantments.UNBREAKING.identifier());
+        helper.assertTrue(unbreaking.isPresent(), "clients should be sent the changed Unbreaking");
+        helper.assertValueEqual(unbreakingMaximumOnClient(helper, unbreaking), 5, "maximum of Unbreaking on a client");
+        helper.assertValueEqual(unbreakingMaximumOnClient(helper, Optional.empty()), 3, "maximum on a client of a server that leaves it alone");
         helper.succeed();
     }
 }
