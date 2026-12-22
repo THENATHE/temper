@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:story/enchant_item",
+  "criteria": {
+    "done": {
+      "trigger": "temper:moved_enchantment",
+      "conditions": {
+        "at_least": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:grindstone"
+    },
+    "title": {
+      "translate": "advancements.temper.move_enchantment.title"
+    },
+    "description": {
+      "translate": "advancements.temper.move_enchantment.description"
+    }
+  }
+}

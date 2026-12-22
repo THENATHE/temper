@@ -1,0 +1,96 @@
+package com.thenathe.temper.mixin;
+
+import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.leveling.ItemProgress;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.function.Consumer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemInstance;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantedItemInUse;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.enchantment.providers.EnchantmentProvider;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Broken items lose their enchantments' effects, and progress goes when its enchantment does. */
+@Mixin(EnchantmentHelper.class)
+public abstract class EnchantmentHelperMixin {
+    @Inject(method = "getItemEnchantmentLevel", at = @At("HEAD"), cancellable = true)
+    private static void temper$noLevelWhenBroken(Holder<Enchantment> enchantment, ItemInstance piece, CallbackInfoReturnable<Integer> callback) {
+        if (piece instanceof ItemStack stack && BrokenItems.isBroken(stack)) {
+            callback.setReturnValue(0);
+        }
+    }
+
+    @Inject(method = "hasTag", at = @At("HEAD"), cancellable = true)
+    private static void temper$noTagWhenBroken(ItemStack stack, TagKey<Enchantment> tag, CallbackInfoReturnable<Boolean> callback) {
+        if (BrokenItems.isBroken(stack)) {
+            callback.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "runIterationOnItem(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentVisitor;)V",
+            at = @At("HEAD"), cancellable = true)
+    private static void temper$noEffectWhenBroken(ItemStack piece, EnchantmentHelper.EnchantmentVisitor method, CallbackInfo callback) {
+        if (BrokenItems.isBroken(piece)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "runIterationOnItem(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;"
+            + "Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentInSlotVisitor;)V",
+            at = @At("HEAD"), cancellable = true)
+    private static void temper$noWornEffectWhenBroken(ItemStack piece, EquipmentSlot slot, LivingEntity owner,
+            EnchantmentHelper.EnchantmentInSlotVisitor method, CallbackInfo callback) {
+        if (BrokenItems.isBroken(piece)) {
+            callback.cancel();
+        }
+    }
+
+    /** An item that has just broken must still end what it started, such as Soul Speed's boost. */
+    @Inject(method = "stopLocationBasedEffects(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)V",
+            at = @At("HEAD"))
+    private static void temper$stopEffectsOfBroken(ItemStack stack, LivingEntity entity, EquipmentSlot slot, CallbackInfo callback) {
+        if (!BrokenItems.isBroken(stack)) {
+            return;
+        }
+        EnchantedItemInUse item = new EnchantedItemInUse(stack, slot, entity);
+        for (Object2IntMap.Entry<Holder<Enchantment>> entry : stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
+            Enchantment enchantment = entry.getKey().value();
+            if (enchantment.matchingSlot(slot)) {
+                enchantment.stopLocationBasedEffects(entry.getIntValue(), item, entity);
+            }
+        }
+    }
+
+    @Inject(method = "updateEnchantments", at = @At("TAIL"))
+    private static void temper$forgetAfterUpdate(ItemStack stack, Consumer<ItemEnchantments.Mutable> consumer,
+            CallbackInfoReturnable<ItemEnchantments> callback) {
+        ItemProgress.forgetRemoved(stack);
+    }
+
+    @Inject(method = "setEnchantments", at = @At("TAIL"))
+    private static void temper$forgetAfterSet(ItemStack stack, ItemEnchantments enchantments, CallbackInfo callback) {
+        ItemProgress.forgetRemoved(stack);
+    }
+
+    @Inject(method = "enchantItemFromProvider", at = @At("TAIL"))
+    private static void temper$addPastUse(ItemStack stack, HolderGetter.Provider registries, ResourceKey<EnchantmentProvider> provider,
+            DifficultyInstance difficulty, RandomSource random, CallbackInfo callback) {
+        ItemProgress.addPastUse(stack, random);
+    }
+}

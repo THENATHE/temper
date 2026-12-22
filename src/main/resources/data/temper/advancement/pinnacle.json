@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:story/enchant_item",
+  "criteria": {
+    "done": {
+      "trigger": "temper:pinnacle_upgrades",
+      "conditions": {
+        "at_least": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "temper:pinnacle_smithing_template"
+    },
+    "title": {
+      "translate": "advancements.temper.pinnacle.title"
+    },
+    "description": {
+      "translate": "advancements.temper.pinnacle.description"
+    },
+    "frame": "goal"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "parent": "temper:pinnacle",
+  "criteria": {
+    "done": {
+      "trigger": "temper:pinnacle_upgrades",
+      "conditions": {
+        "at_least": 10
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard"
+    },
+    "title": {
+      "translate": "advancements.temper.pinnacle_again.title"
+    },
+    "description": {
+      "translate": "advancements.temper.pinnacle_again.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  }
+}

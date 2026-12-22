@@ -1,0 +1,6 @@
+{
+  "type": "temper:pinnacle_upgrade",
+  "template": "temper:pinnacle_smithing_template",
+  "base": "#minecraft:enchantable/durability",
+  "addition": "minecraft:echo_shard"
+}

@@ -1,0 +1,157 @@
+package com.thenathe.temper.client;
+
+import com.thenathe.temper.Temper;
+import com.thenathe.temper.table.TableChoice;
+import com.thenathe.temper.table.TableChoice.Status;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.enchantment.Enchantment;
+import org.jspecify.annotations.Nullable;
+
+/** One enchantment in the table's list, with what it takes to get it. */
+final class TableChoiceButton extends Button {
+    static final int WIDTH = 122;
+    static final int HEIGHT = 16;
+
+    private static final Identifier ROW = Temper.id("enchanting_table/row");
+    private static final Identifier ROW_HOVERED = Temper.id("enchanting_table/row_hovered");
+    private static final Identifier ROW_DISABLED = Temper.id("enchanting_table/row_disabled");
+    private static final Identifier BOOKS_ICON = Temper.id("enchanting_table/books");
+    private static final Identifier LEVELS_ICON = Temper.id("enchanting_table/levels");
+    private static final FontDescription UNREADABLE = new FontDescription.Resource(Identifier.withDefaultNamespace("alt"));
+
+    private static final int NAME_COLOR = 0xFFF2E9FF;
+    private static final int DISABLED_NAME_COLOR = 0xFF9A90A8;
+    private static final int CURSE_COLOR = 0xFFFF6B6B;
+    private static final int BOOKS_COLOR = 0xFFFFC94D;
+    private static final int LEVELS_COLOR = 0xFF80FF20;
+    private static final int SHORT_COLOR = 0xFFFF6060;
+    private static final int DIMMED_COLOR = 0xFF7B7388;
+    private static final int ICON_SIZE = 7;
+    private static final int TEXT_Y = 4;
+    private static final int GAP = 3;
+
+    private final TableChoice choice;
+    private final int booksPresent;
+
+    TableChoiceButton(TableChoice choice, int booksPresent, OnPress onPress) {
+        super(0, 0, WIDTH, HEIGHT, name(choice), onPress, DEFAULT_NARRATION);
+        this.choice = choice;
+        this.booksPresent = booksPresent;
+        this.active = choice.isReady();
+        setTooltip(Tooltip.create(explain(choice, booksPresent)));
+    }
+
+    private static Component name(TableChoice choice) {
+        MutableComponent name = choice.enchantment().value().description().copy();
+        return choice.status() == Status.LOCKED ? name.withStyle(style -> style.withFont(UNREADABLE)) : name;
+    }
+
+    private static Component explain(TableChoice choice, int booksPresent) {
+        List<Component> lines = new ArrayList<>();
+        Component name = choice.enchantment().value().description();
+        if (choice.status() == Status.LOCKED) {
+            lines.add(Component.literal(beginningOf(name.getString())).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("temper.table.locked").withStyle(ChatFormatting.RED));
+            return CommonComponents.joinLines(lines);
+        }
+        lines.add(name.copy().withStyle(ChatFormatting.WHITE));
+        switch (choice.status()) {
+            case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
+            case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", names(choice.conflicts())).withStyle(ChatFormatting.RED));
+            case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
+            default -> {
+            }
+        }
+        if (choice.status() != Status.APPLIED) {
+            if (choice.books() > 0) {
+                lines.add(Component.translatable("temper.table.books_needed", choice.books(), booksPresent)
+                        .withStyle(booksPresent >= choice.books() ? ChatFormatting.GRAY : ChatFormatting.RED));
+            }
+            if (choice.levels() > 0) {
+                lines.add(Component.translatable("temper.table.levels_needed", choice.levels())
+                        .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
+            }
+        }
+        return CommonComponents.joinLines(lines);
+    }
+
+    /** Enough of the name to know what to look for, but not all of it. */
+    private static String beginningOf(String name) {
+        return name.substring(0, Math.ceilDiv(name.length() * 2, 3)).stripTrailing() + "...";
+    }
+
+    private static Component names(List<Holder<Enchantment>> enchantments) {
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < enchantments.size(); i++) {
+            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
+        }
+        return names;
+    }
+
+    @Override
+    public void playDownSound(SoundManager sounds) {
+        // The table makes its own sound once the server agrees.
+    }
+
+    @Override
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        Font font = Minecraft.getInstance().font;
+        Identifier background = !active ? ROW_DISABLED : isHighlighted() ? ROW_HOVERED : ROW;
+        graphics.blitSprite(GuiPipeline.TEXTURED, background, getX(), getY(), width, height);
+
+        int right = getX() + width - GAP;
+        if (choice.status() == Status.CONFLICTING) {
+            right = drawCost(graphics, font, right, "!", null, SHORT_COLOR);
+        } else if (choice.status() != Status.LOCKED) {
+            boolean dimmed = choice.status() == Status.APPLIED;
+            if (choice.levels() > 0) {
+                int color = dimmed ? DIMMED_COLOR : choice.status() == Status.NEEDS_LEVELS ? SHORT_COLOR : LEVELS_COLOR;
+                right = drawCost(graphics, font, right, String.valueOf(choice.levels()), LEVELS_ICON, color);
+            }
+            if (choice.books() > 0) {
+                int color = dimmed ? DIMMED_COLOR : booksPresent < choice.books() ? SHORT_COLOR : BOOKS_COLOR;
+                right = drawCost(graphics, font, right, String.valueOf(choice.books()), BOOKS_ICON, color);
+            }
+        }
+
+        int left = getX() + GAP + 1;
+        graphics.enableScissor(left, getY(), right, getY() + height);
+        graphics.text(font, getMessage(), left, getY() + TEXT_Y, nameColor(), active);
+        graphics.disableScissor();
+    }
+
+    private int nameColor() {
+        if (choice.enchantment().is(EnchantmentTags.CURSE)) {
+            return CURSE_COLOR;
+        }
+        return active ? NAME_COLOR : DISABLED_NAME_COLOR;
+    }
+
+    /** Draws a cost that ends at {@code right} and returns where the next one may end. */
+    private int drawCost(GuiGraphicsExtractor graphics, Font font, int right, String text, @Nullable Identifier icon, int color) {
+        if (icon != null) {
+            right -= ICON_SIZE;
+            graphics.blitSprite(GuiPipeline.TEXTURED, icon, right, getY() + TEXT_Y, ICON_SIZE, ICON_SIZE);
+            right -= 1;
+        }
+        right -= font.width(text);
+        graphics.text(font, text, right, getY() + TEXT_Y, color, true);
+        return right - GAP;
+    }
+}

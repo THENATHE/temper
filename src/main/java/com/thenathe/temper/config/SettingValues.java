@@ -1,0 +1,84 @@
+package com.thenathe.temper.config;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** A full set of setting values. Never changes; {@link #with} makes a changed copy. */
+public final class SettingValues {
+    public static final SettingValues DEFAULTS = new SettingValues(Map.of());
+
+    /** Settings missing from here have their default. */
+    private final Map<Setting<?>, Object> values;
+
+    private SettingValues(Map<Setting<?>, Object> values) {
+        this.values = values;
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> T get(Setting<T> setting) {
+        return (T) values.getOrDefault(setting, setting.defaultValue());
+    }
+
+    public <T> SettingValues with(Setting<T> setting, T value) {
+        Map<Setting<?>, Object> changed = new LinkedHashMap<>(values);
+        changed.put(setting, value);
+        return new SettingValues(Map.copyOf(changed));
+    }
+
+    /** These values, except that the settings a world only reads while loading keep what {@code loaded} says. */
+    public SettingValues keepingLoadedFrom(SettingValues loaded) {
+        SettingValues result = this;
+        for (Setting<?> setting : Settings.ALL) {
+            if (setting.whenWorldLoads()) {
+                result = result.copying(setting, loaded);
+            }
+        }
+        return result;
+    }
+
+    private <T> SettingValues copying(Setting<T> setting, SettingValues source) {
+        return with(setting, source.get(setting));
+    }
+
+    public <T> String describe(Setting<T> setting) {
+        return setting.describe(get(setting));
+    }
+
+    /**
+     * Reads a settings file. Settings the file lacks, or holds a value for that makes no sense, get their default;
+     * the latter are explained in {@code problems}. Keys Temper doesn't know are left to {@link #writeInto}.
+     */
+    public static SettingValues read(JsonObject json, List<String> problems) {
+        SettingValues result = DEFAULTS;
+        for (Setting<?> setting : Settings.ALL) {
+            if (json.has(setting.key())) {
+                result = result.reading(setting, json, problems);
+            }
+        }
+        return result;
+    }
+
+    private <T> SettingValues reading(Setting<T> setting, JsonObject json, List<String> problems) {
+        try {
+            return with(setting, setting.reader().apply(json.get(setting.key())));
+        } catch (JsonParseException problem) {
+            problems.add(setting.key() + ": " + problem.getMessage() + "; using " + setting.describe(setting.defaultValue()));
+            return this;
+        }
+    }
+
+    /** Writes every setting into {@code json}, leaving keys Temper doesn't know as they are. */
+    public JsonObject writeInto(JsonObject json) {
+        for (Setting<?> setting : Settings.ALL) {
+            writeOne(setting, json);
+        }
+        return json;
+    }
+
+    private <T> void writeOne(Setting<T> setting, JsonObject json) {
+        json.add(setting.key(), setting.writer().apply(get(setting)));
+    }
+}

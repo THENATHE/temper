@@ -1,0 +1,15 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.thenathe.temper.client.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "HudMixin",
+        "ItemEnchantmentsMixin",
+        "ItemStackTooltipMixin",
+        "SmithingScreenMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

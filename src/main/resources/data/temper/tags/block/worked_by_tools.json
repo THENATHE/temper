@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:tnt",
+    "minecraft:pumpkin",
+    "#minecraft:beehives",
+    "#minecraft:campfires",
+    "#minecraft:candles",
+    "#minecraft:candle_cakes",
+    {
+      "id": "#minecraft:copper_golem_statues",
+      "required": false
+    }
+  ]
+}

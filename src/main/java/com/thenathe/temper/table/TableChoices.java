@@ -1,0 +1,155 @@
+package com.thenathe.temper.table;
+
+import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.WiderEnchantments;
+import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.table.TableChoice.Status;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+/** Works out what an enchanting table offers for the items lying in it. */
+public final class TableChoices {
+    private TableChoices() {
+    }
+
+    public static int levelCost(Enchantment enchantment) {
+        return enchantment.getAnvilCost();
+    }
+
+    /** Dearer enchantments, going by vanilla's own scale, need more books around the table. */
+    public static int booksNeeded(Enchantment enchantment) {
+        return Math.max(0, 2 * enchantment.getMinCost(1) - 5);
+    }
+
+    public static boolean isBook(ItemStack stack) {
+        return stack.is(Items.BOOK) || stack.is(Items.ENCHANTED_BOOK);
+    }
+
+    /** A book beside the item means enchantments are being moved off it rather than bought. */
+    public static boolean isMoving(ItemStack ingredient, TableSurroundings surroundings, Player player) {
+        return isBook(ingredient) && canMove(surroundings, player);
+    }
+
+    public static boolean canMove(TableSurroundings surroundings, Player player) {
+        return surroundings.canMove() || player.hasInfiniteMaterials();
+    }
+
+    public static List<TableChoice> list(Player player, ItemStack item, ItemStack ingredient, TableSurroundings surroundings) {
+        if (item.isEmpty() || !EnchantmentHelper.canStoreEnchantments(item)) {
+            return List.of();
+        }
+        if (isMoving(ingredient, surroundings, player)) {
+            return movable(player, item, ingredient, surroundings);
+        }
+        return isBook(ingredient) ? List.of() : purchasable(player, item, ingredient, surroundings);
+    }
+
+    private static List<TableChoice> movable(Player player, ItemStack item, ItemStack book, TableSurroundings surroundings) {
+        List<TableChoice> choices = new ArrayList<>();
+        for (Holder<Enchantment> enchantment : inTooltipOrder(player.registryAccess())) {
+            // An enchantment that is switched off can't be put on anything, so moving it would only destroy it.
+            if (levelOn(item, enchantment) == 0 || DisabledEnchantments.isDisabled(enchantment)) {
+                continue;
+            }
+            int books = booksNeeded(enchantment.value());
+            List<Holder<Enchantment>> conflicts = conflicts(book, enchantment);
+            Status status = Status.READY;
+            if (levelOn(book, enchantment) > 0) {
+                status = Status.APPLIED;
+            } else if (!conflicts.isEmpty()) {
+                status = Status.CONFLICTING;
+            } else if (surroundings.books() < books && !player.hasInfiniteMaterials()) {
+                status = Status.NEEDS_BOOKS;
+            }
+            choices.add(new TableChoice(enchantment, 0, books, status, conflicts));
+        }
+        return choices;
+    }
+
+    private static List<TableChoice> purchasable(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings) {
+        List<TableChoice> choices = new ArrayList<>();
+        for (Holder<Enchantment> enchantment : inTooltipOrder(player.registryAccess())) {
+            boolean applied = levelOn(item, enchantment) > 0;
+            if (!applied && (DisabledEnchantments.isDisabled(enchantment) || !isBook(item) && !WiderEnchantments.accepts(item, enchantment))) {
+                continue;
+            }
+            boolean unlocked = enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE)
+                    || enchantment.unwrapKey().filter(surroundings.shelved()::contains).isPresent();
+            // Nobody is told about a curse they haven't found.
+            if (enchantment.is(EnchantmentTags.CURSE) && !unlocked && !applied) {
+                continue;
+            }
+            choices.add(price(player, item, payment, surroundings, enchantment, applied, unlocked));
+        }
+        choices.sort(Comparator.comparingInt(TableChoices::group));
+        return choices;
+    }
+
+    private static TableChoice price(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings,
+            Holder<Enchantment> enchantment, boolean applied, boolean unlocked) {
+        int levels = levelCost(enchantment.value());
+        int books = booksNeeded(enchantment.value());
+        List<Holder<Enchantment>> conflicts = conflicts(item, enchantment);
+        Status status = Status.READY;
+        if (applied) {
+            status = Status.APPLIED;
+        } else if (!unlocked && !player.hasInfiniteMaterials()) {
+            status = Status.LOCKED;
+        } else if (!conflicts.isEmpty()) {
+            status = Status.CONFLICTING;
+        } else if (!player.hasInfiniteMaterials()) {
+            if (surroundings.books() < books) {
+                status = Status.NEEDS_BOOKS;
+            } else if (player.experienceLevel < levels) {
+                status = Status.NEEDS_LEVELS;
+            } else if (!payment.is(TemperTags.TABLE_PAYMENT)) {
+                status = Status.NEEDS_PAYMENT;
+            }
+        }
+        return new TableChoice(enchantment, levels, books, status, conflicts);
+    }
+
+    /** What can be had first, then curses, then what is still locked. */
+    private static int group(TableChoice choice) {
+        if (choice.status() == Status.LOCKED) {
+            return 2;
+        }
+        return choice.enchantment().is(EnchantmentTags.CURSE) ? 1 : 0;
+    }
+
+    public static Optional<TableChoice> find(List<TableChoice> choices, Holder<Enchantment> enchantment) {
+        return choices.stream().filter(choice -> choice.enchantment().equals(enchantment)).findFirst();
+    }
+
+    private static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
+    }
+
+    private static List<Holder<Enchantment>> conflicts(ItemStack stack, Holder<Enchantment> enchantment) {
+        ItemEnchantments present = EnchantmentHelper.getEnchantmentsForCrafting(stack);
+        return present.keySet().stream()
+                .filter(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other))
+                .toList();
+    }
+
+    private static List<Holder<Enchantment>> inTooltipOrder(HolderLookup.Provider registries) {
+        HolderLookup.RegistryLookup<Enchantment> lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        List<Holder<Enchantment>> ordered = new ArrayList<>();
+        lookup.get(EnchantmentTags.TOOLTIP_ORDER).map(HolderSet.Named::stream).ifPresent(stream -> stream.forEach(ordered::add));
+        lookup.listElements().filter(enchantment -> !ordered.contains(enchantment)).forEach(ordered::add);
+        return ordered;
+    }
+}

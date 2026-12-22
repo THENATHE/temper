@@ -1,0 +1,50 @@
+{
+    "schemaVersion": 1,
+    "id": "temper",
+    "version": "${version}",
+    "name": "Temper",
+    "description": "Enchantments that level up as you use your gear, an enchanting table where you choose, cheap anvil repairs without experience, and pinnacle upgrades for finished items.",
+    "authors": [
+        "THENATHE"
+    ],
+    "contact": {
+        "homepage": "https://github.com/THENATHE/temper",
+        "sources": "https://github.com/THENATHE/temper",
+        "issues": "https://github.com/THENATHE/temper/issues"
+    },
+    "license": "MIT",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "com.thenathe.temper.Temper"
+        ],
+        "client": [
+            "com.thenathe.temper.client.TemperClient"
+        ]
+    },
+    "mixins": [
+        "temper.mixins.json",
+        {
+            "config": "temper.client.mixins.json",
+            "environment": "client"
+        }
+    ],
+    "depends": {
+        "fabricloader": ">=0.20.1",
+        "fabric-api": ">=0.169.2",
+        "minecraft": ">=26.4 <26.5",
+        "java": ">=25"
+    },
+    "breaks": {
+        "penchant": "*",
+        "menderman": "*"
+    },
+    "conflicts": {
+        "simple_smithing_overhaul": "*"
+    },
+    "custom": {
+        "taxfreelevels:options": {
+            "mixin.CheapAnvilRenameMixin": false
+        }
+    }
+}

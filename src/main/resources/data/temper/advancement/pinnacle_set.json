@@ -1,0 +1,26 @@
+{
+  "parent": "temper:pinnacle",
+  "criteria": {
+    "done": {
+      "trigger": "temper:pinnacle_items",
+      "conditions": {
+        "at_least": 8
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_chestplate",
+      "components": {
+        "minecraft:enchantment_glint_override": true
+      }
+    },
+    "title": {
+      "translate": "advancements.temper.pinnacle_set.title"
+    },
+    "description": {
+      "translate": "advancements.temper.pinnacle_set.description"
+    },
+    "frame": "challenge"
+  }
+}

@@ -1,0 +1,140 @@
+package com.thenathe.temper.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The settings in use. A server (or single-player world) uses its own {@code config/temper.json}; a client on
+ * someone else's server uses what that server sent.
+ *
+ * <p>{@code saved} is what the file says. {@code running} is the same, except that settings the game only reads
+ * while a world loads keep the value the loaded world was built with.
+ */
+public final class TemperConfig {
+    private static final Logger LOGGER = LoggerFactory.getLogger("temper");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String FILE_NAME = "temper.json";
+
+    private static SettingValues saved = SettingValues.DEFAULTS;
+    private static volatile SettingValues running = SettingValues.DEFAULTS;
+    private static volatile @Nullable SettingValues fromServer;
+
+    private TemperConfig() {
+    }
+
+    public static <T> T get(Setting<T> setting) {
+        return values().get(setting);
+    }
+
+    public static SettingValues values() {
+        SettingValues remote = fromServer;
+        return remote != null ? remote : running;
+    }
+
+    public static SettingValues saved() {
+        return saved;
+    }
+
+    /** Reads the file with no world loaded, so every setting applies at once. */
+    public static void loadBetweenWorlds() {
+        readFile();
+        running = saved;
+    }
+
+    /** Reads the file again while a world is running; false, with nothing changed, if it couldn't be read. */
+    public static boolean reload() {
+        if (!readFile()) {
+            return false;
+        }
+        running = saved.keepingLoadedFrom(running);
+        return true;
+    }
+
+    public static <T> void change(Setting<T> setting, T value) {
+        saved = saved.with(setting, value);
+        running = saved.keepingLoadedFrom(running);
+        save();
+    }
+
+    /** True if the file holds a value the running world hasn't taken up yet. */
+    public static boolean isWaiting(Setting<?> setting) {
+        return !saved.get(setting).equals(running.get(setting));
+    }
+
+    /** Uses {@code values} without touching the file, for tests. */
+    public static void use(SettingValues values) {
+        saved = values;
+        running = values;
+    }
+
+    /** What the server the client joined says, or null once it has left. */
+    public static void useFromServer(@Nullable SettingValues values) {
+        fromServer = values;
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+    }
+
+    private static boolean readFile() {
+        try {
+            JsonObject json = Files.isRegularFile(file()) ? parse(Files.readString(file())) : new JsonObject();
+            List<String> problems = new ArrayList<>();
+            saved = SettingValues.read(json, problems);
+            problems.forEach(problem -> LOGGER.warn("{}: {}", file(), problem));
+            boolean complete = Settings.ALL.stream().allMatch(setting -> json.has(setting.key()));
+            // A file with a mistake in it is left alone, so nobody's typing is overwritten.
+            if (!complete && problems.isEmpty()) {
+                write(saved.writeInto(json));
+            }
+            return true;
+        } catch (IOException | JsonParseException failure) {
+            LOGGER.warn("Couldn't read {}; leaving it untouched", file(), failure);
+            return false;
+        }
+    }
+
+    public static JsonObject parse(String text) {
+        if (JsonParser.parseString(text) instanceof JsonObject object) {
+            return object;
+        }
+        throw new JsonParseException("the file isn't a JSON object");
+    }
+
+    private static void save() {
+        JsonObject json = new JsonObject();
+        try {
+            if (Files.isRegularFile(file())) {
+                json = parse(Files.readString(file()));
+            }
+        } catch (IOException | JsonParseException failure) {
+            LOGGER.warn("Couldn't read {} before saving; not saving over it", file(), failure);
+            return;
+        }
+        write(saved.writeInto(json));
+    }
+
+    private static void write(JsonObject json) {
+        Path temporary = file().resolveSibling(FILE_NAME + ".tmp");
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(temporary, GSON.toJson(json) + "\n");
+            Files.move(temporary, file(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException failure) {
+            LOGGER.warn("Couldn't save {}", file(), failure);
+        }
+    }
+}

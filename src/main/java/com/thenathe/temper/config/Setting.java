@@ -1,0 +1,120 @@
+package com.thenathe.temper.config;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.repair.RepairOverride;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import net.minecraft.resources.Identifier;
+
+/**
+ * One entry of {@code config/temper.json}. The key is the name in the file and in the command, so it never changes
+ * between versions.
+ *
+ * @param whenWorldLoads the game only reads this while a world loads, so a change waits for the next load
+ * @param reader turns the JSON value into a setting, or throws {@link JsonParseException} with a reason
+ * @param examples what the command suggests
+ */
+public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Function<JsonElement, T> reader,
+        Function<T, JsonElement> writer, List<String> examples) {
+
+    static Setting<Boolean> flag(String key, boolean defaultValue) {
+        return new Setting<>(key, defaultValue, false, Setting::readBoolean, JsonPrimitive::new, List.of("true", "false"));
+    }
+
+    static Setting<Integer> number(String key, int defaultValue, int least, int most) {
+        return new Setting<>(key, defaultValue, false, json -> readNumber(json, least, most), JsonPrimitive::new,
+                List.of(String.valueOf(defaultValue)));
+    }
+
+    static Setting<MendingMode> mending(String key, MendingMode defaultValue) {
+        List<String> names = Arrays.stream(MendingMode.values()).map(MendingMode::key).toList();
+        return new Setting<>(key, defaultValue, false, Setting::readMending, mode -> new JsonPrimitive(mode.key()), names);
+    }
+
+    static Setting<List<Identifier>> identifiers(String key, List<Identifier> defaultValue) {
+        return new Setting<>(key, defaultValue, false, Setting::readIdentifiers, Setting::writeIdentifiers, List.of("[]"));
+    }
+
+    static Setting<List<RepairOverride>> repairs(String key) {
+        return new Setting<>(key, List.of(), false, RepairOverride::readList, RepairOverride::writeList, List.of("[]"));
+    }
+
+    /** The same setting, marked as one that waits for the next world load. */
+    Setting<T> onWorldLoad() {
+        return new Setting<>(key, defaultValue, true, reader, writer, examples);
+    }
+
+    /** What an operator typed: any JSON value, or a bare word. */
+    public T parse(String text) {
+        JsonElement json;
+        try {
+            json = JsonParser.parseString(text);
+        } catch (JsonParseException notJson) {
+            json = new JsonPrimitive(text);
+        }
+        return reader.apply(json);
+    }
+
+    public String describe(T value) {
+        JsonElement json = writer.apply(value);
+        return json.isJsonPrimitive() ? json.getAsString() : json.toString();
+    }
+
+    private static boolean readBoolean(JsonElement json) {
+        if (json instanceof JsonPrimitive primitive && primitive.isBoolean()) {
+            return primitive.getAsBoolean();
+        }
+        throw new JsonParseException("expected true or false");
+    }
+
+    private static int readNumber(JsonElement json, int least, int most) {
+        if (json instanceof JsonPrimitive primitive && primitive.isNumber()) {
+            double value = primitive.getAsDouble();
+            if (value == Math.rint(value) && value >= least && value <= most) {
+                return (int) value;
+            }
+        }
+        throw new JsonParseException("expected a whole number from " + least + " to " + most);
+    }
+
+    private static MendingMode readMending(JsonElement json) {
+        if (json instanceof JsonPrimitive primitive && primitive.isString()) {
+            String name = primitive.getAsString().toLowerCase(Locale.ROOT);
+            for (MendingMode mode : MendingMode.values()) {
+                if (mode.key().equals(name)) {
+                    return mode;
+                }
+            }
+        }
+        throw new JsonParseException("expected \"off\", \"vanilla\" or \"keeps\"");
+    }
+
+    private static List<Identifier> readIdentifiers(JsonElement json) {
+        if (!(json instanceof JsonArray array)) {
+            throw new JsonParseException("expected a list of ids such as [\"minecraft:mending\"]");
+        }
+        List<Identifier> ids = new ArrayList<>();
+        for (JsonElement entry : array) {
+            Identifier id = entry.isJsonPrimitive() ? Identifier.tryParse(entry.getAsString()) : null;
+            if (id == null) {
+                throw new JsonParseException(entry + " is not an id");
+            }
+            ids.add(id);
+        }
+        return List.copyOf(ids);
+    }
+
+    private static JsonElement writeIdentifiers(List<Identifier> ids) {
+        JsonArray array = new JsonArray();
+        ids.forEach(id -> array.add(id.toString()));
+        return array;
+    }
+}

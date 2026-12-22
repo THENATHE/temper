@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:story/enchant_item",
+  "criteria": {
+    "done": {
+      "trigger": "temper:table_books",
+      "conditions": {
+        "at_least": 45
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bookshelf"
+    },
+    "title": {
+      "translate": "advancements.temper.many_books.title"
+    },
+    "description": {
+      "translate": "advancements.temper.many_books.description"
+    },
+    "frame": "goal"
+  }
+}

@@ -1,0 +1,67 @@
+package com.thenathe.temper.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import com.google.gson.annotations.SerializedName;
+import com.thenathe.temper.Temper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** This player's own choices, in {@code config/temper-client.json}. */
+final class ClientSettings {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int NARROWEST_BAR = 4;
+    private static final int WIDEST_BAR = 128;
+    private static ClientSettings current;
+
+    @SerializedName("always_show_progress")
+    boolean alwaysShowProgress = false;
+    @SerializedName("show_key_hint")
+    boolean showKeyHint = true;
+    @SerializedName("progress_bar_width")
+    private int progressBarWidth = 32;
+    @SerializedName("level_up_notice")
+    boolean levelUpNotice = true;
+
+    static ClientSettings get() {
+        if (current == null) {
+            current = load();
+        }
+        return current;
+    }
+
+    int progressBarWidth() {
+        return Math.clamp(progressBarWidth, NARROWEST_BAR, WIDEST_BAR);
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("temper-client.json");
+    }
+
+    private static ClientSettings load() {
+        ClientSettings settings = new ClientSettings();
+        if (Files.isRegularFile(file())) {
+            try {
+                ClientSettings read = GSON.fromJson(Files.readString(file()), ClientSettings.class);
+                return read != null ? read : settings;
+            } catch (IOException | JsonParseException failure) {
+                Temper.LOGGER.warn("Couldn't read {}; using the defaults", file(), failure);
+                return settings;
+            }
+        }
+        settings.save();
+        return settings;
+    }
+
+    private void save() {
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), GSON.toJson(this) + "\n");
+        } catch (IOException failure) {
+            Temper.LOGGER.warn("Couldn't save {}", file(), failure);
+        }
+    }
+}

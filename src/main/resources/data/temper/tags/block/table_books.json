@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:enchantment_power_provider",
+    "minecraft:chiseled_bookshelf",
+    "minecraft:lectern",
+    {
+      "id": "#c:bookshelves",
+      "required": false
+    }
+  ]
+}

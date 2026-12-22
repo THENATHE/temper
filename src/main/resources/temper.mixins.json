@@ -1,0 +1,40 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.thenathe.temper.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "mixins": [
+        "AnvilMenuMixin",
+        "BlockStateBaseMixin",
+        "CreativeModeTabsMixin",
+        "DispenserBlockMixin",
+        "DrownedMixin",
+        "EnchantCommandMixin",
+        "EnchantRandomlyFunctionMixin",
+        "EnchantWithLevelsFunctionMixin",
+        "EnchantingTableBlockMixin",
+        "EnchantmentBuilderAccessor",
+        "EnchantmentHelperMixin",
+        "EnchantmentMenuMixin",
+        "EnchantmentMixin",
+        "EnchantmentsByCostWithDifficultyMixin",
+        "EntityMixin",
+        "ItemCombinerMenuMixin",
+        "ItemStackMixin",
+        "LivingEntityMixin",
+        "MerchantMenuMixin",
+        "MerchantResultSlotMixin",
+        "MobMixin",
+        "PiercingWeaponMixin",
+        "PlayerMixin",
+        "ServerPlayerGameModeMixin",
+        "SkeletonTrapGoalMixin",
+        "SmithingMenuMixin",
+        "TagLoaderMixin",
+        "VillagerTradeMixin",
+        "ZombieMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

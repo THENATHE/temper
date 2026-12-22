@@ -1,0 +1,26 @@
+{
+  "parent": "temper:many_books",
+  "criteria": {
+    "done": {
+      "trigger": "temper:table_books",
+      "conditions": {
+        "at_least": 300
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:lectern"
+    },
+    "title": {
+      "translate": "advancements.temper.too_many_books.title"
+    },
+    "description": {
+      "translate": "advancements.temper.too_many_books.description"
+    },
+    "frame": "challenge"
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

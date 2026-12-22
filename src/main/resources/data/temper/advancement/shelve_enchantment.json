@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:story/enchant_item",
+  "criteria": {
+    "done": {
+      "trigger": "temper:table_unlocks",
+      "conditions": {
+        "at_least": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:chiseled_bookshelf"
+    },
+    "title": {
+      "translate": "advancements.temper.shelve_enchantment.title"
+    },
+    "description": {
+      "translate": "advancements.temper.shelve_enchantment.description"
+    }
+  }
+}
