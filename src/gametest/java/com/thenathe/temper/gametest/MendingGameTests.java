@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.cubemob.SulfurCube;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -349,6 +350,19 @@ public class MendingGameTests {
                         "tripwire is disarmed, with broken shears: " + broken);
             }
             helper.getLevel().setBlock(wire, Blocks.AIR.defaultBlockState(), 18);
+
+            SulfurCube cube = helper.spawn(EntityTypes.SULFUR_CUBE, new BlockPos(3, 1, 3));
+            cube.setNoAi(true);
+            cube.setAge(0);
+            cube.equipItem(new ItemStack(Items.TNT));
+            cube.tick();
+            bench.isTrue(cube.canExplode(), "a sulfur cube with TNT inside should be able to explode");
+            ItemStack flint = bench.hold(bench.item(Items.FLINT_AND_STEEL, Enchantments.MENDING, 1));
+            for (boolean broken : new boolean[] {true, false}) {
+                flint.setDamageValue(broken ? flint.getMaxDamage() : 0);
+                bench.player.interactOn(cube, InteractionHand.MAIN_HAND, cube.position());
+                bench.equal(cube.isPrimed(), !broken, "the sulfur cube is lit, with broken flint and steel: " + broken);
+            }
         });
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Shearable;
 import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.cubemob.SulfurCube;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.Equippable;
@@ -56,7 +57,7 @@ public final class BrokenItems {
         }
         return stack.is(Items.SHEARS) && entity instanceof Shearable shearable && shearable.readyForShearing()
                 || stack.is(Items.BRUSH) && entity instanceof Armadillo
-                || stack.is(ItemTags.CREEPER_IGNITERS) && entity instanceof Creeper
+                || stack.is(ItemTags.CREEPER_IGNITERS) && (entity instanceof Creeper || entity instanceof SulfurCube cube && cube.canExplode())
                 || stack.is(ItemTags.AXES) && entity instanceof CopperGolem;
     }
 }
