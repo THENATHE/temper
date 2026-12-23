@@ -7,6 +7,7 @@ import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.leveling.EarnedMaximums;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.loot.LootEnchantments;
 import com.thenathe.temper.station.CurseCleanser;
@@ -77,7 +78,7 @@ public final class EnchantmentTransfer {
         int levels = price(enchantment.value().getAnvilCost(), arrivingLevel(from, to, enchantment), TemperConfig.get(Settings.TRANSFER_PRICE_PERCENT));
         List<Holder<Enchantment>> conflicts = TableChoices.conflicts(to, enchantment);
         Status status = Status.READY;
-        if (EnchantmentHelper.getEnchantmentsForCrafting(to).getLevel(enchantment) > 0) {
+        if (EnchantmentHelper.getEnchantmentsForCrafting(to).getLevel(enchantment) > 0 || TableChoices.isOnAttachedElytra(to, enchantment)) {
             status = Status.APPLIED;
         } else if (restingLevel(to, enchantment) > 0) {
             status = Status.RESTING;
@@ -103,8 +104,10 @@ public final class EnchantmentTransfer {
 
     /** What some items get for nothing, because they can't earn it, isn't worth more than the first level elsewhere. */
     private static int arrivingLevel(ItemStack from, ItemStack to, Holder<Enchantment> enchantment) {
+        int level = levelOn(from, enchantment);
         boolean earned = ItemProgress.holdsProgress(from, enchantment) || enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS);
-        return LootEnchantments.levelWhenApplied(to, enchantment, earned ? levelOn(from, enchantment) : 1);
+        boolean proven = level < enchantment.value().getMaxLevel() || enchantment.unwrapKey().filter(key -> EarnedMaximums.isProven(from, key)).isPresent();
+        return LootEnchantments.levelWhenApplied(to, enchantment, earned && proven ? level : 1);
     }
 
     /** @param atRest whether something on the second item excludes it */
@@ -139,6 +142,7 @@ public final class EnchantmentTransfer {
     }
 
     private static void take(ItemStack from, Holder<Enchantment> enchantment, ResourceKey<Enchantment> key, HolderLookup.Provider registries) {
+        EarnedMaximums.forget(from, key);
         if (RestingEnchantments.on(from).has(key)) {
             Map<ResourceKey<Enchantment>, Integer> resting = new HashMap<>(RestingEnchantments.on(from).levels());
             resting.remove(key);

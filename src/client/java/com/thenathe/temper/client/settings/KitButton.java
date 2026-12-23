@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
  * with the accent.
  */
 public class KitButton extends AbstractButton {
+    private static final int LABEL_PADDING = 8;
+
     protected final Look look;
     private final Runnable action;
     private BooleanSupplier chosen = () -> false;
@@ -52,10 +54,15 @@ public class KitButton extends AbstractButton {
         drawLabel(graphics, look.plateText(active, hot, isChosen()), 0);
     }
 
+    /** Whether a plain button's label is longer than its room. */
+    boolean isCutShort() {
+        return Minecraft.getInstance().font.width(getMessage()) > width - LABEL_PADDING;
+    }
+
     /** Centres the label, leaving {@code reserved} pixels free at the right for a glyph. */
     protected void drawLabel(GuiGraphicsExtractor graphics, int colour, int reserved) {
         Font font = Minecraft.getInstance().font;
-        String text = Ink.trim(font, getMessage().getString(), width - 8 - reserved);
+        String text = Ink.trim(font, getMessage().getString(), width - LABEL_PADDING - reserved);
         int textX = getX() + (width - reserved - font.width(text)) / 2;
         graphics.text(font, text, textX, getY() + (height - 8) / 2, colour, look.plateShadow(colour));
     }

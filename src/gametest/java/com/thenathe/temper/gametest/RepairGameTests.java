@@ -146,10 +146,14 @@ public class RepairGameTests {
         run(helper, bench -> {
             helper.setBlock(ANVIL, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, Direction.WEST));
             ItemStack iron = bench.hold(new ItemStack(Items.IRON_INGOT, 5));
+            useOnAnvil(bench);
+            bench.isTrue(bench.player.containerMenu instanceof AnvilMenu, "a damaged anvil should open for someone who isn't sneaking");
+            helper.assertBlockPresent(Blocks.DAMAGED_ANVIL, ANVIL);
+            bench.player.closeContainer();
+            bench.player.setShiftKeyDown(true);
             Bench.with(Settings.ANVIL_BLOCK_REPAIR, false, () -> {
                 useOnAnvil(bench);
                 helper.assertBlockPresent(Blocks.DAMAGED_ANVIL, ANVIL);
-                bench.player.closeContainer();
             });
             useOnAnvil(bench);
             helper.assertBlockPresent(Blocks.CHIPPED_ANVIL, ANVIL);
@@ -157,6 +161,7 @@ public class RepairGameTests {
             helper.assertBlockPresent(Blocks.ANVIL, ANVIL);
             bench.equal(helper.getBlockState(ANVIL).getValue(AnvilBlock.FACING), Direction.WEST, "which way it faces");
             bench.equal(iron.getCount(), 3, "iron left");
+            bench.player.setShiftKeyDown(false);
             useOnAnvil(bench);
             bench.isTrue(bench.player.containerMenu instanceof AnvilMenu, "a whole anvil should open");
             bench.equal(iron.getCount(), 3, "iron left after opening it");

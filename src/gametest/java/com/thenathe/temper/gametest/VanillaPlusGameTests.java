@@ -7,6 +7,7 @@ import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.durability.MendingPerks;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
@@ -15,6 +16,7 @@ import com.thenathe.temper.repair.FieldRepairKit;
 import com.thenathe.temper.repair.MendingFromMaterial;
 import com.thenathe.temper.station.Salvage;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.List;
 import java.util.Map;
@@ -177,6 +179,16 @@ public class VanillaPlusGameTests {
             bench.isTrue(back.is(Items.NETHERITE_CHESTPLATE) && Pinnacle.isPinnacle(back), "the chestplate should still be upgraded");
             bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra should come back as it was");
         }));
+    }
+
+    @GameTest
+    public void nobodyPaysForWhatTheElytraInsideHas(GameTestHelper helper) {
+        run(helper, bench -> {
+            var swiftness = CustomEnchantments.SWIFTNESS.key();
+            ItemStack joined = join(bench, new ItemStack(Items.DIAMOND_CHESTPLATE), bench.item(Items.ELYTRA, swiftness, 1));
+            TemperTableMenu menu = TransferGameTests.table(bench, bench.item(Items.ELYTRA, swiftness, 2), joined);
+            bench.equal(WorkshopGameTests.status(bench, menu, swiftness), Status.APPLIED, "Swiftness onto a chestplate whose elytra has it");
+        });
     }
 
     @GameTest

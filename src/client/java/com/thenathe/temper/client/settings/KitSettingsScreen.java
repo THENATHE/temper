@@ -30,6 +30,7 @@ public final class KitSettingsScreen extends Screen {
     private static final int CAPTION_H = 26;
     private static final int CHIP_PITCH = 16;
     private static final int ADD_W = 40;
+    private static final int DESCRIPTION_TOOLTIP_W = 200;
 
     private final Screen parent;
     private final List<SettingsPage> pages;
@@ -102,6 +103,9 @@ public final class KitSettingsScreen extends Screen {
             } else {
                 KitButton button = new KitButton(look, layout.navX(), layout.navY(i), layout.navW(), layout.navH(),
                         settingsPage.name(), () -> chooseTab(page)).chosenWhen(() -> !searching() && tab == page);
+                if (button.isCutShort()) {
+                    button.setTooltip(Tooltip.create(settingsPage.name()));
+                }
                 navButtons.add(button);
                 addRenderableWidget(button);
             }
@@ -498,6 +502,7 @@ public final class KitSettingsScreen extends Screen {
                 && pointerX >= layout.panelX() && pointerX < layout.panelX() + layout.panelW();
         int listMouseY = inList ? pointerY : -1;
         Described pointed = null;
+        Described onLabel = null;
 
         graphics.enableScissor(layout.panelX(), layout.listY(), layout.panelX() + layout.panelW(), layout.listBottom());
         if (rows.isEmpty()) {
@@ -512,6 +517,8 @@ public final class KitSettingsScreen extends Screen {
             drawRow(graphics, row, top);
             if (listMouseY >= top && listMouseY < top + row.h()) {
                 pointed = settingIn(row);
+                boolean onWidget = row.widgets().stream().anyMatch(placed -> pointerX >= layout.listX() + placed.dx());
+                onLabel = onWidget ? null : pointed;
             }
             for (Placed placed : row.widgets()) {
                 AbstractWidget widget = placed.widget();
@@ -538,7 +545,24 @@ public final class KitSettingsScreen extends Screen {
         if (pointed != null) {
             described = pointed;
         }
-        drawDescription(graphics);
+        boolean complete = drawDescription(graphics);
+        if (!complete && onLabel != null) {
+            graphics.setTooltipForNextFrame(font, wholeDescription(onLabel), pointerX, pointerY);
+        }
+    }
+
+    /** For small windows, where the box for the description doesn't hold all of it. */
+    private List<FormattedCharSequence> wholeDescription(Described setting) {
+        int w = Math.min(DESCRIPTION_TOOLTIP_W, width / 2);
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(setting.label().copy().withStyle(ChatFormatting.BOLD), w));
+        lines.addAll(font.split(setting.description(), w));
+        if (setting.rules().appliesLater()) {
+            lines.addAll(font.split(loadingNote(setting), w));
+        }
+        for (Component detail : setting.details()) {
+            lines.addAll(font.split(detail.copy().withStyle(ChatFormatting.GRAY), w));
+        }
+        return lines;
     }
 
     private static @Nullable Described settingIn(ListRow row) {
@@ -735,7 +759,13 @@ public final class KitSettingsScreen extends Screen {
         scrollTo(Math.round(position * maxScroll()));
     }
 
-    private void drawDescription(GuiGraphicsExtractor graphics) {
+    private static Component loadingNote(Described setting) {
+        boolean waiting = setting.rules().waiting().getAsBoolean();
+        return Component.translatable(waiting ? "temper.settings.description.waiting" : "temper.settings.description.later");
+    }
+
+    /** Whether all of it had room, apart from the range and the command at the end. */
+    private boolean drawDescription(GuiGraphicsExtractor graphics) {
         int x = layout.describeX();
         int y = layout.describeY();
         int w = layout.describeW();
@@ -760,18 +790,19 @@ public final class KitSettingsScreen extends Screen {
         }
         if (described == null) {
             drawLines(graphics, Component.translatable("temper.settings.description.empty"), textX, lineY, textW, bottom, look.dim());
-            return;
+            return true;
         }
         lineY = drawNameAndValue(graphics, described, textX, lineY, textW) + 2;
         lineY = drawLines(graphics, described.description(), textX, lineY, textW, bottom, look.label(true));
         if (described.rules().appliesLater()) {
             boolean waiting = described.rules().waiting().getAsBoolean();
-            Component note = Component.translatable(waiting ? "temper.settings.description.waiting" : "temper.settings.description.later");
-            lineY = drawLines(graphics, note, textX, lineY, textW, bottom, waiting ? look.warn() : look.dim());
+            lineY = drawLines(graphics, loadingNote(described), textX, lineY, textW, bottom, waiting ? look.warn() : look.dim());
         }
+        boolean complete = lineY <= bottom + 1;
         for (Component detail : described.details()) {
             lineY = drawLines(graphics, detail, textX, lineY, textW, bottom, look.dim());
         }
+        return complete;
     }
 
     /** On one line where there is room, and returns where the next line starts. */
@@ -781,24 +812,28 @@ public final class KitSettingsScreen extends Screen {
         Component note = Component.translatable(setting.changed() ? "temper.settings.description.changed" : "temper.settings.description.default")
                 .withStyle(ChatFormatting.ITALIC);
         int gap = font.width("  ");
+        List<FormattedCharSequence> nameLines = font.split(name, w);
         int valueX = x;
-        int valueY = y + 10;
+        int valueY = y + 10 * nameLines.size();
         if (font.width(name) + font.width(value) + font.width(note) + 2 * gap <= w) {
             valueX = x + font.width(name) + gap;
             valueY = y;
         }
         graphics.enableScissor(x, y - 1, x + w, valueY + 10);
-        graphics.text(font, name, x, y, look.strong(), look.panelShadow());
+        for (int i = 0; i < nameLines.size(); i++) {
+            graphics.text(font, nameLines.get(i), x, y + 10 * i, look.strong(), look.panelShadow());
+        }
         graphics.text(font, value, valueX, valueY, look.value(), look.panelShadow());
         graphics.text(font, note, valueX + font.width(value) + gap, valueY, look.dim(), look.panelShadow());
         graphics.disableScissor();
         return valueY + 10;
     }
 
+    /** Returns where the next line starts, or two below {@code bottom} if this didn't all have room. */
     private int drawLines(GuiGraphicsExtractor graphics, Component text, int x, int y, int w, int bottom, int colour) {
         for (FormattedCharSequence line : font.split(text, w)) {
             if (y + font.lineHeight > bottom) {
-                break;
+                return bottom + 2;
             }
             graphics.text(font, line, x, y, colour, look.panelShadow());
             y += 10;

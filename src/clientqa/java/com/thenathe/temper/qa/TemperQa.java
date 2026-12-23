@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -24,6 +25,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -91,6 +93,10 @@ public final class TemperQa implements FabricClientGameTest {
     void command(String command) {
         world.getServer().runCommand(command);
         context.waitTicks(2);
+    }
+
+    void onServer(Consumer<ServerPlayer> action) {
+        world.getServer().runOnServer(server -> action.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
     void give(String slot, String item) {
@@ -441,7 +447,14 @@ public final class TemperQa implements FabricClientGameTest {
         give("hotbar.7", "iron_ingot 2");
         select(7);
         use(anvil);
-        check("iron mends an anvil instead of opening it", screenName().equals("none")
+        check("a damaged anvil opens with iron in hand", screenName().equals("AnvilScreen"), screenName());
+        close();
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(5);
+        use(anvil);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(5);
+        check("sneaking mends it instead", screenName().equals("none")
                 && context.computeOnClient(client -> client.level.getBlockState(anvil).is(Blocks.CHIPPED_ANVIL)), screenName());
         command("setblock " + at(anvil) + " anvil");
 

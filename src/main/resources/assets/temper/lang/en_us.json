@@ -490,7 +490,7 @@
   "temper.settings.setting.price_by_result": "Price by the Result",
   "temper.settings.setting.price_by_result.description": "Combining costs by what the finished item has on it, and doesn't make the next time dearer.",
   "temper.settings.setting.anvil_block_repair": "Anvils Can Be Repaired",
-  "temper.settings.setting.anvil_block_repair.description": "Use an iron ingot on a chipped or damaged anvil to mend it by one stage.",
+  "temper.settings.setting.anvil_block_repair.description": "Sneak and use an iron ingot on a chipped or damaged anvil to mend it by one stage.",
   "temper.settings.setting.field_repair_kit": "Field Repair Kit",
   "temper.settings.setting.field_repair_kit.description": "Repairs what is in your other hand with material you carry, anywhere.",
   "temper.settings.setting.field_repair_percent": "How Well It Repairs",

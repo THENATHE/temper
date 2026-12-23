@@ -67,6 +67,19 @@ public final class ValueSlider extends AbstractSliderButton {
         Font font = Minecraft.getInstance().font;
         String text = getMessage().getString();
         int colour = active ? house.textStrong() : house.textOff();
-        graphics.text(font, text, x + (width - font.width(text)) / 2, y + (height - 8) / 2, colour, house.textShadow());
+        int textX = textX(x, font.width(text), handleX);
+        graphics.text(font, text, textX, y + (height - 8) / 2, colour, house.textShadow());
+    }
+
+    /** In the middle, or in the middle of the longer side of the handle where that would lie under it. */
+    private int textX(int x, int textW, int handleX) {
+        int middle = x + (width - textW) / 2;
+        boolean covered = active && handleX < middle + textW + 2 && handleX + HANDLE_W > middle - 2;
+        if (!covered) {
+            return middle;
+        }
+        int left = handleX - x;
+        int right = width - left - HANDLE_W;
+        return left > right ? x + (left - textW) / 2 : handleX + HANDLE_W + (right - textW) / 2;
     }
 }

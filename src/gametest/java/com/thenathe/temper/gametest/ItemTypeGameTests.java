@@ -4,6 +4,7 @@ import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.leveling.AnimalArmorProgress;
+import com.thenathe.temper.leveling.ProgressSource;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.repair.RepairTable;
 import com.thenathe.temper.table.TableChoice.Status;
@@ -239,6 +240,33 @@ public class ItemTypeGameTests {
             comeBack(bench, trident);
             bench.isTrue(inventory.getItem(4).is(Items.STICK), "what lies in the slot should stay there");
             bench.isTrue(inventory.getItem(0).is(Items.TRIDENT), "the trident should go to the first free slot");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aReturnIntoTheOnlyFreeSlotCounts(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.DEEDS, () -> {
+                Inventory inventory = bench.player.getInventory();
+                for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+                    inventory.setItem(slot, new ItemStack(Items.STICK, 64));
+                }
+                ThrownTrident trident = throwTrident(bench, InteractionHand.OFF_HAND, bench.item(Items.TRIDENT, Enchantments.LOYALTY, 1));
+                comeBack(bench, trident);
+                ItemStack returned = bench.player.getOffhandItem();
+                bench.isTrue(returned.is(Items.TRIDENT), "the trident should be back in the off hand");
+                int earned = Bench.points(returned, Enchantments.LOYALTY);
+                bench.isTrue(earned > 0, "Loyalty should learn from it");
+
+                trident = throwTrident(bench, InteractionHand.OFF_HAND, returned);
+                bench.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+                int before = Bench.points(trident.getWeaponItem(), Enchantments.LOYALTY);
+                comeBack(bench, trident);
+                comeBack(bench, trident);
+                bench.isTrue(!trident.isRemoved(), "without any room the trident should wait");
+                bench.equal(Bench.points(trident.getWeaponItem(), Enchantments.LOYALTY), before, "progress while it waits");
+            });
         }
         helper.succeed();
     }

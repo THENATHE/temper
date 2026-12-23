@@ -2,6 +2,7 @@ package com.thenathe.temper.gametest;
 
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
@@ -159,6 +160,30 @@ public class TransferGameTests {
             menu = table(bench, bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.PROTECTION, 3), new ItemStack(Items.DIAMOND_CHESTPLATE));
             choose(bench, menu, Enchantments.PROTECTION);
             bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 3, "Protection from horse armour, which earns it");
+        });
+    }
+
+    /** Before animal armour earned its levels, it got them all for nothing. */
+    @GameTest
+    public void freeMaximumsStartOverButEarnedOnesDoNot(GameTestHelper helper) {
+        run(helper, false, bench -> {
+            ItemStack old = bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.PROTECTION, 4);
+            TemperTableMenu menu = table(bench, old, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            choose(bench, menu, Enchantments.PROTECTION);
+            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 1, "Protection from horse armour that always had IV");
+
+            ItemStack used = bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.PROTECTION, 3);
+            ItemProgress.add(used, 100_000);
+            bench.equal(bench.level(used, Enchantments.PROTECTION), 4, "Protection after much use");
+            menu = table(bench, used, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            choose(bench, menu, Enchantments.PROTECTION);
+            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 4, "Protection from horse armour that earned IV");
+            bench.isTrue(ItemStack.matches(menu.getSlot(0).getItem(), new ItemStack(Items.DIAMOND_HORSE_ARMOR)), "nothing should stay behind on the armour");
+
+            ItemStack harness = bench.item(Items.HARNESS.white(), CustomEnchantments.SWIFTNESS.key(), 3);
+            menu = table(bench, harness, new ItemStack(Items.ELYTRA));
+            choose(bench, menu, CustomEnchantments.SWIFTNESS.key());
+            bench.equal(bench.level(menu.getSlot(1).getItem(), CustomEnchantments.SWIFTNESS.key()), 1, "Swiftness from a harness that always had III");
         });
     }
 
