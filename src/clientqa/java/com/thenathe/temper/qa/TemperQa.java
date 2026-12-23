@@ -309,7 +309,12 @@ public final class TemperQa implements FabricClientGameTest {
         click(3, ContainerInput.PICKUP);
         click(slotOf(6), ContainerInput.PICKUP);
         check("one shard is used up", inSlot(2).getCount() == 1 && inSlot(1).isEmpty(), inSlot(2));
-        check("and an echo shard comes back", context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD)) == 1, "");
+        // It went into the first free slot, the one the chestplate came from, so putting that back picked the shard up.
+        ItemStack held = context.computeOnClient(client -> client.player.containerMenu.getCarried().copy());
+        check("the echo shard is in the slot the item left", held.is(Items.ECHO_SHARD), held);
+        click(slotOf(7), ContainerInput.PICKUP);
+        int echoShards = context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD));
+        check("and an echo shard comes back", echoShards == 1, echoShards);
         close();
 
         use(anvil);
