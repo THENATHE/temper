@@ -86,7 +86,7 @@ Screens and tooltips:
 - An advancement tab of Temper's own, with 13 new advancements. The eight from earlier versions moved there and stay earned.
   Those for something that is switched off aren't shown.
 - An item that becomes ready for a pinnacle upgrade says so, with a chime. A broken item that works again and field repairs give
-  a sign too. Only the player hears the sound of a new level now, no longer those nearby.
+  a sign too. Only the player hears the sound of a new level and sees its glyphs now, no longer those nearby.
 - The Night Vision of a Respiration upgrade is no longer listed among the effects in the inventory.
 - Each player's own settings: `always_show_descriptions`, `maximum_stars`, `sounds` and `particles`.
 
