@@ -4,6 +4,7 @@ import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.pinnacle.Pinnacle;
+import com.thenathe.temper.repair.RepairTable;
 import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.List;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -100,7 +102,9 @@ public class ItemTypeGameTests {
                         Enchantments.THORNS)) {
                     bench.equal(WorkshopGameTests.status(bench, menu, key), Status.READY, key.identifier() + " for " + armor);
                 }
-                bench.equal(WorkshopGameTests.status(bench, menu, Enchantments.RESPIRATION), null, "Respiration for " + armor);
+                for (var key : List.of(Enchantments.RESPIRATION, Enchantments.UNBREAKING, Enchantments.MENDING)) {
+                    bench.equal(WorkshopGameTests.status(bench, menu, key), null, key.identifier() + " for " + armor);
+                }
             }
         }
         helper.succeed();
@@ -334,17 +338,112 @@ public class ItemTypeGameTests {
         helper.succeed();
     }
 
-    @GameTest
-    public void wolfArmorWearsLessAndLearns(GameTestHelper helper) {
+    private static LivingEntity armoredWolf(GameTestHelper helper, ItemStack armor, float health) {
+        LivingEntity wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, GROUND);
+        wolf.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        wolf.setHealth(health);
+        wolf.setItemSlot(EquipmentSlot.BODY, armor);
+        return wolf;
+    }
+
+    private static void hit(GameTestHelper helper, LivingEntity wolf, float damage) {
+        wolf.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), damage);
+    }
+
+    @GameTest(maxTicks = 100)
+    public void wolfArmorProtectsWithoutWearing(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
-            LivingEntity wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, GROUND);
+            ItemStack worn = new ItemStack(Items.WOLF_ARMOR);
+            worn.setDamageValue(worn.getMaxDamage() - 1);
+            bench.isTrue(!worn.isDamaged() && !worn.isBarVisible(), "worn armour should count as new");
+
+            LivingEntity bare = armoredWolf(helper, ItemStack.EMPTY, 40);
+            LivingEntity plain = armoredWolf(helper, worn, 40);
             ItemStack armor = bench.item(Items.WOLF_ARMOR, Enchantments.PROTECTION, 3, Enchantments.THORNS, 1);
-            wolf.setItemSlot(EquipmentSlot.BODY, armor);
-            float health = wolf.getHealth();
-            wolf.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), 10.0F);
-            bench.equal(wolf.getHealth(), health, "health of the wolf");
-            bench.equal(armor.getDamageValue(), 9, "wear with Protection III, 12% less than 10");
-            bench.equal(Bench.points(armor, Enchantments.PROTECTION), 9, "progress from that wear");
+            LivingEntity enchanted = armoredWolf(helper, armor, 40);
+            LivingEntity weak = armoredWolf(helper, new ItemStack(Items.WOLF_ARMOR), 40);
+            // The armour's points only count once the wolves have noticed what they wear.
+            helper.runAfterDelay(5, () -> {
+                List.of(bare, plain, enchanted).forEach(wolf -> hit(helper, wolf, 10));
+                bench.equal(bare.getHealth(), 30.0F, "health without armour");
+                bench.isTrue(plain.getHealth() > 30 && plain.getHealth() < 40, "armour should hold off part of a hit, not all: " + plain.getHealth());
+                bench.isTrue(enchanted.getHealth() > plain.getHealth() && enchanted.getHealth() < 40, "Protection should hold off more, not all");
+                bench.equal(worn.getDamageValue(), worn.getMaxDamage() - 1, "stored wear");
+                bench.equal(armor.getDamageValue(), 0, "wear of the enchanted armour");
+                bench.equal(Bench.points(armor, Enchantments.PROTECTION), 2, "progress after a hit for 10");
+
+                hit(helper, weak, 200);
+                bench.isTrue(weak.isDeadOrDying(), "a wolf in armour should be able to die");
+                bench.equal(plain.getItemBySlot(EquipmentSlot.BODY), worn, "what the wolf wears");
+                helper.succeed();
+            });
+        }
+    }
+
+    @GameTest
+    public void wolfArmorWearsAsInTheGameWhenSwitchedOff(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            Bench.with(Settings.WOLF_ARMOR_NEVER_WEARS, false, () -> {
+                ItemStack armor = bench.item(Items.WOLF_ARMOR, Enchantments.PROTECTION, 3, Enchantments.THORNS, 1);
+                LivingEntity wolf = armoredWolf(helper, armor, 40);
+                hit(helper, wolf, 10);
+                bench.equal(wolf.getHealth(), 40.0F, "health of the wolf");
+                bench.equal(armor.getDamageValue(), 9, "wear with Protection III, 12% less than 10");
+                bench.equal(Bench.points(armor, Enchantments.PROTECTION), 9, "progress from that wear");
+                bench.isTrue(armor.isDamaged() && armor.isBarVisible(), "wear should show");
+
+                ItemStack plain = new ItemStack(Items.WOLF_ARMOR);
+                LivingEntity other = armoredWolf(helper, plain, 40);
+                hit(helper, other, 10);
+                bench.equal(plain.getDamageValue(), 10, "wear without enchantments");
+                plain.setDamageValue(plain.getMaxDamage() - 1);
+                LivingEntity last = armoredWolf(helper, plain, 40);
+                hit(helper, last, 10);
+                bench.equal(last.getHealth(), 40.0F, "health after the hit that uses the armour up");
+                bench.isTrue(last.getItemBySlot(EquipmentSlot.BODY).isEmpty(), "spent armour should be gone");
+            });
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void scutesAreNotSpentOnArmorThatNeverWears(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack armor = new ItemStack(Items.WOLF_ARMOR);
+            armor.setDamageValue(32);
+            Wolf wolf = (Wolf) armoredWolf(helper, armor, 40);
+            wolf.tame(bench.player);
+            wolf.setInSittingPose(true);
+            ItemStack scutes = new ItemStack(Items.ARMADILLO_SCUTE, 2);
+            bench.player.setItemInHand(InteractionHand.MAIN_HAND, scutes);
+            wolf.mobInteract(bench.player, InteractionHand.MAIN_HAND);
+            bench.equal(scutes.getCount(), 2, "scutes left");
+            bench.isTrue(RepairTable.optionsFor(armor).isEmpty(), "an anvil should have nothing to repair");
+            Bench.with(Settings.WOLF_ARMOR_NEVER_WEARS, false, () -> {
+                wolf.setInSittingPose(true);
+                wolf.mobInteract(bench.player, InteractionHand.MAIN_HAND);
+                bench.equal(scutes.getCount(), 1, "scutes left when armour wears");
+                bench.equal(armor.getDamageValue(), 24, "wear after one scute");
+            });
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void animalArmorNeedsAllItsEnchantmentsForAnUpgrade(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            var registries = helper.getLevel().registryAccess();
+            for (Item item : List.of(Items.WOLF_ARMOR, Items.DIAMOND_HORSE_ARMOR, Items.IRON_NAUTILUS_ARMOR)) {
+                ItemStack armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.SOUL_SPEED, 3);
+                bench.isTrue(!Pinnacle.isReady(armor, registries), item + " without Frost Walker shouldn't be finished");
+                armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.SOUL_SPEED, 3,
+                        Enchantments.FROST_WALKER, 2);
+                bench.isTrue(Pinnacle.isReady(armor, registries), item + " with everything but Thorns should be finished");
+                ItemStack raised = bench.item(item, Enchantments.PROTECTION, 5);
+                bench.isTrue(Pinnacle.isPinnacle(raised), item + " raised earlier should stay raised");
+                Pinnacle.finish(raised, registries);
+                bench.equal(bench.level(raised, Enchantments.PROTECTION), 5, "Protection on " + item + " after finishing it");
+            }
         }
         helper.succeed();
     }
