@@ -1,0 +1,10 @@
+{
+  "anvil_cost": 1,
+  "description": "Dusting",
+  "max_cost": { "base": 50, "per_level_above_first": 9 },
+  "max_level": 3,
+  "min_cost": { "base": 5, "per_level_above_first": 9 },
+  "slots": [ "mainhand" ],
+  "supported_items": "minecraft:brush",
+  "weight": 10
+}
