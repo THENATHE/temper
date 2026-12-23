@@ -5,8 +5,11 @@
 - Enchantments of Temper's own, each with a switch: Replanting (`enchantment.replanting`) for hoes and Auto-Smelt
   (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
 - More of them: Frost for swords and what takes sword enchantments, Cleaving for axes, Reflect, Spikes and Brace for shields,
-  Double Catch, Long Cast and Sear for fishing rods, Streamline and Cushion for elytra. The last two also work on a
-  chestplate that Vanilla+ Features joined an elytra to, whichever of the two has them.
+  Double Catch, Long Cast and Sear for fishing rods, Cushion for elytra, and Swiftness for elytra, animal armour and
+  harnesses. Cushion and Swiftness also work on a chestplate that Vanilla+ Features joined an elytra to, whichever of the
+  two has them.
+- `swiftness_on_elytra` and `swiftness_on_animal_armor` switch Swiftness off for one kind of item. Beside Vanilla+ Features,
+  items with its Swift Flight get Swiftness at the same level instead.
 - Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
   spectral arrows.
 

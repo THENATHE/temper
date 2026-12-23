@@ -60,9 +60,12 @@ public final class ItemProgress {
         return Leveling.pointsNeeded(factor, enchantment.value().getMaxCost(level));
     }
 
-    /** False for enchantments that data packs exempt, and for items that never earn anything. */
+    /**
+     * False for enchantments that data packs exempt, and for items that never earn anything. Swiftness learns from
+     * distance, which it can on any item.
+     */
     public static boolean holdsProgress(ItemStack stack, Holder<Enchantment> enchantment) {
-        return !stack.is(TemperTags.STARTS_AT_MAXIMUM) && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS);
+        return (!stack.is(TemperTags.STARTS_AT_MAXIMUM) || enchantment.is(CustomEnchantments.SWIFTNESS.key())) && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS);
     }
 
     /** Mending is the exception: where it has levels, it earns them from repairs. What is switched off earns nothing. */

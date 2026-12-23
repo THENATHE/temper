@@ -1,5 +1,6 @@
 package com.thenathe.temper.durability;
 
+import com.thenathe.temper.compat.SwiftFlight;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.enchantment.CustomEnchantments;
@@ -14,6 +15,6 @@ public final class DisabledEnchantments {
 
     public static boolean isDisabled(Holder<Enchantment> enchantment) {
         return enchantment.is(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) == MendingMode.OFF
-                || CustomEnchantments.isSwitchedOff(enchantment);
+                || CustomEnchantments.isSwitchedOff(enchantment) || SwiftFlight.isReplaced(enchantment);
     }
 }

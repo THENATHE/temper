@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Names what an elytra joined to a chestplate has of its own that works on the chestplate too. */
 final class ElytraTooltip {
-    private static final List<CustomEnchantment> SHOWN = List.of(CustomEnchantments.STREAMLINE, CustomEnchantments.CUSHION);
+    private static final List<CustomEnchantment> SHOWN = List.of(CustomEnchantments.SWIFTNESS, CustomEnchantments.CUSHION);
 
     private ElytraTooltip() {
     }

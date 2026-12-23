@@ -2,6 +2,7 @@ package com.thenathe.temper;
 
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.enchantment.Swiftness;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -27,7 +28,7 @@ public final class WiderEnchantments {
     }
 
     public static boolean accepts(ItemStack stack, Holder<Enchantment> enchantment) {
-        return stack.canBeEnchantedWith(enchantment, EnchantingContext.ACCEPTABLE) || isOnlyAcceptedHere(stack, enchantment);
+        return !Swiftness.isIdleOn(stack, enchantment) && (stack.canBeEnchantedWith(enchantment, EnchantingContext.ACCEPTABLE) || isOnlyAcceptedHere(stack, enchantment));
     }
 
     /** True if the item can take the enchantment because of Temper and for no other reason. */

@@ -31,7 +31,7 @@ public final class CustomEnchantments {
     public static final CustomEnchantment DOUBLE_CATCH = add("double_catch", Purpose.OTHER, Earns.FROM_WEAR);
     public static final CustomEnchantment LONG_CAST = add("long_cast", Purpose.OTHER, Earns.FROM_WEAR);
     public static final CustomEnchantment SEAR = add("sear", Purpose.OTHER, Earns.FROM_WEAR);
-    public static final CustomEnchantment STREAMLINE = add("streamline", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment SWIFTNESS = add("swiftness", Purpose.OTHER, Earns.FROM_DEEDS);
     public static final CustomEnchantment CUSHION = add("cushion", Purpose.OTHER, Earns.FROM_DEEDS);
 
     private CustomEnchantments() {
@@ -57,7 +57,7 @@ public final class CustomEnchantments {
     }
 
     public static boolean isEnabled(CustomEnchantment enchantment) {
-        return TemperConfig.get(enchantment.setting());
+        return TemperConfig.get(enchantment.setting()) && (enchantment != SWIFTNESS || Swiftness.hasUse());
     }
 
     /** True for one of Temper's own that is switched off. Nothing gives it then, and it does nothing where it already is. */

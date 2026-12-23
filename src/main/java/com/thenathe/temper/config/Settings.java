@@ -69,6 +69,10 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    public static final Setting<Boolean> SWIFTNESS_ON_ELYTRA = Setting.flag("swiftness_on_elytra", true);
+    /** Harnesses count as armour. */
+    public static final Setting<Boolean> SWIFTNESS_ON_ANIMAL_ARMOR = Setting.flag("swiftness_on_animal_armor", true);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -77,7 +81,8 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

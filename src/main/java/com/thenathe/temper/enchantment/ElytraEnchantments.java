@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Streamline and Cushion on elytra. On a chestplate with an elytra joined to it they work whichever of the two has them,
+ * Swiftness and Cushion on elytra. On a chestplate with an elytra joined to it they work whichever of the two has them,
  * at the higher level if both do.
  */
 public final class ElytraEnchantments {
@@ -25,7 +25,8 @@ public final class ElytraEnchantments {
     }
 
     private static int level(ItemStack wings, CustomEnchantment enchantment) {
-        if (!CustomEnchantments.isEnabled(enchantment) || BrokenItems.isBroken(wings)) {
+        if (!CustomEnchantments.isEnabled(enchantment) || BrokenItems.isBroken(wings)
+                || enchantment == CustomEnchantments.SWIFTNESS && !Swiftness.worksOn(wings)) {
             return 0;
         }
         return Math.max(CustomEnchantments.level(wings, enchantment), AttachedElytra.level(wings, enchantment.key()));
@@ -44,7 +45,7 @@ public final class ElytraEnchantments {
 
     /** @param movement the speed of a glider after the game has slowed it down for this tick */
     public static Vec3 easeDrag(Vec3 movement, LivingEntity glider) {
-        int level = wornLevel(glider, CustomEnchantments.STREAMLINE);
+        int level = wornLevel(glider, CustomEnchantments.SWIFTNESS);
         if (level == 0) {
             return movement;
         }
@@ -56,23 +57,13 @@ public final class ElytraEnchantments {
         return 1 - (1 - drag) * Math.max(0, 1 - level * DRAG_SHARE_PER_LEVEL);
     }
 
-    /** A second in the air, which is when the game wears the wings. */
-    public static void onSecondOfFlight(LivingEntity glider, ItemStack wings) {
-        earn(glider, wings, CustomEnchantments.STREAMLINE, 1);
-    }
-
     /** What flying into a wall does to the wearer. The harder it would have been, the more Cushion learns from it. */
     public static float cushion(LivingEntity glider, float damage) {
         int level = wornLevel(glider, CustomEnchantments.CUSHION);
         if (level == 0) {
             return damage;
         }
-        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            ItemStack worn = glider.getItemBySlot(slot);
-            if (LivingEntity.canGlideUsing(worn, slot)) {
-                earn(glider, worn, CustomEnchantments.CUSHION, Mth.ceil(damage));
-            }
-        }
+        learn(glider, CustomEnchantments.CUSHION, Mth.ceil(damage));
         return damage * cushioned(level);
     }
 
@@ -80,7 +71,17 @@ public final class ElytraEnchantments {
         return Math.max(0, 1 - level * CUSHION_SHARE_PER_LEVEL);
     }
 
-    private static void earn(LivingEntity wearer, ItemStack wings, CustomEnchantment enchantment, int points) {
+    /** Gives points to the enchantment on whatever keeps the wearer in the air. */
+    static void learn(LivingEntity glider, CustomEnchantment enchantment, int points) {
+        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+            ItemStack worn = glider.getItemBySlot(slot);
+            if (points > 0 && LivingEntity.canGlideUsing(worn, slot)) {
+                learn(glider, worn, enchantment, points);
+            }
+        }
+    }
+
+    private static void learn(LivingEntity wearer, ItemStack wings, CustomEnchantment enchantment, int points) {
         if (level(wings, enchantment) == 0) {
             return;
         }

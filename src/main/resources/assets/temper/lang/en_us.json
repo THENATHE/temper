@@ -101,8 +101,8 @@
   "enchantment.temper.long_cast.desc": "Casts further, on a longer line",
   "enchantment.temper.sear": "Sear",
   "enchantment.temper.sear.desc": "What you catch comes cooked",
-  "enchantment.temper.streamline": "Streamline",
-  "enchantment.temper.streamline.desc": "Less drag while gliding",
+  "enchantment.temper.swiftness": "Swiftness",
+  "enchantment.temper.swiftness.desc": "Glide faster, or make the animal that wears it faster",
   "enchantment.temper.cushion": "Cushion",
   "enchantment.temper.cushion.desc": "Flying into walls hurts less",
   "temper.tooltip.on_elytra": "On its elytra: %s"

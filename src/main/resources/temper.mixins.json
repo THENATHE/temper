@@ -51,7 +51,8 @@
         "ReflectMixin",
         "FishingHookMixin",
         "LongCastMixin",
-        "GlidingMixin"
+        "GlidingMixin",
+        "SwiftnessMixin"
     ],
     "injectors": {
         "defaultRequire": 1

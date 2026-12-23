@@ -10,6 +10,7 @@ import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.enchantment.CustomEnchantments;
+import com.thenathe.temper.enchantment.Swiftness;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.leveling.ItemProgress.LevelUp;
 import com.thenathe.temper.pinnacle.PinnacleRules.Kind;
@@ -140,7 +141,7 @@ public final class Pinnacle {
     private static Map<Holder<Enchantment>, Integer> active(ItemStack stack) {
         Map<Holder<Enchantment>, Integer> levels = new LinkedHashMap<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
-            if (!CustomEnchantments.isSwitchedOff(entry.getKey())) {
+            if (!CustomEnchantments.isSwitchedOff(entry.getKey()) && !Swiftness.isIdleOn(stack, entry.getKey())) {
                 levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
             }
         }
