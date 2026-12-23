@@ -57,8 +57,8 @@ public final class FishingPinnacles {
     }
 
     /**
-     * What a lucky catch is enchanted with: the rare enchantments and those the game counts as treasure, but no curses.
-     * An item that none of them suits has the ordinary choice.
+     * What a lucky catch is enchanted with: the rare enchantments and those the game counts as treasure, but no curses
+     * and nothing that is only found in its own structure. An item that none of them suits has the ordinary choice.
      */
     public static Optional<HolderSet<Enchantment>> options(Optional<HolderSet<Enchantment>> ordinary, ItemStack stack, LootContext context) {
         if (!isLuckyCatch(context)) {
@@ -68,7 +68,8 @@ public final class FishingPinnacles {
         List<Holder<Enchantment>> better = Stream.of(TemperTags.RARE, EnchantmentTags.TREASURE)
                 .flatMap(tag -> members(enchantments, tag))
                 .distinct()
-                .filter(enchantment -> !enchantment.is(EnchantmentTags.CURSE) && !DisabledEnchantments.isDisabled(enchantment))
+                .filter(enchantment -> !enchantment.is(EnchantmentTags.CURSE) && !enchantment.is(TemperTags.UNIQUE))
+                .filter(enchantment -> !DisabledEnchantments.isDisabled(enchantment))
                 .filter(enchantment -> stack.is(Items.BOOK) || enchantment.value().isPrimaryItem(stack))
                 .toList();
         return better.isEmpty() ? ordinary : Optional.of(HolderSet.direct(better));
