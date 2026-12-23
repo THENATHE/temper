@@ -14,8 +14,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
- * Enchantments that Temper lets items take beyond what the game's data says: axes and tridents take what swords do,
- * except Sweeping Edge, because only swords sweep. The data itself stays as it is, so
+ * Enchantments that Temper lets items take beyond what the game's data says: axes, tridents, maces and spears take what
+ * swords do, except Sweeping Edge, because only swords sweep. Bows and crossbows share theirs, and animals' armour takes
+ * some of what players' armour does. The data itself stays as it is, so
  * loot and mob equipment never roll these; only the table, the anvil and {@code /enchant} ask here.
  */
 public final class WiderEnchantments {
@@ -31,10 +32,22 @@ public final class WiderEnchantments {
 
     /** True if the item can take the enchantment because of Temper and for no other reason. */
     public static boolean isOnlyAcceptedHere(ItemStack stack, Holder<Enchantment> enchantment) {
-        return takesSwordEnchantments(stack)
-                && !enchantment.is(Enchantments.SWEEPING_EDGE)
-                && !enchantment.value().canEnchant(stack)
-                && fits(enchantment, TYPICAL_SWORD);
+        if (enchantment.value().canEnchant(stack)) {
+            return false;
+        }
+        return takesSwordEnchantments(stack) && !enchantment.is(Enchantments.SWEEPING_EDGE) && fits(enchantment, TYPICAL_SWORD)
+                || isSharedByRangedWeapons(stack, enchantment)
+                || isForAnimalArmor(stack, enchantment);
+    }
+
+    private static boolean isSharedByRangedWeapons(ItemStack stack, Holder<Enchantment> enchantment) {
+        return TemperConfig.get(Settings.SHARED_RANGED_ENCHANTMENTS)
+                && (stack.is(ItemTags.BOW_ENCHANTABLE) && enchantment.is(TemperTags.ON_BOWS)
+                || stack.is(ItemTags.CROSSBOW_ENCHANTABLE) && enchantment.is(TemperTags.ON_CROSSBOWS));
+    }
+
+    private static boolean isForAnimalArmor(ItemStack stack, Holder<Enchantment> enchantment) {
+        return TemperConfig.get(Settings.ANIMAL_ARMOR_ENCHANTMENTS) && stack.is(TemperTags.ANIMAL_ARMOR) && enchantment.is(TemperTags.ON_ANIMAL_ARMOR);
     }
 
     /** Whether the enchantment is about fighting: a sword takes it and a pickaxe doesn't, which rules out Unbreaking and the like. */
@@ -49,7 +62,9 @@ public final class WiderEnchantments {
 
     private static boolean takesSwordEnchantments(ItemStack stack) {
         return stack.is(ItemTags.AXES) && TemperConfig.get(Settings.SWORD_ENCHANTMENTS_ON_AXES)
-                || stack.is(Items.TRIDENT) && TemperConfig.get(Settings.SWORD_ENCHANTMENTS_ON_TRIDENTS);
+                || stack.is(Items.TRIDENT) && TemperConfig.get(Settings.SWORD_ENCHANTMENTS_ON_TRIDENTS)
+                || stack.is(ItemTags.MACE_ENCHANTABLE) && TemperConfig.get(Settings.SWORD_ENCHANTMENTS_ON_MACES)
+                || stack.is(ItemTags.SPEARS) && TemperConfig.get(Settings.SWORD_ENCHANTMENTS_ON_SPEARS);
     }
 
     public static boolean isMendingWithInfinity(Holder<Enchantment> first, Holder<Enchantment> second) {

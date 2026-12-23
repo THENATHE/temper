@@ -40,6 +40,13 @@ public final class TemperTags {
     /** Stands in for vanilla's {@code on_random_loot} when the loot is a book. */
     public static final TagKey<Enchantment> ON_RANDOM_LOOT_BOOKS = enchantment("on_random_loot_books");
 
+    /** What horses, wolves and nautiluses wear. */
+    public static final TagKey<Item> ANIMAL_ARMOR = item("animal_armor");
+    /** What Temper lets each kind of item take although the game doesn't. */
+    public static final TagKey<Enchantment> ON_BOWS = enchantment("on_bows");
+    public static final TagKey<Enchantment> ON_CROSSBOWS = enchantment("on_crossbows");
+    public static final TagKey<Enchantment> ON_ANIMAL_ARMOR = enchantment("on_animal_armor");
+
     private TemperTags() {
     }
 

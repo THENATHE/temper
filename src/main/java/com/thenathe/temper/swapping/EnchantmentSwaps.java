@@ -1,5 +1,6 @@
 package com.thenathe.temper.swapping;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
@@ -170,7 +171,7 @@ public final class EnchantmentSwaps {
         if (!activate(player.getMainHandItem(), enchantment, player.registryAccess())) {
             return false;
         }
-        player.sendOverlayMessage(Component.translatable("temper.swap.done", enchantment.value().description()));
+        player.sendOverlayMessage(Component.translatable("temper.swap.done", EnchantmentNames.of(player.getMainHandItem(), enchantment)));
         return true;
     }
 

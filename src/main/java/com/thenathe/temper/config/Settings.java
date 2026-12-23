@@ -66,6 +66,18 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** Item types: enchantments and behaviour that the game keeps to other items. */
+    public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_MACES = Setting.flag("sword_enchantments_on_maces", true);
+    public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_SPEARS = Setting.flag("sword_enchantments_on_spears", true);
+    /** Only the name shown to players changes; the enchantment stays Sharpness. */
+    public static final Setting<Boolean> BLUNTED_MACES = Setting.flag("blunted_maces", true);
+    public static final Setting<Boolean> SHARED_RANGED_ENCHANTMENTS = Setting.flag("shared_ranged_enchantments", true);
+    public static final Setting<Boolean> ANIMAL_ARMOR_ENCHANTMENTS = Setting.flag("animal_armor_enchantments", true).onWorldLoad();
+    public static final Setting<Boolean> FEATHER_FALLING_SPARES_FARMLAND = Setting.flag("feather_falling_spares_farmland", true);
+    public static final Setting<Boolean> LOYALTY_RETURNS_FROM_VOID = Setting.flag("loyalty_returns_from_void", true);
+    public static final Setting<Boolean> LOYALTY_RETURNS_TO_SLOT = Setting.flag("loyalty_returns_to_slot", true);
+    public static final Setting<Boolean> IMPALING_HURTS_WET_TARGETS = Setting.flag("impaling_hurts_wet_targets", true);
+
     public static final List<Setting<?>> ALL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -74,7 +86,9 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            SWORD_ENCHANTMENTS_ON_MACES, SWORD_ENCHANTMENTS_ON_SPEARS, BLUNTED_MACES, SHARED_RANGED_ENCHANTMENTS, ANIMAL_ARMOR_ENCHANTMENTS,
+            FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS);
 
     private Settings() {
     }

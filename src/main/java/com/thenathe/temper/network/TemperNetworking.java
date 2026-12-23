@@ -2,6 +2,7 @@ package com.thenathe.temper.network;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.config.SettingValues;
 import com.thenathe.temper.config.TemperConfig;
@@ -44,12 +45,13 @@ public final class TemperNetworking {
         }
     }
 
-    public record LevelUpPayload(Holder<Enchantment> enchantment, int level, Component itemName) implements CustomPacketPayload {
+    public record LevelUpPayload(Holder<Enchantment> enchantment, int level, Component itemName, Component enchantmentName) implements CustomPacketPayload {
         public static final Type<LevelUpPayload> TYPE = new Type<>(Temper.id("level_up"));
         static final StreamCodec<RegistryFriendlyByteBuf, LevelUpPayload> CODEC = StreamCodec.composite(
                 Enchantment.STREAM_CODEC, LevelUpPayload::enchantment,
                 ByteBufCodecs.VAR_INT, LevelUpPayload::level,
                 ComponentSerialization.TRUSTED_STREAM_CODEC, LevelUpPayload::itemName,
+                ComponentSerialization.TRUSTED_STREAM_CODEC, LevelUpPayload::enchantmentName,
                 LevelUpPayload::new);
 
         @Override
@@ -118,7 +120,8 @@ public final class TemperNetworking {
 
     public static void sendLevelUp(ServerPlayer player, ItemProgress.LevelUp levelUp, ItemStack stack) {
         if (ServerPlayNetworking.canSend(player, LevelUpPayload.TYPE)) {
-            ServerPlayNetworking.send(player, new LevelUpPayload(levelUp.enchantment(), levelUp.level(), stack.getHoverName()));
+            ServerPlayNetworking.send(player, new LevelUpPayload(levelUp.enchantment(), levelUp.level(), stack.getHoverName(),
+                    EnchantmentNames.full(stack, levelUp.enchantment(), levelUp.level())));
         }
     }
 }

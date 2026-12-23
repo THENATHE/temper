@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The enchanting table: a list of what the item could have, with what each enchantment takes. */
@@ -79,8 +80,9 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
             list.visitWidgets(this::removeWidget);
         }
         LinearLayout rows = LinearLayout.vertical();
+        ItemStack item = menu.getSlot(TemperTableMenu.ITEM_SLOT).getItem();
         for (TableChoice choice : shown) {
-            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice)));
+            rows.addChild(new TableChoiceButton(item, choice, menu.surroundings().books(), button -> choose(choice)));
         }
         list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,
                 ScrollableLayout.ReserveStrategy.RIGHT, null);

@@ -1,5 +1,6 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
@@ -43,6 +44,7 @@ public final class EnchantmentTooltips {
 
     /** @param name what the game would call the enchantment, level included */
     public static Component name(Component name, Holder<Enchantment> enchantment, int level) {
+        name = described == null ? name : EnchantmentNames.rename(described, enchantment, level, name);
         if (Pinnacle.isRaised(enchantment, level)) {
             return name.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
         }
@@ -90,7 +92,7 @@ public final class EnchantmentTooltips {
         }
         EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
-            String name = Enchantment.getFullname(enchantment, level).getString();
+            String name = EnchantmentNames.full(stack, enchantment, level).getString();
             lines.accept(Component.translatable("temper.tooltip.resting", name).withStyle(color));
             addBelow(enchantment, level, lines);
         });
@@ -99,10 +101,10 @@ public final class EnchantmentTooltips {
         }
     }
 
-    static Component names(List<Holder<Enchantment>> enchantments) {
+    static Component names(ItemStack stack, List<Holder<Enchantment>> enchantments) {
         MutableComponent names = Component.empty();
         for (int i = 0; i < enchantments.size(); i++) {
-            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
+            names.append(i == 0 ? "" : ", ").append(EnchantmentNames.of(stack, enchantments.get(i)));
         }
         return names;
     }
