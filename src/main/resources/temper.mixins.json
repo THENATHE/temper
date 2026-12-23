@@ -41,7 +41,11 @@
         "TripWireBlockMixin",
         "VillagerTradeMixin",
         "ZombieMixin",
-        "BowItemMixin"
+        "BowItemMixin",
+        "EnchantedDamageMixin",
+        "FarmlandBlockMixin",
+        "ThrownTridentMixin",
+        "TridentItemMixin"
     ],
     "injectors": {
         "defaultRequire": 1
