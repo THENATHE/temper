@@ -596,4 +596,24 @@ public class CursesGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest
+    public void brittleAndRefusalNeverWorkTogether(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            for (CustomEnchantment off : List.of(CustomEnchantments.BRITTLE, CustomEnchantments.REFUSAL)) {
+                Bench.with(off.setting(), false, () -> bench.isTrue(!Enchantment.areCompatible(bench.enchantment(BRITTLE), bench.enchantment(REFUSAL)),
+                        "they shouldn't share an item while " + off.key().identifier() + " is switched off"));
+            }
+
+            // Grindstones and crafting grids join the curses of two items without asking which go together.
+            CraftingInput input = CraftingInput.of(2, 1, List.of(worn(bench, Items.DIAMOND_PICKAXE, BRITTLE, 1), worn(bench, Items.DIAMOND_PICKAXE, REFUSAL, 1)));
+            ItemStack[] joined = new ItemStack[1];
+            Bench.with(CustomEnchantments.REFUSAL.setting(), false, () -> joined[0] = RepairItemRecipe.INSTANCE.assemble(input));
+            bench.equal(bench.level(joined[0], BRITTLE), 1, "Brittle on the joined pickaxe");
+            bench.equal(bench.level(joined[0], REFUSAL), 1, "Refusal on the joined pickaxe");
+            bench.isTrue(Curses.isBrittle(joined[0]), "Brittle should work on it");
+            bench.isTrue(!Curses.refusesRepair(joined[0]), "Refusal shouldn't as well");
+        }
+        helper.succeed();
+    }
 }

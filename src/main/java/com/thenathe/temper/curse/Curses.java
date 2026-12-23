@@ -46,9 +46,13 @@ public final class Curses {
                 && !CustomEnchantments.isSwitchedOff(enchantment));
     }
 
-    /** Whether nothing may restore the item's durability until the curse is lifted. That goes for a broken item too. */
+    /**
+     * Whether nothing may restore the item's durability until the curse is lifted. That goes for a broken item too. Items
+     * joined while Refusal was switched off can have Brittle as well, which then is the one that works.
+     */
     public static boolean refusesRepair(ItemStack stack) {
-        return CustomEnchantments.isEnabled(CustomEnchantments.REFUSAL) && hasAny(stack, enchantment -> enchantment.is(CustomEnchantments.REFUSAL.key()));
+        return CustomEnchantments.isEnabled(CustomEnchantments.REFUSAL) && hasAny(stack, enchantment -> enchantment.is(CustomEnchantments.REFUSAL.key()))
+                && !isBrittle(stack);
     }
 
     /** Whether every use wears the item, whatever its Unbreaking. */
