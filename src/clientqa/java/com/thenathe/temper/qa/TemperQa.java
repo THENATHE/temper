@@ -441,7 +441,14 @@ public final class TemperQa implements FabricClientGameTest {
         give("hotbar.7", "iron_ingot 2");
         select(7);
         use(anvil);
-        check("iron mends an anvil instead of opening it", screenName().equals("none")
+        check("a damaged anvil opens with iron in hand", screenName().equals("AnvilScreen"), screenName());
+        close();
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(5);
+        use(anvil);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(5);
+        check("sneaking mends it instead", screenName().equals("none")
                 && context.computeOnClient(client -> client.level.getBlockState(anvil).is(Blocks.CHIPPED_ANVIL)), screenName());
         command("setblock " + at(anvil) + " anvil");
 

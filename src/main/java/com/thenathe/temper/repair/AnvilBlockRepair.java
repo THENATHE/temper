@@ -21,7 +21,10 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-/** An iron ingot used on a chipped or damaged anvil takes it back one stage. */
+/**
+ * An iron ingot used on a chipped or damaged anvil while sneaking takes it back one stage. As with any block that opens,
+ * using it without sneaking opens it, whatever is held.
+ */
 public final class AnvilBlockRepair {
     private AnvilBlockRepair() {
     }
@@ -33,7 +36,7 @@ public final class AnvilBlockRepair {
     private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
         BlockPos pos = hit.getBlockPos();
         ItemStack iron = player.getItemInHand(hand);
-        if (!TemperConfig.get(Settings.ANVIL_BLOCK_REPAIR) || !iron.is(Items.IRON_INGOT) || player.isSpectator()
+        if (!TemperConfig.get(Settings.ANVIL_BLOCK_REPAIR) || !iron.is(Items.IRON_INGOT) || !player.isSecondaryUseActive() || player.isSpectator()
                 || !player.mayBuild() || !level.mayInteract(player, pos)) {
             return InteractionResult.PASS;
         }
