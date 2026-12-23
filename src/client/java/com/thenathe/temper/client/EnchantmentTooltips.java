@@ -59,14 +59,20 @@ public final class EnchantmentTooltips {
     public static Component name(Component name, Holder<Enchantment> enchantment, int level) {
         name = described == null ? name : EnchantmentNames.rename(described, enchantment, level, name);
         if (Pinnacle.isRaised(enchantment, level)) {
-            return withStar(name.copy().withStyle(ChatFormatting.LIGHT_PURPLE), described, enchantment, level);
+            return withStarIfItFits(name.copy().withStyle(ChatFormatting.LIGHT_PURPLE), described, enchantment, level);
         }
         boolean onBook = described != null && TableChoices.isBook(described);
         if (onBook && level == 1 && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS)) {
             ChatFormatting color = enchantment.is(EnchantmentTags.CURSE) ? ChatFormatting.RED : ChatFormatting.GRAY;
             return enchantment.value().description().copy().withStyle(color);
         }
-        return withStar(name, described, enchantment, level);
+        return withStarIfItFits(name, described, enchantment, level);
+    }
+
+    /** A long name would leave the star alone on the next line of the tooltip, so that one goes without. */
+    private static Component withStarIfItFits(Component name, @Nullable ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        Component starred = withStar(name, stack, enchantment, level);
+        return Minecraft.getInstance().font.width(starred) <= TOOLTIP_WIDTH ? starred : name;
     }
 
     /** Adds the star of one that is at its maximum, or above it. Books and curses have nowhere to go, so they get none. */
@@ -142,9 +148,7 @@ public final class EnchantmentTooltips {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
             String name = EnchantmentNames.full(stack, enchantment, level).getString();
             Component line = Component.translatable("temper.tooltip.resting", name).withStyle(color);
-            Component starred = withStar(line, stack, enchantment, level);
-            // A long name would leave the star alone on the next line.
-            lines.accept(Minecraft.getInstance().font.width(starred) <= TOOLTIP_WIDTH ? starred : line);
+            lines.accept(withStarIfItFits(line, stack, enchantment, level));
             addBelow(enchantment, level, lines);
         });
         if (ClientSettings.get().showKeyHint && TemperKeys.canSwap() && !EnchantmentSwaps.choices(stack, registries).isEmpty()) {
