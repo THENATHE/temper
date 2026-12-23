@@ -44,7 +44,14 @@
         "EffectiveLevelsMixin",
         "AutoSmeltMixin",
         "ReplantingMixin",
-        "InfinityPinnacleMixin"
+        "InfinityPinnacleMixin",
+        "ProjectileAccessor",
+        "BlockingMixin",
+        "BraceMixin",
+        "ReflectMixin",
+        "FishingHookMixin",
+        "LongCastMixin",
+        "GlidingMixin"
     ],
     "injectors": {
         "defaultRequire": 1

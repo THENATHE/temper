@@ -5,6 +5,7 @@ import com.thenathe.temper.command.TemperCommand;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.config.UnknownNames;
 import com.thenathe.temper.durability.EnchantmentDefinitions;
+import com.thenathe.temper.enchantment.FreezeEffect;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.AddedRolls;
 import com.thenathe.temper.network.TemperNetworking;
@@ -44,6 +45,7 @@ public final class Temper implements ModInitializer {
         ProgressEvents.register();
         EnchantmentDefinitions.register();
         AddedRolls.register();
+        FreezeEffect.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> TemperCommand.register(dispatcher));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)

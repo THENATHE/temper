@@ -10,6 +10,8 @@
     "minecraft:impaling",
     "minecraft:loyalty",
     "minecraft:lure",
-    "minecraft:density"
+    "minecraft:density",
+    "temper:brace",
+    "temper:long_cast"
   ]
 }

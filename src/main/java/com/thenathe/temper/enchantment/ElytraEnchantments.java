@@ -1,0 +1,93 @@
+package com.thenathe.temper.enchantment;
+
+import com.thenathe.temper.compat.AttachedElytra;
+import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.leveling.ProgressEvents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Streamline and Cushion on elytra. On a chestplate with an elytra joined to it they work whichever of the two has them,
+ * at the higher level if both do.
+ */
+public final class ElytraEnchantments {
+    private static final double DRAG_SHARE_PER_LEVEL = 0.08;
+    private static final float CUSHION_SHARE_PER_LEVEL = 0.2F;
+    /** What the game multiplies the speed of a glider by each tick. */
+    private static final double GAME_HORIZONTAL_DRAG = 0.99F;
+    private static final double GAME_VERTICAL_DRAG = 0.98F;
+
+    private ElytraEnchantments() {
+    }
+
+    private static int level(ItemStack wings, CustomEnchantment enchantment) {
+        if (!CustomEnchantments.isEnabled(enchantment) || BrokenItems.isBroken(wings)) {
+            return 0;
+        }
+        return Math.max(CustomEnchantments.level(wings, enchantment), AttachedElytra.level(wings, enchantment.key()));
+    }
+
+    private static int wornLevel(LivingEntity wearer, CustomEnchantment enchantment) {
+        int highest = 0;
+        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+            ItemStack worn = wearer.getItemBySlot(slot);
+            if (LivingEntity.canGlideUsing(worn, slot)) {
+                highest = Math.max(highest, level(worn, enchantment));
+            }
+        }
+        return highest;
+    }
+
+    /** @param movement the speed of a glider after the game has slowed it down for this tick */
+    public static Vec3 easeDrag(Vec3 movement, LivingEntity glider) {
+        int level = wornLevel(glider, CustomEnchantments.STREAMLINE);
+        if (level == 0) {
+            return movement;
+        }
+        double horizontal = eased(GAME_HORIZONTAL_DRAG, level) / GAME_HORIZONTAL_DRAG;
+        return movement.multiply(horizontal, eased(GAME_VERTICAL_DRAG, level) / GAME_VERTICAL_DRAG, horizontal);
+    }
+
+    static double eased(double drag, int level) {
+        return 1 - (1 - drag) * Math.max(0, 1 - level * DRAG_SHARE_PER_LEVEL);
+    }
+
+    /** A second in the air, which is when the game wears the wings. */
+    public static void onSecondOfFlight(LivingEntity glider, ItemStack wings) {
+        earn(glider, wings, CustomEnchantments.STREAMLINE, 1);
+    }
+
+    /** What flying into a wall does to the wearer. The harder it would have been, the more Cushion learns from it. */
+    public static float cushion(LivingEntity glider, float damage) {
+        int level = wornLevel(glider, CustomEnchantments.CUSHION);
+        if (level == 0) {
+            return damage;
+        }
+        for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+            ItemStack worn = glider.getItemBySlot(slot);
+            if (LivingEntity.canGlideUsing(worn, slot)) {
+                earn(glider, worn, CustomEnchantments.CUSHION, Mth.ceil(damage));
+            }
+        }
+        return damage * cushioned(level);
+    }
+
+    static float cushioned(int level) {
+        return Math.max(0, 1 - level * CUSHION_SHARE_PER_LEVEL);
+    }
+
+    private static void earn(LivingEntity wearer, ItemStack wings, CustomEnchantment enchantment, int points) {
+        if (level(wings, enchantment) == 0) {
+            return;
+        }
+        ServerPlayer player = wearer instanceof ServerPlayer serverPlayer ? serverPlayer : null;
+        ProgressEvents.onDeed(wings, enchantment, points, player);
+        if (AttachedElytra.level(wings, enchantment.key()) > 0) {
+            AttachedElytra.update(wings, wearer.registryAccess(), elytra -> ProgressEvents.onDeed(elytra, enchantment, points, player));
+        }
+    }
+}

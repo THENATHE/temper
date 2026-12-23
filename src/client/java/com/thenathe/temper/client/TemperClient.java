@@ -19,6 +19,7 @@ public final class TemperClient implements ClientModInitializer {
         MenuScreens.register((WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN,
                 TemperTableMenu.TYPE, TemperTableScreen::new);
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ItemTooltips.add(stack, context, lines));
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> ElytraTooltip.add(stack, context.registries(), lines));
 
         ClientPlayNetworking.registerGlobalReceiver(SettingsPayload.TYPE, (payload, context) -> {
             // In single-player this is the server's own copy, which it already uses.

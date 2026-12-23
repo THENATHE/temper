@@ -4,6 +4,7 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
@@ -31,10 +32,15 @@ public final class WiderEnchantments {
 
     /** True if the item can take the enchantment because of Temper and for no other reason. */
     public static boolean isOnlyAcceptedHere(ItemStack stack, Holder<Enchantment> enchantment) {
-        return takesSwordEnchantments(stack)
+        return isForJoinedWings(stack, enchantment) || takesSwordEnchantments(stack)
                 && !enchantment.is(Enchantments.SWEEPING_EDGE)
                 && !enchantment.value().canEnchant(stack)
                 && fits(enchantment, TYPICAL_SWORD);
+    }
+
+    /** A chestplate that another mod joined an elytra to can have what only the elytra could. */
+    private static boolean isForJoinedWings(ItemStack stack, Holder<Enchantment> enchantment) {
+        return stack.has(DataComponents.GLIDER) && !enchantment.value().canEnchant(stack) && fits(enchantment, Items.ELYTRA);
     }
 
     /** Whether the enchantment is about fighting: a sword takes it and a pickaxe doesn't, which rules out Unbreaking and the like. */
