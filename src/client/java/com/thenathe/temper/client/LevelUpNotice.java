@@ -13,6 +13,7 @@ final class LevelUpNotice {
     /** As long as the game shows such a message. */
     private static final int TICKS_TO_JOIN = 60;
     private static final int MOST_AT_ONCE = 4;
+    private static final int MARGIN = 4;
 
     private static final List<Component> RECENT = new ArrayList<>();
     private static long lastTick;
@@ -34,7 +35,8 @@ final class LevelUpNotice {
         }
         lastTick = now;
         RECENT.add(news);
-        while (RECENT.size() > MOST_AT_ONCE) {
+        int room = minecraft.getWindow().getGuiScaledWidth() - 2 * MARGIN;
+        while (RECENT.size() > MOST_AT_ONCE || RECENT.size() > 1 && minecraft.font.width(joined()) > room) {
             RECENT.removeFirst();
         }
         minecraft.gui.hud.setOverlayMessage(joined(), false);
