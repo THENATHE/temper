@@ -3,11 +3,13 @@ package com.thenathe.temper.gametest;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.leveling.AnimalArmorProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.repair.RepairTable;
 import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -16,9 +18,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Inventory;
@@ -99,7 +103,7 @@ public class ItemTypeGameTests {
                 menu.getSlot(0).set(new ItemStack(armor));
                 for (var key : List.of(Enchantments.PROTECTION, Enchantments.FIRE_PROTECTION, Enchantments.BLAST_PROTECTION,
                         Enchantments.PROJECTILE_PROTECTION, Enchantments.FEATHER_FALLING, Enchantments.FROST_WALKER, Enchantments.SOUL_SPEED,
-                        Enchantments.THORNS)) {
+                        Enchantments.DEPTH_STRIDER, Enchantments.THORNS)) {
                     bench.equal(WorkshopGameTests.status(bench, menu, key), Status.READY, key.identifier() + " for " + armor);
                 }
                 for (var key : List.of(Enchantments.RESPIRATION, Enchantments.UNBREAKING, Enchantments.MENDING)) {
@@ -338,6 +342,58 @@ public class ItemTypeGameTests {
         helper.succeed();
     }
 
+    private static double swim(LivingEntity animal) {
+        Vec3 start = animal.position();
+        animal.setDeltaMovement(Vec3.ZERO);
+        animal.setSpeed(0.2F);
+        animal.travel(new Vec3(0, 0, 1));
+        return animal.position().subtract(start).horizontalDistance();
+    }
+
+    @GameTest(maxTicks = 100)
+    public void depthStriderSpeedsAnimalsUpInWater(GameTestHelper helper) {
+        for (int x = 1; x <= 5; x++) {
+            for (int y = 1; y <= 3; y++) {
+                for (int z = 1; z <= 5; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+                }
+            }
+        }
+        Bench bench = new Bench(helper);
+        List<EntityType<? extends Mob>> animals = List.of(EntityTypes.HORSE, EntityTypes.WOLF, EntityTypes.NAUTILUS);
+        List<Item> armors = List.of(Items.IRON_HORSE_ARMOR, Items.WOLF_ARMOR, Items.IRON_NAUTILUS_ARMOR);
+        List<Mob> slow = animals.stream().<Mob>map(type -> helper.spawnWithNoFreeWill(type, GROUND)).toList();
+        List<Mob> fast = animals.stream().<Mob>map(type -> helper.spawnWithNoFreeWill(type, GROUND)).toList();
+        for (int i = 0; i < animals.size(); i++) {
+            slow.get(i).setItemSlot(EquipmentSlot.BODY, new ItemStack(armors.get(i)));
+            fast.get(i).setItemSlot(EquipmentSlot.BODY, bench.item(armors.get(i), Enchantments.DEPTH_STRIDER, 2));
+        }
+        helper.runAfterDelay(5, () -> {
+            try (bench) {
+                for (int i = 0; i < animals.size(); i++) {
+                    double without = swim(slow.get(i));
+                    double with = swim(fast.get(i));
+                    bench.isTrue(without > 0 && with > without * 1.15, armors.get(i) + " should make swimming faster: " + without + ", " + with);
+                }
+
+                Wolf wolf = (Wolf) fast.get(1);
+                ItemStack armor = wolf.getItemBySlot(EquipmentSlot.BODY);
+                int before = Bench.points(armor, Enchantments.DEPTH_STRIDER);
+                for (int i = 0; i < 100; i++) {
+                    AnimalArmorProgress.onMove(wolf);
+                }
+                bench.equal(Bench.points(armor, Enchantments.DEPTH_STRIDER), before, "progress of a wolf without an owner");
+                wolf.tame(bench.player);
+                // At one in ten, a point is as good as certain after this many blocks.
+                for (int i = 0; i < 400 && Bench.points(armor, Enchantments.DEPTH_STRIDER) == before; i++) {
+                    AnimalArmorProgress.onMove(wolf);
+                }
+                bench.equal(Bench.points(armor, Enchantments.DEPTH_STRIDER), before + 1, "progress from swimming");
+            }
+            helper.succeed();
+        });
+    }
+
     private static LivingEntity armoredWolf(GameTestHelper helper, ItemStack armor, float health) {
         LivingEntity wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, GROUND);
         wolf.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
@@ -430,15 +486,23 @@ public class ItemTypeGameTests {
     }
 
     @GameTest
-    public void animalArmorNeedsAllItsEnchantmentsForAnUpgrade(GameTestHelper helper) {
+    public void animalArmorNeedsProtectionAndFeatherFallingForAnUpgrade(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
             var registries = helper.getLevel().registryAccess();
             for (Item item : List.of(Items.WOLF_ARMOR, Items.DIAMOND_HORSE_ARMOR, Items.IRON_NAUTILUS_ARMOR)) {
-                ItemStack armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.SOUL_SPEED, 3);
-                bench.isTrue(!Pinnacle.isReady(armor, registries), item + " without Frost Walker shouldn't be finished");
-                armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.SOUL_SPEED, 3,
-                        Enchantments.FROST_WALKER, 2);
-                bench.isTrue(Pinnacle.isReady(armor, registries), item + " with everything but Thorns should be finished");
+                ItemStack armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.SOUL_SPEED, 3, Enchantments.DEPTH_STRIDER, 3);
+                bench.isTrue(!Pinnacle.isReady(armor, registries), item + " without Feather Falling shouldn't be finished");
+                armor = bench.item(item, Enchantments.BLAST_PROTECTION, 4, Enchantments.FEATHER_FALLING, 4);
+                bench.isTrue(Pinnacle.isReady(armor, registries), item + " with a Protection and Feather Falling should be finished");
+                for (var optional : List.of(Enchantments.SOUL_SPEED, Enchantments.FROST_WALKER, Enchantments.DEPTH_STRIDER)) {
+                    armor = bench.item(item, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, optional, 1);
+                    bench.isTrue(!Pinnacle.isReady(armor, registries), item + " shouldn't be finished with " + optional.identifier() + " I");
+                    armor = bench.item(item, Enchantments.PROTECTION, 5, Enchantments.FEATHER_FALLING, 5, optional,
+                            bench.enchantment(optional).value().getMaxLevel());
+                    Pinnacle.raise(armor, Optional.empty(), registries, helper.getLevel().getRandom());
+                    bench.isTrue(Pinnacle.isRaised(bench.enchantment(optional), bench.level(armor, optional)),
+                            optional.identifier() + " should be what an upgrade picks when the rest is raised");
+                }
                 ItemStack raised = bench.item(item, Enchantments.PROTECTION, 5);
                 bench.isTrue(Pinnacle.isPinnacle(raised), item + " raised earlier should stay raised");
                 Pinnacle.finish(raised, registries);
