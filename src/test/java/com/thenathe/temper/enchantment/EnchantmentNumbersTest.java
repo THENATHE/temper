@@ -24,7 +24,7 @@ class EnchantmentNumbersTest {
     }
 
     @Test
-    void streamlineNeverSpeedsAGliderUpByItself() {
+    void swiftnessNeverSpeedsAGliderUpByItself() {
         assertEquals(0.99, ElytraEnchantments.eased(0.99, 0), 1.0E-9);
         assertEquals(0.9924, ElytraEnchantments.eased(0.99, 3), 1.0E-9);
         assertEquals(1, ElytraEnchantments.eased(0.99, 255), 1.0E-9);
@@ -59,5 +59,17 @@ class EnchantmentNumbersTest {
             Vec3 direction = ShieldEnchantments.aim(target, 0.7, GRAVITY);
             assertTrue(direction.isFinite() && direction.length() > 0, target + " gives " + direction);
         }
+    }
+
+    @Test
+    void swiftnessLearnsAPointEveryHundredBlocks() {
+        Swiftness.Journey journey = new Swiftness.Journey();
+        assertEquals(0, journey.pointsAt(new Vec3(1000, 0, 0)), "where it starts doesn't count");
+        assertEquals(0, journey.pointsAt(new Vec3(1060, 0, 0)));
+        assertEquals(1, journey.pointsAt(new Vec3(1060, 60, 0)));
+        assertEquals(0, journey.pointsAt(new Vec3(9000, 60, 0)), "a teleport doesn't count");
+        assertEquals(0, journey.pointsAt(null));
+        assertEquals(0, journey.pointsAt(new Vec3(9100, 60, 0)), "nor does a stretch covered some other way");
+        assertEquals(1, journey.pointsAt(new Vec3(9180, 60, 0)), "but what was left over still does");
     }
 }

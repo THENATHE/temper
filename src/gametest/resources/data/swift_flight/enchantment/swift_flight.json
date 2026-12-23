@@ -1,0 +1,10 @@
+{
+  "description": "Stand-in for the harness enchantment of Vanilla+ Features",
+  "supported_items": "#minecraft:harnesses",
+  "weight": 1,
+  "max_level": 3,
+  "min_cost": { "base": 1, "per_level_above_first": 1 },
+  "max_cost": { "base": 2, "per_level_above_first": 1 },
+  "anvil_cost": 1,
+  "slots": ["body"]
+}

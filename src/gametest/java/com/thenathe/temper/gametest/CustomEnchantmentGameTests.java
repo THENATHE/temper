@@ -203,7 +203,7 @@ public class CustomEnchantmentGameTests {
             TemperTableMenu menu = WorkshopGameTests.openTable(bench, 0, false);
             for (CustomEnchantment custom : List.of(CustomEnchantments.REPLANTING, CustomEnchantments.AUTO_SMELT, CustomEnchantments.FROST,
                     CustomEnchantments.CLEAVING, CustomEnchantments.REFLECT, CustomEnchantments.SPIKES, CustomEnchantments.BRACE,
-                    CustomEnchantments.DOUBLE_CATCH, CustomEnchantments.LONG_CAST, CustomEnchantments.SEAR, CustomEnchantments.STREAMLINE,
+                    CustomEnchantments.DOUBLE_CATCH, CustomEnchantments.LONG_CAST, CustomEnchantments.SEAR, CustomEnchantments.SWIFTNESS,
                     CustomEnchantments.CUSHION)) {
                 Holder<Enchantment> enchantment = bench.enchantment(custom.key());
                 ItemStack item = new ItemStack(enchantment.value().getSupportedItems().get(0));
