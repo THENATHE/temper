@@ -7,6 +7,7 @@ import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoice.Status;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -52,6 +53,8 @@ final class TableChoiceButton extends Button {
     private final TableChoice choice;
     private final int booksPresent;
     private final boolean cursed;
+    private final Supplier<Component> explanation;
+    private boolean explainsEnchantment;
 
     /** @param curses those one of which comes with the enchantment, if this is a bargain */
     TableChoiceButton(ItemStack item, TableChoice choice, int booksPresent, boolean transferring, OnPress onPress,
@@ -61,18 +64,30 @@ final class TableChoiceButton extends Button {
         this.booksPresent = booksPresent;
         this.active = choice.isReady();
         this.cursed = !curses.isEmpty() && !isOnItem(choice) && choice.status() != Status.LOCKED;
-        Component explanation = explain(item, choice, booksPresent, transferring);
-        if (cursed) {
+        this.explanation = () -> {
+            Component explanation = explain(item, choice, booksPresent, transferring);
+            if (!cursed) {
+                return explanation;
+            }
             Component warning = Component.translatable("temper.table.bargain.warning", EnchantmentTooltips.names(item, curses))
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-            explanation = CommonComponents.joinLines(explanation, warning);
-        }
-        setTooltip(Tooltip.create(explanation));
+            return CommonComponents.joinLines(explanation, warning);
+        };
+        updateTooltip();
+    }
+
+    private void updateTooltip() {
+        explainsEnchantment = EnchantmentTooltips.isShowingDescriptions();
+        setTooltip(Tooltip.create(explanation.get()));
     }
 
     private static Component name(ItemStack item, TableChoice choice) {
         MutableComponent name = EnchantmentNames.of(item, choice.enchantment()).copy();
-        return choice.status() == Status.LOCKED ? name.withStyle(style -> style.withFont(UNREADABLE)) : name;
+        if (choice.status() == Status.LOCKED) {
+            return name.withStyle(style -> style.withFont(UNREADABLE));
+        }
+        int level = EnchantmentNames.levelOn(item, choice.enchantment());
+        return level == 0 ? name : EnchantmentTooltips.withStar(name, item, choice.enchantment(), level);
     }
 
     private static Component explain(ItemStack item, TableChoice choice, int booksPresent, boolean transferring) {
@@ -84,7 +99,8 @@ final class TableChoiceButton extends Button {
             return CommonComponents.joinLines(lines);
         }
         lines.add(name.copy().withStyle(ChatFormatting.WHITE));
-        EnchantmentNames.ownDescription(item, choice.enchantment()).ifPresent(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
+        int level = EnchantmentNames.levelOn(item, choice.enchantment());
+        EnchantmentTooltips.descriptions(item, choice.enchantment(), level).forEach(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
         switch (choice.status()) {
             case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
             case RESTING -> lines.add(Component.translatable("temper.table.resting").withStyle(ChatFormatting.GRAY));
@@ -108,6 +124,9 @@ final class TableChoiceButton extends Button {
                 lines.add(levelsNeeded(choice.levels(), transferring)
                         .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
+        }
+        if (EnchantmentTooltips.mayHintAtDescriptions() && EnchantmentNames.ownDescription(item, choice.enchantment()).isEmpty()) {
+            lines.add(EnchantmentTooltips.descriptionsHint());
         }
         return CommonComponents.joinLines(lines);
     }
@@ -135,6 +154,9 @@ final class TableChoiceButton extends Button {
 
     @Override
     protected void extractContents(GuiGraphicsExtractor graphics) {
+        if (explainsEnchantment != EnchantmentTooltips.isShowingDescriptions()) {
+            updateTooltip();
+        }
         Font font = Minecraft.getInstance().font;
         Identifier background = !active ? ROW_DISABLED : isHighlighted() ? ROW_HOVERED : ROW;
         graphics.blitSprite(GuiPipeline.TEXTURED, background, getX(), getY(), width, height);

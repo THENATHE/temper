@@ -1,5 +1,6 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentDescriptions;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.table.TemperTableMenu;
@@ -13,9 +14,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.core.Holder;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
@@ -66,13 +67,11 @@ final class BargainButton extends Button {
         return CommonComponents.joinLines(lines);
     }
 
-    /** The game's own two have no description, and other mods' may not either. */
+    /** Other mods' curses may not have a description. */
     private static Component describe(Holder<Enchantment> curse) {
         Component name = curse.value().description().copy().withStyle(ChatFormatting.RED);
-        String key = curse.unwrapKey().map(id -> id.identifier().getNamespace().equals("minecraft")
-                ? "temper.curse." + id.identifier().getPath() + ".desc"
-                : id.identifier().toLanguageKey("enchantment", "desc")).orElse("");
-        return Language.getInstance().has(key) ? Component.translatable("temper.table.bargain.curse", name, Component.translatable(key)) : name;
+        return EnchantmentDescriptions.of(ItemStack.EMPTY, curse, 0).stream().findFirst()
+                .<Component>map(description -> Component.translatable("temper.table.bargain.curse", name, description)).orElse(name);
     }
 
     @Override

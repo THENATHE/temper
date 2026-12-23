@@ -1,7 +1,10 @@
 package com.thenathe.temper.client;
 
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.network.TemperNetworking.FeedbackPayload;
 import com.thenathe.temper.network.TemperNetworking.LevelUpPayload;
+import com.thenathe.temper.network.TemperNetworking.SavedSettingsPayload;
+import com.thenathe.temper.network.TemperNetworking.SettingsAccessPayload;
 import com.thenathe.temper.network.TemperNetworking.SettingsPayload;
 import com.thenathe.temper.table.TemperTableMenu;
 import net.fabricmc.api.ClientModInitializer;
@@ -27,9 +30,16 @@ public final class TemperClient implements ClientModInitializer {
                 TemperConfig.useFromServer(payload.values());
             }
         });
-        ClientPlayNetworking.registerGlobalReceiver(LevelUpPayload.TYPE, (payload, context) -> LevelUpNotice.show(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(LevelUpPayload.TYPE, (payload, context) -> {
+            LevelUpNotice.show(context.client(), payload);
+            ItemFeedback.levelUp(context.client());
+        });
+        ClientPlayNetworking.registerGlobalReceiver(FeedbackPayload.TYPE, (payload, context) -> ItemFeedback.receive(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(SavedSettingsPayload.TYPE, (payload, context) -> ServerSettings.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(SettingsAccessPayload.TYPE, (payload, context) -> ServerSettings.receiveAccess(payload.mayChange()));
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
             TemperConfig.useFromServer(null);
+            ServerSettings.forget();
             LevelUpNotice.clear();
         });
     }

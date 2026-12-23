@@ -21,6 +21,9 @@
         ],
         "client": [
             "com.thenathe.temper.client.TemperClient"
+        ],
+        "modmenu": [
+            "com.thenathe.temper.client.ModMenuEntry"
         ]
     },
     "mixins": [
@@ -35,6 +38,9 @@
         "fabric-api": ">=0.169.2",
         "minecraft": ">=26.4 <26.5",
         "java": ">=25"
+    },
+    "suggests": {
+        "modmenu": "*"
     },
     "breaks": {
         "penchant": "*",

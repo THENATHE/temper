@@ -2,6 +2,7 @@ package com.thenathe.temper.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thenathe.temper.Temper;
+import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -10,6 +11,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 
@@ -18,6 +20,9 @@ final class TemperKeys {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Temper.id("temper"));
     /** Shows enchantment progress in tooltips while it is held. */
     private static final KeyMapping SHOW_PROGRESS = register("show_progress", InputConstants.KEY_LCONTROL);
+    /** Shows what enchantments do while it is held, or hides it, as the player likes. */
+    private static final KeyMapping SHOW_DESCRIPTIONS = register("show_descriptions", InputConstants.KEY_LALT);
+    private static final KeyMapping SETTINGS = register("settings", InputConstants.UNKNOWN.getValue());
     private static final KeyMapping TOGGLE_PROGRESS = register("toggle_progress", InputConstants.UNKNOWN.getValue());
     private static final KeyMapping SWAP = register("swap_enchantment", InputConstants.KEY_Y);
 
@@ -28,10 +33,17 @@ final class TemperKeys {
         return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.temper." + name, key, CATEGORY));
     }
 
+    static List<KeyMapping> all() {
+        return List.of(SHOW_PROGRESS, SHOW_DESCRIPTIONS, SWAP, TOGGLE_PROGRESS, SETTINGS);
+    }
+
     static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (TOGGLE_PROGRESS.consumeClick()) {
                 toggleProgress(client);
+            }
+            while (SETTINGS.consumeClick()) {
+                client.gui.setScreen(TemperSettings.create(null));
             }
             while (SWAP.consumeClick()) {
                 EnchantmentSwapping.swapHeld(client);
@@ -39,6 +51,13 @@ final class TemperKeys {
         });
         // Key mappings don't hear about keys while a screen is open.
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof TitleScreen) {
+                ScreenKeyboardEvents.afterKeyPress(screen).register((opened, event) -> {
+                    if (SETTINGS.matches(event)) {
+                        client.gui.setScreen(TemperSettings.create(opened));
+                    }
+                });
+            }
             if (screen instanceof AbstractContainerScreen<?> container) {
                 ScreenKeyboardEvents.allowKeyPress(screen).register((opened, event) ->
                         event.repeat() || opened.isInputCaptured() || !press(client, container, key -> key.matches(event)));
@@ -63,10 +82,26 @@ final class TemperKeys {
     }
 
     /** The keyboard is asked directly, because key mappings are let go while a screen is open. */
+    private static boolean isHeld(KeyMapping key) {
+        InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(key);
+        boolean onKeyboard = !key.isUnbound() && bound.getType() == InputConstants.Type.KEYBOARD;
+        return onKeyboard ? InputConstants.isKeyDown(bound.getValue()) : key.isDown();
+    }
+
     static boolean isShowingProgress() {
-        InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(SHOW_PROGRESS);
-        boolean onKeyboard = !SHOW_PROGRESS.isUnbound() && bound.getType() == InputConstants.Type.KEYBOARD;
-        return onKeyboard ? InputConstants.isKeyDown(bound.getValue()) : SHOW_PROGRESS.isDown();
+        return isHeld(SHOW_PROGRESS);
+    }
+
+    static boolean isHoldingDescriptions() {
+        return isHeld(SHOW_DESCRIPTIONS);
+    }
+
+    static boolean canShowDescriptions() {
+        return !SHOW_DESCRIPTIONS.isUnbound();
+    }
+
+    static Component descriptionsKeyName() {
+        return SHOW_DESCRIPTIONS.getTranslatedKeyMessage();
     }
 
     static boolean canShowProgress() {

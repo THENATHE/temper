@@ -1,10 +1,13 @@
 package com.thenathe.temper.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.thenathe.temper.EnchantmentDescriptions;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ScrollableLayout;
@@ -82,8 +85,13 @@ final class SwapScreen extends Screen {
         List<Holder<Enchantment>> excluded = EnchantmentSwaps.excludedBy(stack, enchantment, player.registryAccess());
         Button.Builder<?> button = Button.builder(Component.translatable("temper.swap.choice", index + 1, name), pressed -> choose(index))
                 .size(BUTTON_WIDTH, BUTTON_HEIGHT);
+        List<Component> explanation = new ArrayList<>(EnchantmentNames.ownDescription(stack, enchantment).map(List::of)
+                .orElseGet(() -> EnchantmentDescriptions.of(stack, enchantment, level)));
         if (!excluded.isEmpty()) {
-            button.tooltip(Component.translatable("temper.swap.rests", EnchantmentTooltips.names(stack, excluded)));
+            explanation.add(Component.translatable("temper.swap.rests", EnchantmentTooltips.names(stack, excluded)).withStyle(ChatFormatting.GRAY));
+        }
+        if (!explanation.isEmpty()) {
+            button.tooltip(CommonComponents.joinLines(explanation));
         }
         return button.build();
     }

@@ -6,6 +6,10 @@ base { archivesName = 'temper' }
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeGroup 'com.terraformersmc' }
+    }
 }
 
 loom {
@@ -25,6 +29,10 @@ dependencies {
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.2+26.4'
 
+    // Only for its interface; players who have it get a way to the settings screen.
+    clientCompileOnly 'com.terraformersmc:modmenu:22.0.0-rc.3'
+
+    testImplementation sourceSets.client.output
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -111,7 +119,7 @@ tasks.named('runGameTest') {
 // Development-only QA driver for a modded test client (scripted joins, screenshots). Never released.
 sourceSets {
     clientqa {
-        compileClasspath += sourceSets.client.compileClasspath
+        compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
         runtimeClasspath += output + compileClasspath
     }
 }

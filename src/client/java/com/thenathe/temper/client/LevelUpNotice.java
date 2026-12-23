@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** The message above the hotbar when something levels up. Level-ups in quick succession share one message. */
+/** The message above the hotbar when something levels up or is ready for an upgrade. News in quick succession share one message. */
 final class LevelUpNotice {
     /** As long as the game shows such a message. */
     private static final int TICKS_TO_JOIN = 60;
@@ -21,6 +21,10 @@ final class LevelUpNotice {
     }
 
     static void show(Minecraft minecraft, LevelUpPayload levelUp) {
+        add(minecraft, Component.translatable("temper.level_up", levelUp.itemName(), levelUp.enchantmentName()));
+    }
+
+    static void add(Minecraft minecraft, Component news) {
         if (minecraft.level == null || !ClientSettings.get().levelUpNotice) {
             return;
         }
@@ -29,7 +33,7 @@ final class LevelUpNotice {
             RECENT.clear();
         }
         lastTick = now;
-        RECENT.add(Component.translatable("temper.level_up", levelUp.itemName(), levelUp.enchantmentName()));
+        RECENT.add(news);
         while (RECENT.size() > MOST_AT_ONCE) {
             RECENT.removeFirst();
         }

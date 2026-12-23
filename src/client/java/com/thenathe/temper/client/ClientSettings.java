@@ -5,16 +5,19 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.annotations.SerializedName;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.client.settings.Accent;
+import com.thenathe.temper.client.settings.LookPreferences;
+import com.thenathe.temper.client.settings.SettingsStyle;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** This player's own choices, in {@code config/temper-client.json}. */
-final class ClientSettings {
+final class ClientSettings implements LookPreferences {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int NARROWEST_BAR = 4;
-    private static final int WIDEST_BAR = 128;
+    static final int NARROWEST_BAR = 4;
+    static final int WIDEST_BAR = 128;
     private static ClientSettings current;
 
     @SerializedName("always_show_progress")
@@ -27,6 +30,21 @@ final class ClientSettings {
     boolean levelUpNotice = true;
     @SerializedName("show_prior_work")
     boolean showPriorWork = true;
+    /** The key then hides the descriptions instead of showing them. */
+    @SerializedName("always_show_descriptions")
+    boolean alwaysShowDescriptions = false;
+    @SerializedName("maximum_stars")
+    boolean maximumStars = true;
+    @SerializedName("sounds")
+    boolean sounds = true;
+    @SerializedName("particles")
+    boolean particles = true;
+    @SerializedName("settings_look")
+    private SettingsStyle settingsLook = SettingsStyle.HOUSE;
+    @SerializedName("settings_light")
+    private boolean settingsLight = false;
+    @SerializedName("settings_accent")
+    private Accent settingsAccent = Accent.BLUE;
 
     static ClientSettings get() {
         if (current == null) {
@@ -44,6 +62,41 @@ final class ClientSettings {
 
     int progressBarWidth() {
         return Math.clamp(progressBarWidth, NARROWEST_BAR, WIDEST_BAR);
+    }
+
+    void setProgressBarWidth(int width) {
+        progressBarWidth = width;
+    }
+
+    /** A name in the file that means nothing is read as null. */
+    @Override
+    public SettingsStyle style() {
+        return settingsLook != null ? settingsLook : SettingsStyle.HOUSE;
+    }
+
+    @Override
+    public void setStyle(SettingsStyle style) {
+        settingsLook = style;
+    }
+
+    @Override
+    public boolean light() {
+        return settingsLight;
+    }
+
+    @Override
+    public void setLight(boolean light) {
+        settingsLight = light;
+    }
+
+    @Override
+    public Accent accent() {
+        return settingsAccent != null ? settingsAccent : Accent.BLUE;
+    }
+
+    @Override
+    public void setAccent(Accent accent) {
+        settingsAccent = accent;
     }
 
     private static Path file() {
@@ -65,7 +118,7 @@ final class ClientSettings {
         return settings;
     }
 
-    private void save() {
+    void save() {
         try {
             Files.createDirectories(file().getParent());
             Files.writeString(file(), GSON.toJson(this) + "\n");

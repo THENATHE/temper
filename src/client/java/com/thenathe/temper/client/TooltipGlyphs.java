@@ -6,15 +6,18 @@ import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
-/** Pictures drawn as text, so they fit into any tooltip: progress bars and the pinnacle icons. See {@code font/tooltip.json}. */
+/** Pictures drawn as text, so they fit into any tooltip: progress bars, the stars of finished enchantments and the pinnacle icons. See {@code font/tooltip.json}. */
 final class TooltipGlyphs {
     static final String SWORD = "\uE010";
     static final String PICKAXE = "\uE011";
     static final String CHESTPLATE = "\uE012";
+    private static final String STAR = "\uE020";
 
     private static final FontDescription FONT = new FontDescription.Resource(Temper.id("tooltip"));
     private static final int FILLED_COLOR = 0xC98BFF;
     private static final int EMPTY_COLOR = 0x3F3F3F;
+    private static final int STAR_COLOR = 0xFFC94D;
+    private static final int RAISED_STAR_COLOR = 0x4FE3E8;
     /** The bar pieces are 1, 2, 4 and so on up to 64 pixels wide, with the narrowest at this character. */
     private static final char NARROWEST_PIECE = '\uE000';
     private static final int WIDEST_PIECE_BITS = 6;
@@ -26,6 +29,11 @@ final class TooltipGlyphs {
 
     static MutableComponent icon(String icon) {
         return Component.literal(icon).withStyle(style(0xFFFFFF));
+    }
+
+    /** @param raised whether a pinnacle upgrade took the enchantment above its maximum */
+    static Component star(boolean raised) {
+        return Component.literal(STAR).withStyle(style(raised ? RAISED_STAR_COLOR : STAR_COLOR));
     }
 
     static Component bar(int width, float progress) {
