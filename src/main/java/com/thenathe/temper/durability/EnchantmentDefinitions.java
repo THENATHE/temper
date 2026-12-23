@@ -37,7 +37,8 @@ public final class EnchantmentDefinitions {
             if (key.equals(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) == MendingMode.GROWS) {
                 letMendingGrow(builder);
             }
-            boolean worksOnFeet = key.equals(Enchantments.FROST_WALKER) || key.equals(Enchantments.SOUL_SPEED);
+            boolean worksOnFeet = key.equals(Enchantments.FROST_WALKER) || key.equals(Enchantments.SOUL_SPEED)
+                    || key.equals(Enchantments.DEPTH_STRIDER);
             if (worksOnFeet && TemperConfig.get(Settings.ANIMAL_ARMOR_ENCHANTMENTS)) {
                 letAnimalsUse(builder);
             }
@@ -67,7 +68,7 @@ public final class EnchantmentDefinitions {
         builder.exclusiveWith(access.temper$exclusiveSet());
     }
 
-    /** These two only work on feet, which animals' armour doesn't count as. The rest of what it takes works in any armour slot. */
+    /** These only work on feet, which animals' armour doesn't count as. The rest of what it takes works in any armour slot. */
     private static void letAnimalsUse(Enchantment.Builder builder) {
         EnchantmentBuilderAccessor access = (EnchantmentBuilderAccessor) builder;
         Enchantment.EnchantmentDefinition old = access.temper$definition();

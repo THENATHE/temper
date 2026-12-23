@@ -48,7 +48,8 @@
         "ReplaceDiskMixin",
         "ThrownTridentMixin",
         "TridentItemMixin",
-        "WolfMixin"
+        "WolfMixin",
+        "AbstractNautilusMixin"
     ],
     "injectors": {
         "defaultRequire": 1

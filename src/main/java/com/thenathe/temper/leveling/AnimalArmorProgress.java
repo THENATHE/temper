@@ -12,16 +12,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Progress for what animals wear. Wolf armour wears out and learns from that like any other item. Horse and nautilus
- * armour never does, so it learns from the hits the animal takes and from what its enchantments do.
+ * Progress for what animals wear. It doesn't wear, so it learns from the hits the animal takes and from what its
+ * enchantments do. Only wolf armour that the settings let wear learns from that instead, like any other item.
  */
 public final class AnimalArmorProgress {
     /** The damage for which a player's armour wears by one point. */
     private static final float DAMAGE_PER_POINT = 4.0F;
+    /** How many blocks an animal swims with Depth Strider for one point, on average. */
+    private static final int BLOCKS_SWUM_PER_POINT = 10;
     private static final double NOTICE_DISTANCE = 32.0;
 
     private AnimalArmorProgress() {
@@ -43,6 +46,22 @@ public final class AnimalArmorProgress {
         if (item.inSlot() == EquipmentSlot.BODY && item.owner() != null) {
             earn(item.owner(), item.itemStack(), amount);
         }
+    }
+
+    /**
+     * An animal got to another block, which counts if it swam there with Depth Strider. Nautiluses never stop swimming, so
+     * it only counts with a rider or the owner around.
+     */
+    public static void onMove(LivingEntity animal) {
+        ItemStack armor = animal.getItemBySlot(EquipmentSlot.BODY);
+        if (!armor.isEmpty() && animal.isInWater() && hasDepthStrider(armor) && keeper(animal) != null
+                && animal.getRandom().nextInt(BLOCKS_SWUM_PER_POINT) == 0) {
+            earn(animal, armor, 1);
+        }
+    }
+
+    private static boolean hasDepthStrider(ItemStack armor) {
+        return armor.getEnchantments().keySet().stream().anyMatch(enchantment -> enchantment.is(Enchantments.DEPTH_STRIDER));
     }
 
     private static void earn(LivingEntity animal, ItemStack armor, int amount) {

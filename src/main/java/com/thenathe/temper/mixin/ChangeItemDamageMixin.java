@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Thorns and Soul Speed wear armour as they work. Horse and nautilus armour can't wear, but still learns from it. */
+/** Thorns and Soul Speed wear armour as they work. Animals' armour doesn't wear, but still learns from it. */
 @Mixin(ChangeItemDamage.class)
 public abstract class ChangeItemDamageMixin {
     @Shadow
