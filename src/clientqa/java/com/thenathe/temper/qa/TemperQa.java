@@ -248,6 +248,7 @@ public final class TemperQa implements FabricClientGameTest {
         cleanse(smithing, anvil);
         swap();
         showBars();
+        itemTypes(table);
     }
 
     private void cleanse(BlockPos smithing, BlockPos anvil) {
@@ -367,6 +368,42 @@ public final class TemperQa implements FabricClientGameTest {
         context.waitTicks(5);
         check("the server can show them to everyone", tooltip(slotOf(0)).size() > without, tooltip(slotOf(0)));
         close();
+    }
+
+    private void itemTypes(BlockPos table) {
+        command("experience set @p 60 levels");
+        give("hotbar.0", "mace[enchantments={unbreaking:2}]");
+        give("hotbar.1", "lapis_lazuli 12");
+        use(table);
+        move(0, 0);
+        move(1, 1);
+        press("Blunted");
+        check("a mace's Sharpness is called Blunted in its tooltip", tooltip(0).stream().anyMatch(line -> line.contains("Blunted I")), tooltip(0));
+        hover(0, 210, 186);
+        shot("21-blunted-mace");
+        close();
+
+        give("hotbar.2", "bow[enchantments={quick_charge:3}]");
+        give("hotbar.3", "bow");
+        give("weapon.offhand", "arrow 16");
+        float quick = viewWhileDrawing(2, "22-quick-bow");
+        float plain = viewWhileDrawing(3, "23-plain-bow");
+        check("the view closes in faster with Quick Charge", quick < plain, quick + " and " + plain);
+    }
+
+    /** How far the view has closed in a few ticks into drawing the bow in this slot. */
+    private float viewWhileDrawing(int hotbarSlot, String picture) {
+        context.runOnClient(client -> {
+            client.gameMode.releaseUsingItem(client.player);
+            client.player.getInventory().setSelectedSlot(hotbarSlot);
+        });
+        context.waitTicks(10);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(9);
+        float view = context.computeOnClient(client -> client.player.getFieldOfViewModifier(true, 1.0F));
+        shot(picture);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        return view;
     }
 
     private static Button find(ContainerEventHandler container, String label) {
