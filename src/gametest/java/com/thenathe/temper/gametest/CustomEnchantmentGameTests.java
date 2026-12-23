@@ -267,4 +267,21 @@ public class CustomEnchantmentGameTests {
         }
         helper.succeed();
     }
+
+    /** Otherwise placing and breaking the same stone would give experience for ever. */
+    @GameTest
+    public void autoSmeltGivesNoExperienceForTheSameBlock(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            autoSmelting(bench);
+            AABB around = new AABB(helper.absolutePos(MIDDLE)).inflate(2);
+            for (Block block : List.of(Blocks.STONE, Blocks.DEEPSLATE)) {
+                for (int i = 0; i < 60; i++) {
+                    helper.setBlock(MIDDLE, block);
+                    bench.isTrue(bench.mine(MIDDLE).is(block.asItem()), block + " should come back as itself");
+                }
+                bench.equal(helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around).size(), 0, "experience from " + block);
+            }
+        }
+        helper.succeed();
+    }
 }
