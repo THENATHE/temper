@@ -48,6 +48,8 @@ public final class AddedRolls {
 
     private static final Identifier ANCIENT_CITY = Identifier.withDefaultNamespace("chests/ancient_city");
     private static final int TEMPLATE_OUT_OF = 10;
+    private static final Identifier END_CITY = Identifier.withDefaultNamespace("chests/end_city_treasure");
+    private static final int END_CITY_TEMPLATE_OUT_OF = 25;
 
     private AddedRolls() {
     }
@@ -64,11 +66,18 @@ public final class AddedRolls {
                 BOOKS.stream().filter(roll -> roll.table().equals(id.getPath())).forEach(roll -> addBook(table, roll, registries));
             }
             if (TemperConfig.get(Settings.PINNACLE) && id.equals(ANCIENT_CITY)) {
-                table.withPool(LootPool.lootPool()
-                        .add(LootItem.lootTableItem(PinnacleTemplate.ITEM))
-                        .add(EmptyLootItem.emptyItem().setWeight(TEMPLATE_OUT_OF - 1)));
+                addTemplate(table, TEMPLATE_OUT_OF);
+            }
+            if (TemperConfig.get(Settings.PINNACLE) && TemperConfig.get(Settings.END_CITY_TEMPLATES) && id.equals(END_CITY)) {
+                addTemplate(table, END_CITY_TEMPLATE_OUT_OF);
             }
         });
+    }
+
+    private static void addTemplate(LootTable.Builder table, int outOf) {
+        table.withPool(LootPool.lootPool()
+                .add(LootItem.lootTableItem(PinnacleTemplate.ITEM))
+                .add(EmptyLootItem.emptyItem().setWeight(outOf - 1)));
     }
 
     private static void addBook(LootTable.Builder table, BookRoll roll, HolderLookup.Provider registries) {

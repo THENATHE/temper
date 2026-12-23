@@ -101,6 +101,14 @@ public final class Settings {
     public static final Setting<Integer> CURSE_VAMPIRIC_HEALTH = Setting.number("curse_vampiric_health", 4, 0, 19);
     public static final Setting<Integer> CURSE_VAMPIRIC_HEAL_PERCENT = Setting.number("curse_vampiric_heal_percent", 25, 0, 100);
 
+    /** Enchanted books in the shelves of new structures. */
+    public static final Setting<Boolean> STRUCTURE_SHELF_BOOKS = Setting.flag("structure_shelf_books", true);
+    /** The chance for each shelf that can be reached. */
+    public static final Setting<Double> STRUCTURE_SHELF_BOOKS_PERCENT = Setting.decimal("structure_shelf_books_percent", 1.0, 0, 100);
+    public static final Setting<Boolean> END_CITY_TEMPLATES = Setting.flag("end_city_templates", true).onWorldLoad();
+    public static final Setting<Boolean> WANDERING_TRADER_BOOKS = Setting.flag("wandering_trader_books", true);
+    public static final Setting<Boolean> MASTER_VILLAGER_BOOKS = Setting.flag("master_villager_books", true);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -115,7 +123,8 @@ public final class Settings {
             SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR,
             CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_VANISHING_PROGRESS_PERCENT,
             CURSE_WEIGHT_SLOWDOWN_PERCENT, CURSE_WEIGHT_KNOCKBACK_PERCENT, CURSE_HUNGER_MINING_PERCENT, CURSE_HUNGER_EXHAUSTION,
-            CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT);
+            CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT,
+            STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

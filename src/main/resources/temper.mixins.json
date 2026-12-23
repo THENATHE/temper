@@ -37,8 +37,10 @@
         "ServerPlayerGameModeMixin",
         "SkeletonTrapGoalMixin",
         "SmithingMenuMixin",
+        "StructureStartMixin",
         "TagLoaderMixin",
         "TripWireBlockMixin",
+        "VillagerMixin",
         "VillagerTradeMixin",
         "ZombieMixin",
         "EffectiveLevelsMixin",
@@ -88,7 +90,8 @@
         "CursedItemMixin",
         "CursedMendingMixin",
         "CursedRepairRecipeMixin",
-        "CursedWearerMixin"
+        "CursedWearerMixin",
+        "WanderingTraderMixin"
     ],
     "injectors": {
         "defaultRequire": 1

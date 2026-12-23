@@ -8,6 +8,7 @@
     "environment": "*",
     "entrypoints": {
         "fabric-gametest": [
+            "com.thenathe.temper.gametest.BookGameTests",
             "com.thenathe.temper.gametest.CurseCleanserGameTests",
             "com.thenathe.temper.gametest.CursesGameTests",
             "com.thenathe.temper.gametest.CustomEnchantmentGameTests",

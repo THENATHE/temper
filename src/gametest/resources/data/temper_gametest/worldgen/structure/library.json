@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:stronghold",
+  "biomes": [],
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

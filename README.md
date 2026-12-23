@@ -39,6 +39,15 @@ Enchantments are sorted into common, uncommon, rare and unique ones. Common ones
 librarians and chests, rare ones from chests in fitting places, and unique ones only from their own structures.
 Librarians sell unidentified books that show their enchantment once you have bought them.
 
+Books also turn up in a few other places, always at level I:
+
+- A few bookshelves in strongholds, woodland mansions and villages, and in structures from other mods, are chiseled ones
+  with an enchanted book to take home. This only happens as a structure generates: shelves in existing chunks and those you
+  build are never touched. Packs can add or rule out structures with the tags `temper:shelf_books` and
+  `temper:no_shelf_books`.
+- One in four wandering traders has a treasure enchantment for 48 to 64 emeralds and a book.
+- Master fletchers sell a book for bows or crossbows, and master fishermen one for fishing rods.
+
 ### Unbreaking and Mending
 
 Unbreaking goes up to V. Each level ignores another quarter of the wear, and at V the item never wears out.
@@ -144,7 +153,7 @@ it again moves the extra level to another enchantment.
 `pinnacle_per_item` lets an item have more than one. Until it has that many, an upgrade picks one that isn't above its
 maximum yet and leaves the others alone. With 0 there is no limit, and nothing ever moves.
 
-Templates lie in one of ten ancient city chests. A template, seven diamonds and a sculk catalyst make two.
+Templates lie in one of ten ancient city chests and one of 25 End city chests. A template, seven diamonds and a sculk catalyst make two.
 
 What an item needs:
 
@@ -241,6 +250,11 @@ are on. Those marked * take effect the next time the world is loaded.
 | `enchantment.replanting` | `true` | |
 | `enchantment.auto_smelt` | `true` | |
 | `pinnacle.infinity` | `true` | |
+| `structure_shelf_books` | `true` | Enchanted books in the shelves of newly generated structures. |
+| `structure_shelf_books_percent` | `1.0` | The chance for each shelf there that can be reached from a side, 0 to 100. |
+| `end_city_templates` * | `true` | Pinnacle templates in End city chests, while `pinnacle` is on. |
+| `wandering_trader_books` | `true` | Some wandering traders have a treasure enchantment. |
+| `master_villager_books` | `true` | Master fletchers and fishermen sell a book for their trade. |
 
 A repair rule names an item, a material and how many make a full repair. Tags start with `#`:
 
@@ -274,6 +288,7 @@ later upgrade in a smithing table moves one of them and leaves the others.
 ## Good to know
 
 - Librarians who already have offers keep them when Temper is added.
+- Fletchers and fishermen who are masters already don't get a book to sell.
 - A broken item keeps its enchantments and progress, and can be stored anywhere.
 - Wings joined to a chestplate by another mod wear every second in the air. Only about one in ten of those counts as
   progress.
