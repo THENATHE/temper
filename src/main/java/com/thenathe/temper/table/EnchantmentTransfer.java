@@ -78,7 +78,7 @@ public final class EnchantmentTransfer {
         int levels = price(enchantment.value().getAnvilCost(), arrivingLevel(from, to, enchantment), TemperConfig.get(Settings.TRANSFER_PRICE_PERCENT));
         List<Holder<Enchantment>> conflicts = TableChoices.conflicts(to, enchantment);
         Status status = Status.READY;
-        if (EnchantmentHelper.getEnchantmentsForCrafting(to).getLevel(enchantment) > 0) {
+        if (EnchantmentHelper.getEnchantmentsForCrafting(to).getLevel(enchantment) > 0 || TableChoices.isOnAttachedElytra(to, enchantment)) {
             status = Status.APPLIED;
         } else if (restingLevel(to, enchantment) > 0) {
             status = Status.RESTING;

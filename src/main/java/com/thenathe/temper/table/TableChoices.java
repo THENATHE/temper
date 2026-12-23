@@ -123,7 +123,7 @@ public final class TableChoices {
     }
 
     /** The elytra joined to a chestplate counts as well, so nobody pays for the same thing twice. */
-    private static boolean isOnAttachedElytra(ItemStack item, Holder<Enchantment> enchantment) {
+    static boolean isOnAttachedElytra(ItemStack item, Holder<Enchantment> enchantment) {
         return CustomEnchantments.isCustom(enchantment)
                 && enchantment.unwrapKey().filter(key -> AttachedElytra.level(item, key) > 0).isPresent();
     }
