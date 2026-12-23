@@ -12,6 +12,7 @@ For whoever works on the code next. The README describes what players see.
 | `loot`, `trading` | Enchantment categories, added chest rolls, unidentified books |
 | `durability` | Mending modes and perks, broken items, the definitions of Unbreaking and Mending |
 | `repair` | What repairs what, and how many units |
+| `curses` | The curse cleanser and the grindstone slots that know it |
 | `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
 | `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
@@ -110,6 +111,15 @@ Anvil
 - A material repair with a new name costs one level if `free_renames` is off. Combining two items keeps vanilla's price.
 - Free repairs still wear the anvil down as in vanilla. A rename alone doesn't.
 - `no_anvil_books` also stops two books being combined.
+
+Curse cleanser
+- It goes by the `minecraft:curse` tag, so other mods' curses go too, as they rule out an upgrade just the same. A curse at rest
+  (only possible if a data pack makes a curse of something that rested before) goes as well.
+- Books of curses don't count, as in the Amethyst Curse Cleanser. Items that stack are cleansed one at a time.
+- Unlike in Vanilla+ Features it isn't at the smithing table.
+- Taking the result goes by what lies in the slots, not by the setting, so a change in between can't cost a stack of shards.
+- Vanilla+ Features hooks the head of `computeResult` and has to see every change of the inputs. Temper comes in right after it.
+  Versions before 1.3.2 cleanse by themselves there, before Temper is asked.
 
 Librarians
 - Existing offers aren't changed.

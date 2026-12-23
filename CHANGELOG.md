@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0+26.4
+
+Items and settings from earlier versions carry over unchanged.
+
+- `curse_cleanser`, on by default: a cursed item and an amethyst shard in a grindstone lift the curses and give an echo shard.
+  Everything else on the item stays, so it can then qualify for a pinnacle upgrade.
+- Beside Vanilla+ Features 1.3.2 or newer, Temper lifts curses and Vanilla+ Features doesn't.
+
 ## 0.2.0+26.4
 
 Items and settings from 0.1.0 carry over unchanged. Everything new is off until you turn it on.

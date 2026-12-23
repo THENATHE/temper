@@ -42,6 +42,9 @@ public final class Settings {
     public static final Setting<Boolean> FREE_RENAMES = Setting.flag("free_renames", true);
     public static final Setting<List<RepairOverride>> REPAIR_OVERRIDES = Setting.repairs("repair_overrides");
 
+    /** A cursed item and an amethyst shard in a grindstone. */
+    public static final Setting<Boolean> CURSE_CLEANSER = Setting.flag("curse_cleanser", true);
+
     public static final Setting<Boolean> PINNACLE = Setting.flag("pinnacle", true).onWorldLoad();
     public static final Setting<Integer> PINNACLE_BASE_COST = Setting.number("pinnacle_base_cost", 30, 0, 1000);
     public static final Setting<Integer> PINNACLE_COST_STEP = Setting.number("pinnacle_cost_step", 5, 0, 1000);
@@ -66,7 +69,7 @@ public final class Settings {
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
-            MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES,
+            MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
 

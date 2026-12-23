@@ -106,6 +106,30 @@ public class VanillaPlusGameTests {
         });
     }
 
+    @GameTest
+    public void aJoinedElytraStaysWhenACurseIsLifted(GameTestHelper helper) {
+        run(helper, bench -> {
+            ItemStack chestplate = usedChestplate(bench);
+            ItemStack elytra = usedElytra(bench);
+            ItemStack uncursed = join(bench, chestplate, elytra);
+            ItemStack cursed = chestplate.copy();
+            cursed.enchant(bench.enchantment(Enchantments.BINDING_CURSE), 1);
+            ItemStack joined = join(bench, cursed, elytra);
+            for (boolean shardOnTop : List.of(false, true)) {
+                ItemStack shard = new ItemStack(Items.AMETHYST_SHARD);
+                GrindstoneMenu menu = shardOnTop ? CurseCleanserGameTests.grindstone(bench, shard, joined.copy())
+                        : CurseCleanserGameTests.grindstone(bench, joined.copy(), shard);
+                ItemStack cleansed = bench.pickUp(menu, 2);
+                String order = shardOnTop ? ", shard on top" : ", shard below";
+                bench.isTrue(ItemStack.matches(cleansed, uncursed), "the joined item" + order + ": " + cleansed.getComponentsPatch());
+                bench.isTrue(bench.carried(Items.ELYTRA).isEmpty(), "the elytra should stay on" + order);
+                ItemStack back = separate(bench, cleansed);
+                bench.isTrue(ItemStack.matches(back, chestplate), "the chestplate on its own" + order + ": " + back.getComponentsPatch());
+                bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra on its own" + order);
+            }
+        });
+    }
+
     private static void fly(Bench bench, ItemStack worn, int seconds) {
         bench.player.setItemSlot(EquipmentSlot.CHEST, worn);
         bench.player.setOnGround(false);
