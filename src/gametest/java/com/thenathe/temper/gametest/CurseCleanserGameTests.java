@@ -18,6 +18,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.Item;
@@ -137,6 +138,46 @@ public class CurseCleanserGameTests {
             bench.shiftClick(menu, 2);
             bench.isTrue(!menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().getCount() == 2, "a full inventory should leave everything where it is");
             noExperience(bench);
+        });
+    }
+
+    private static int dropped(Bench bench, Item item) {
+        return bench.helper.getLevel().getEntitiesOfClass(ItemEntity.class, bench.player.getBoundingBox().inflate(6)).stream()
+                .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    @GameTest
+    public void theDropKeyPaysOnceForEach(GameTestHelper helper) {
+        run(helper, bench -> {
+            ItemStack compasses = bench.item(Items.COMPASS, Enchantments.VANISHING_CURSE, 1);
+            compasses.setCount(5);
+            GrindstoneMenu menu = grindstone(bench, compasses, shards(3));
+            menu.clicked(2, 0, ContainerInput.THROW, bench.player);
+            bench.equal(dropped(bench, Items.COMPASS), 1, "compasses dropped with the drop key");
+            bench.equal(count(bench, Items.ECHO_SHARD), 1, "echo shards after the drop key");
+            menu.clicked(2, 1, ContainerInput.THROW, bench.player);
+            bench.equal(dropped(bench, Items.COMPASS), 3, "compasses dropped once the shards are gone");
+            bench.equal(count(bench, Items.ECHO_SHARD), 3, "echo shards after dropping all");
+            bench.equal(menu.getSlot(0).getItem().getCount(), 2, "cursed compasses left");
+            bench.isTrue(menu.getSlot(1).getItem().isEmpty(), "every shard should be used");
+        });
+    }
+
+    @GameTest
+    public void withoutRoomTheEchoShardDrops(GameTestHelper helper) {
+        run(helper, bench -> {
+            GrindstoneMenu menu = grindstone(bench, cursed(bench, new ItemStack(Items.IRON_SWORD)), shards(2));
+            for (int slot = 0; slot < 36; slot++) {
+                bench.player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
+            bench.isTrue(bench.pickUp(menu, 2).is(Items.IRON_SWORD), "the sword can still go on the cursor");
+            bench.equal(dropped(bench, Items.ECHO_SHARD), 1, "echo shards on the ground");
+            bench.equal(menu.getSlot(1).getItem().getCount(), 1, "shards left");
+
+            bench.player.getInventory().clearContent();
+            menu.removed(bench.player);
+            bench.equal(count(bench, Items.AMETHYST_SHARD), 1, "shards given back when the grindstone closes");
+            bench.equal(count(bench, Items.IRON_SWORD), 0, "swords given back, since the result was taken");
         });
     }
 
