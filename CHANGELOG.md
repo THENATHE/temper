@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Enchantments of Temper's own, each with a switch: Replanting (`enchantment.replanting`) for hoes and Auto-Smelt
+  (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
+- Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
+  spectral arrows.
+
 ## 0.3.0+26.4
 
 Items and settings from earlier versions carry over unchanged.

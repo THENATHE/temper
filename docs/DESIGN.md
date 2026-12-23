@@ -14,6 +14,8 @@ For whoever works on the code next. The README describes what players see.
 | `repair` | What repairs what, and how many units |
 | `station` | The curse cleanser, netherite scrap, and the grindstone and smithing table slots that know them |
 | `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
+| `enchantment` | Temper's own enchantments, their switches, and the level the game applies any enchantment at. See [ADDING-ENCHANTMENTS.md](ADDING-ENCHANTMENTS.md) |
+| `pinnacle.behaviour` | Upgrades that do something new |
 | `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
 | `compat` | Tax Free Levels, by reflection |
@@ -73,6 +75,19 @@ Swapping
   out result slots), the setting and the swap itself.
 - Curses never rest. Books never hold anything at rest. A grindstone strips resting enchantments too.
 - An active enchantment put on by a command that the item already has at rest merges with it at the higher level.
+
+Temper's own enchantments
+- One that is switched off excludes nothing, holds up no upgrade and earns nothing. If something it excludes is added
+  meanwhile, both work once it is switched on again.
+- Loot, table and trades check the switch when they choose, not when the world loads, so it applies at once.
+- Replanting looks for a property called `age` and takes its highest value as ripe. The seed comes from the crop's own drops,
+  then from the player's inventory; with neither the spot stays empty. Every crop goes through Fabric's block break events, so
+  land protection has its say. Creative players replant and get no drops.
+- Auto-Smelt works where a broken block drops its items. Drops that carry data of their own stay as they are.
+
+Pinnacle behaviours
+- An enchantment on `pinnacle_excluded` can still be picked for its behaviour. Its switch is what stops that.
+- A single level above I counts as I while its switch is off, as with Silk Touch II.
 
 Table
 - Creative players skip levels, lapis, books and locks, but not conflicts.

@@ -124,6 +124,16 @@ Press Y with the item in your hand, or with the pointer on it in your inventory 
 swap at once; with more you choose. Swapping is free. If the setting is turned off again, resting enchantments stay on the
 item and wait.
 
+### Enchantments that come with Temper
+
+Each has a switch, `enchantment.<name>`. Switched off, it isn't offered anywhere and does nothing. Items keep it, so nothing
+is lost if you switch it on again. They are found, levelled and swapped like the others.
+
+| Enchantment | Goes on | Levels | |
+|---|---|---|---|
+| Replanting | Hoes | I to III | Use the hoe on a ripe crop to harvest every ripe crop in a 3x3, 5x5 or 7x7 square and replant it with one of its own seeds. Each crop wears the hoe by one and earns it a point. Data packs can add crops with the block tag `temper:replanted_crops`. |
+| Auto-Smelt | Pickaxes, shovels, axes | I | Blocks drop what a furnace would make of them, with its experience. Doesn't go with Fortune or Silk Touch. |
+
 ### Pinnacle upgrades
 
 An item with everything it needs, all at maximum level, is ready for a pinnacle upgrade. Its tooltip says so, with a small
@@ -149,8 +159,11 @@ What an item needs:
 - Combat enchantments are the ones swords have, and Impaling.
 - Mending, Thorns, Fire Aspect, Punch and Knockback aren't needed and never go up, but if they are there they must be at
   their maximum. The list can be changed.
-- Enchantments with a single level never go up, and neither does Unbreaking while V never wears out. Silk Touch can with
-  `silk_touch_pinnacle`. Mending can in two of its modes, even though it is on the list.
+- Enchantments with a single level never go up unless an upgrade [does something new](#upgrades-that-do-something-new), and
+  neither does Unbreaking while V never wears out. Silk Touch can with `silk_touch_pinnacle`. Mending can in two of its
+  modes, even though it is on the list.
+- [Enchantments that come with Temper](#enchantments-that-come-with-temper) aren't needed. If they are there they must be at
+  their maximum, and those with more than one level can go up.
 - Curses rule an item out until you [lift them](#lifting-curses).
 
 With swappable enchantments, those that exclude each other share one place. Resting ones aren't needed and aren't picked
@@ -158,6 +171,16 @@ while the item has room for another upgrade. Once it is full, further upgrades r
 resting, if they are at their maximum: with a limit of one, a sword can end up with Sharpness, Smite and Bane of Arthropods
 all above it. After that, the next upgrade puts the whole set back and raises something else. A resting one is also picked if
 nothing active is left to raise.
+
+### Upgrades that do something new
+
+With these, the level above the maximum gives the enchantment something new instead of making it stronger, and it can be picked
+even if it only has one level or is on the list of those that never go up. Each has a switch, `pinnacle.<enchantment>`.
+Switched off, its upgrade is an ordinary one, or none if it only has one level.
+
+| Enchantment | |
+|---|---|
+| Infinity II | Tipped and spectral arrows are never used up either. |
 
 ### Silk Touch II
 
@@ -215,6 +238,9 @@ are on. Those marked * take effect the next time the world is loaded.
 | `pinnacle_excluded` | the five above | Enchantments that aren't needed and never go up. |
 | `silk_touch_pinnacle` | `false` | Upgrades can raise Silk Touch to II. |
 | `silk_touch_pinnacle_blocks` | the four above | What Silk Touch II picks up. Tags start with `#`. |
+| `enchantment.replanting` | `true` | |
+| `enchantment.auto_smelt` | `true` | |
+| `pinnacle.infinity` | `true` | |
 
 A repair rule names an item, a material and how many make a full repair. Tags start with `#`:
 

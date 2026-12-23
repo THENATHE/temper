@@ -1,0 +1,92 @@
+# Adding enchantments, curses and pinnacle behaviours
+
+Worked examples: Replanting (`enchantment/Replanting.java`), Auto-Smelt (`enchantment/AutoSmelt.java`) and Infinity II
+(`pinnacle/behaviour/InfinityPinnacle.java`).
+
+## An enchantment
+
+Take `<name>` as in the spec, in lower case with underscores. All lists: append at the end.
+
+1. `src/main/resources/data/temper/enchantment/<name>.json`: the game's own format. Use `effects` for whatever the game's
+   data can express (attributes, damage, post-attack effects); those are switched off with the enchantment by themselves.
+   Temper reads the costs like this:
+   - `anvil_cost`: levels at the table.
+   - `min_cost.base`: books needed around the table, twice this minus 5.
+   - `max_cost` at a level: points to reach that level, times the item's durability / 100.
+2. If no tag covers the items it goes on, add `data/temper/tags/item/enchantable/<name>.json`. An enchantment that swords
+   take also goes on axes and tridents at the table; `WiderEnchantments` sees to that.
+3. One line in `CustomEnchantments`:
+
+   ```java
+   public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT, Earns.FROM_WEAR);
+   ```
+
+   - This makes the switch `enchantment.<name>`, on by default. It is a normal setting, so it is in the file, the command
+     and what clients are sent.
+   - `Purpose` only matters on axes and tridents. `COMBAT` makes an axe a combat axe, `UTILITY` a utility axe (which then
+     needs Efficiency), `THROWING` is for tridents, and `OTHER` changes nothing.
+   - `Earns.FROM_WEAR` levels it like the game's own. With `FROM_DEEDS` it only gets what its code reports with
+     `ProgressEvents.onDeed(stack, CustomEnchantments.X, points, player)`. Items that lose no durability need this.
+4. Tags, all of which take `temper:<name>`:
+   - exactly one of `data/temper/tags/enchantment/loot/common`, `uncommon`, `rare` or `unique`: where it is found.
+   - `data/minecraft/tags/enchantment/tooltip_order.json`.
+   - `data/minecraft/tags/enchantment/non_treasure.json`, for worlds with `loot_rework` off. Leave out unique ones.
+5. Enchantments it excludes: `exclusive_set` in its JSON, an id, a list or a tag. One side is enough, and swapping and the
+   pinnacle groups follow. To join a set the game has, add to that tag, as `exclusive_set/mining.json` does.
+6. Texts in `en_us.json`: `enchantment.temper.<name>` and `enchantment.temper.<name>.desc`, one short sentence.
+7. Effects that data can't express: a class in `enchantment` with the rules, and a mixin of its own that only calls it. Ask
+   `CustomEnchantments.level(stack, CustomEnchantments.X)`. It is 0 if the item doesn't have it, it is at rest, it is
+   switched off or the item is broken, so nothing else needs checking.
+8. A row in the README's tables, a line in CHANGELOG, and game tests in a class of their own (list it in
+   `src/gametest/resources/fabric.mod.json`).
+
+`CustomEnchantmentDataTest` fails if steps 1, 4 or 6 are incomplete.
+
+What then works without doing anything: the table, books and moving, chests, librarians, creatures' gear, levelling and
+progress bars, combining, swapping, pinnacle upgrades (never needed, can be picked if it has more than one level; if it is on
+the item it has to be at its maximum) and all of these stopping when it is switched off. An item keeps what is switched off.
+
+## A curse
+
+As above, except:
+
+- Put it in `data/minecraft/tags/enchantment/curse.json` (create it, with only Temper's curses) and in none of the four loot
+  tags. With `loot_rework` on that puts it on found gear and keeps it out of books, librarians and the ordinary table list.
+- For worlds with `loot_rework` off, add it to `data/minecraft/tags/enchantment/treasure.json` and `on_random_loot.json`
+  rather than `non_treasure.json`.
+- `"max_level": 1` and `Purpose.OTHER`.
+- The curse tag is also what makes it red, rules out upgrades, keeps it from resting and lets the cleanser lift it.
+- `enchantment.<name>` is already checked everywhere. `cursed_bargains` is a second switch: check it in the curse's own code,
+  and add it to `CustomEnchantments.isEnabled` if the curses should vanish from loot with it.
+- Binding and Vanishing are the game's own. They don't go in `CustomEnchantments`.
+
+## A pinnacle behaviour
+
+1. One line in the static block of `BehaviourPinnacles`:
+
+   ```java
+   add(Enchantments.FLAME);
+   add(Enchantments.SHARPNESS, item -> item.is(ItemTags.AXES));
+   ```
+
+   This makes the switch `pinnacle.<enchantment>`, on by default. The second form limits it to some items; on others the
+   level above the maximum is a stronger one, as before.
+2. A class `pinnacle/behaviour/<Enchantment>Pinnacle` with the rule and a mixin that calls it. Ask
+   `BehaviourPinnacles.has(stack, Enchantments.X)`, or `BehaviourPinnacles.equipped(entity, Enchantments.X)` for something
+   held or worn, which gives the item or an empty stack.
+3. `temper.pinnacle.<enchantment>.desc` in `en_us.json`, a README row, a CHANGELOG line, and game tests.
+
+What follows by itself:
+
+- A single-level enchantment can now be picked by upgrades. One with more levels could be already.
+- The game applies the enchantment at its maximum, not one higher. Its tooltip, the item and the rules still have the real
+  level. If the behaviour should replace the ordinary effect and not add to it, cancel that yourself.
+- One on `pinnacle_excluded` (Thorns and Fire Aspect are, by default) is still not needed, but can be picked.
+- Switched off, a multi-level enchantment's upgrade is a plain level more. A single-level one can't be picked, and an item
+  that has II keeps it without it counting as raised.
+
+## Where levels come from
+
+`EffectiveLevels.of` decides the level at which the game applies an enchantment, and `EffectiveLevelsMixin` puts it into
+`EnchantmentHelper.getItemEnchantmentLevel` and both `runIterationOnItem`. Code that reads `ItemEnchantments` directly gets the
+level on the item, whether or not it is switched off.
