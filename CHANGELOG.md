@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `structure_shelf_books`, on by default: a few shelves in newly generated structures hold an enchanted book, from other mods'
+  enchantments and in other mods' structures too. `structure_shelf_books_percent` sets how many.
+- `end_city_templates`, on by default: one of 25 End city chests has a pinnacle template.
+- `wandering_trader_books`, on by default: one in four wandering traders has a treasure enchantment at a high price.
+- `master_villager_books`, on by default: master fletchers sell a book for bows or crossbows, master fishermen one for fishing rods.
+
 ## 0.3.0+26.4
 
 Items and settings from earlier versions carry over unchanged.
