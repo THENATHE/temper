@@ -3,12 +3,14 @@ package com.thenathe.temper.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -230,6 +232,48 @@ public class SwappingGameTests {
             bench.player.setItemSlot(EquipmentSlot.MAINHAND, sword);
             sword.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
             bench.equal(Bench.points(sword, Enchantments.UNBREAKING), 18, "progress of Unbreaking after a hit");
+        });
+    }
+
+    private static ItemStack cleavingAxe(Bench bench) {
+        ItemStack axe = bench.item(Items.DIAMOND_AXE, CustomEnchantments.CLEAVING.key(), 2);
+        axe.set(TemperComponents.PROGRESS, new UseProgress(Map.of(CustomEnchantments.CLEAVING.key(), 12)));
+        return axe;
+    }
+
+    /** Two that exclude each other must never both work, whatever was done while one of them was switched off. */
+    @GameTest
+    public void whatIsSwitchedOffMakesWayForWhatItExcludes(GameTestHelper helper) {
+        ResourceKey<Enchantment> cleaving = CustomEnchantments.CLEAVING.key();
+        run(helper, bench -> {
+            bench.player.setExperienceLevels(100);
+            ItemStack enchanted = cleavingAxe(bench);
+            ItemStack[] combined = new ItemStack[1];
+            Bench.with(CustomEnchantments.CLEAVING.setting(), false, () -> {
+                enchanted.enchant(bench.enchantment(Enchantments.SHARPNESS), 1);
+                helper.setBlock(WORKPLACE, Blocks.ANVIL);
+                combined[0] = bench.pickUp(WorkshopGameTests.anvil(bench, cleavingAxe(bench), bench.item(Items.DIAMOND_AXE, Enchantments.SHARPNESS, 1)), 2);
+            });
+            for (ItemStack axe : List.of(enchanted, combined[0])) {
+                bench.equal(bench.level(axe, Enchantments.SHARPNESS), 1, "Sharpness, which came last");
+                bench.equal(bench.level(axe, cleaving), 0, "Cleaving switched on again");
+                bench.equal(bench.resting(axe, cleaving), 2, "Cleaving at rest");
+                bench.equal(Bench.points(axe, cleaving), 12, "progress of Cleaving at rest");
+            }
+
+            ItemStack swapped = enchanted.copy();
+            bench.isTrue(EnchantmentSwaps.activate(swapped, bench.enchantment(cleaving), helper.getLevel().registryAccess()), "a swap should bring it back");
+            bench.equal(bench.level(swapped, cleaving), 2, "Cleaving after a swap");
+            bench.equal(bench.resting(swapped, Enchantments.SHARPNESS), 1, "Sharpness after a swap");
+
+            Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, false, () -> {
+                TemperTableMenu menu = WorkshopGameTests.openTable(bench, 20, true);
+                menu.getSlot(0).set(enchanted);
+                menu.getSlot(1).set(new ItemStack(Items.BOOK));
+                menu.choose(bench.player, bench.enchantment(Enchantments.SHARPNESS));
+                bench.equal(bench.level(menu.getSlot(0).getItem(), cleaving), 2, "Cleaving once Sharpness has left, without swapping");
+                bench.equal(Bench.points(menu.getSlot(0).getItem(), cleaving), 12, "progress of Cleaving once Sharpness has left");
+            });
         });
     }
 }

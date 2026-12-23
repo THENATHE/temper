@@ -213,6 +213,7 @@ public final class ItemProgress {
         Set<ResourceKey<Enchantment>> toRest = new HashSet<>(setAside);
         toRest.addAll(RestingEnchantments.on(first).levels().keySet());
         toRest.addAll(RestingEnchantments.on(second).levels().keySet());
+        toRest.addAll(RestingEnchantments.on(result).levels().keySet());
 
         ItemEnchantments.Mutable levels = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(result));
         for (Holder<Enchantment> enchantment : List.copyOf(levels.keySet())) {

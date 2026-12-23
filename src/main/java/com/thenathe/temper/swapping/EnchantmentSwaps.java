@@ -4,9 +4,11 @@ import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
+import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.swapping.SwapRules.Arrangement;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.HashMap;
@@ -38,7 +40,7 @@ public final class EnchantmentSwaps {
     private static final SwapRules.Traits<Holder<Enchantment>> TRAITS = new SwapRules.Traits<>() {
         @Override
         public boolean areCompatible(Holder<Enchantment> first, Holder<Enchantment> second) {
-            return Enchantment.areCompatible(first, second);
+            return !excludeEachOther(first, second);
         }
 
         @Override
@@ -57,6 +59,12 @@ public final class EnchantmentSwaps {
 
     public static boolean areOn() {
         return TemperConfig.get(Settings.SWAPPABLE_ENCHANTMENTS);
+    }
+
+    /** Whether only one of them can be active. Unlike the game's question, this doesn't change when one is switched off. */
+    private static boolean excludeEachOther(Holder<Enchantment> first, Holder<Enchantment> second) {
+        return !first.equals(second) && !WiderEnchantments.isMendingWithInfinity(first, second)
+                && (first.value().exclusiveSet().contains(second) || second.value().exclusiveSet().contains(first));
     }
 
     /** Whether an item can have both although they exclude each other, with one of them at rest. */
@@ -120,11 +128,41 @@ public final class EnchantmentSwaps {
         return after.isPresent();
     }
 
-    /** Makes active whatever no longer has a reason to rest, after something else left the item. */
+    /**
+     * Makes active whatever no longer has a reason to rest, after something else left the item. While swapping is off,
+     * these are only Temper's own, which {@link #restSwitchedOff} may have put there.
+     */
     public static void wake(ItemStack stack, HolderLookup.Provider registries) {
-        if (areOn() && stack.has(TemperComponents.RESTING_ENCHANTMENTS)) {
+        if (stack.has(TemperComponents.RESTING_ENCHANTMENTS)) {
             Arrangement<Holder<Enchantment>> before = arrangement(stack, registries);
+            if (!areOn()) {
+                before.resting().keySet().removeIf(enchantment -> !CustomEnchantments.isCustom(enchantment));
+            }
             apply(stack, before, SwapRules.wake(before, TRAITS));
+        }
+    }
+
+    /**
+     * One that is switched off stands in nobody's way, so something it excludes can join it on the item. It is put to rest
+     * then, or both would work once it is switched on again. Which of the two came first can't be told any later than this.
+     *
+     * @param before what the item had until just now
+     */
+    public static void restSwitchedOff(ItemStack stack, ItemEnchantments before) {
+        ItemEnchantments now = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        if (now.size() < 2 || now.equals(before)) {
+            return;
+        }
+        for (Holder<Enchantment> idle : now.keySet()) {
+            boolean isIdle = CustomEnchantments.isSwitchedOff(idle) && TRAITS.mayRest(idle);
+            if (isIdle && now.keySet().stream().anyMatch(other -> !CustomEnchantments.isSwitchedOff(other) && excludeEachOther(idle, other)
+                    && (before.getLevel(idle) == 0 || before.getLevel(other) == 0))) {
+                // Straight into the component, so that its progress stays.
+                ItemEnchantments.Mutable active = new ItemEnchantments.Mutable(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+                active.set(idle, 0);
+                idle.unwrapKey().ifPresent(key -> rest(stack, key, now.getLevel(idle)));
+                stack.set(DataComponents.ENCHANTMENTS, active.toImmutable());
+            }
         }
     }
 

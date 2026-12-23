@@ -18,7 +18,7 @@ public final class SwapRules {
         /** False for one that can't be put out of action, such as a curse. */
         boolean mayRest(T enchantment);
 
-        /** False for one that would do nothing if it were active. */
+        /** False for one that would do nothing if it were active, and so can't be chosen. */
         boolean mayWake(T enchantment);
     }
 
@@ -41,12 +41,12 @@ public final class SwapRules {
         return Optional.of(wake(new Arrangement<>(active, resting), traits));
     }
 
-    /** Makes everything active that nothing active excludes any more. */
+    /** Makes everything active that nothing active excludes any more, even if it does nothing for now. */
     public static <T> Arrangement<T> wake(Arrangement<T> before, Traits<T> traits) {
         Map<T, Integer> active = new LinkedHashMap<>(before.active());
         Map<T, Integer> resting = new LinkedHashMap<>(before.resting());
         for (T enchantment : before.resting().keySet()) {
-            if (traits.mayWake(enchantment) && excludedBy(enchantment, active, traits).isEmpty()) {
+            if (excludedBy(enchantment, active, traits).isEmpty()) {
                 active.put(enchantment, resting.remove(enchantment));
             }
         }

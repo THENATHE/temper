@@ -1,6 +1,8 @@
 package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingRepair;
@@ -104,6 +106,22 @@ public abstract class EnchantmentHelperMixin {
     private static void temper$forgetAfterSet(ItemStack stack, ItemEnchantments enchantments, CallbackInfo callback) {
         EnchantmentSwaps.mergeRepeated(stack);
         ItemProgress.forgetRemoved(stack);
+    }
+
+    @WrapMethod(method = "updateEnchantments")
+    private static ItemEnchantments temper$settleAfterUpdate(ItemStack stack, Consumer<ItemEnchantments.Mutable> consumer,
+            Operation<ItemEnchantments> original) {
+        ItemEnchantments before = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        ItemEnchantments after = original.call(stack, consumer);
+        EnchantmentSwaps.restSwitchedOff(stack, before);
+        return after;
+    }
+
+    @WrapMethod(method = "setEnchantments")
+    private static void temper$settleAfterSet(ItemStack stack, ItemEnchantments enchantments, Operation<Void> original) {
+        ItemEnchantments before = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        original.call(stack, enchantments);
+        EnchantmentSwaps.restSwitchedOff(stack, before);
     }
 
     @Inject(method = "enchantItemFromProvider", at = @At("TAIL"))
