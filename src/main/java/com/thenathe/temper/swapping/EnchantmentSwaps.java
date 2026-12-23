@@ -10,6 +10,7 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.enchantment.CustomEnchantments;
+import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.swapping.SwapRules.Arrangement;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.HashMap;
@@ -225,6 +226,8 @@ public final class EnchantmentSwaps {
         if (slot.isFake() || !slot.hasItem() || !slot.allowModification(player)) {
             return false;
         }
+        // What was counted for the item so far would stay with the one that is replaced.
+        HistoryKeeper.write(player);
         ItemStack changed = slot.getItem().copy();
         if (!activate(changed, enchantment, player.registryAccess())) {
             return false;

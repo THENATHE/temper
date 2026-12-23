@@ -64,6 +64,8 @@ public final class Settings {
             Identifier.withDefaultNamespace("fire_aspect"),
             Identifier.withDefaultNamespace("punch"),
             Identifier.withDefaultNamespace("knockback")));
+    /** Off, boots may lack Soul Speed. It then still has to be at its maximum if it is there, and can be raised. */
+    public static final Setting<Boolean> PINNACLE_REQUIRES_SOUL_SPEED = Setting.flag("pinnacle_requires_soul_speed", true);
 
     public static final Setting<Boolean> SILK_TOUCH_PINNACLE = Setting.flag("silk_touch_pinnacle", false);
     /** What Silk Touch II picks up. */
@@ -166,7 +168,7 @@ public final class Settings {
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
-            PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
+            PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED, PINNACLE_REQUIRES_SOUL_SPEED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
             PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
             FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS,

@@ -1,6 +1,7 @@
 package com.thenathe.temper.deeds;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.enchantment.ShieldEnchantments;
 import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ProgressEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -44,7 +45,9 @@ final class CombatDeeds {
             return;
         }
         if (source.is(DamageTypes.THORNS)) {
-            reportWorn(Deed.THORNS_HIT, attacker, 1);
+            if (!ShieldEnchantments.areSpikesHurting()) {
+                reportWorn(Deed.THORNS_HIT, attacker, 1);
+            }
             return;
         }
         ItemStack weapon = weapon(source, attacker);

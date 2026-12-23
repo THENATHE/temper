@@ -13,6 +13,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,8 +22,11 @@ public final class AutoSmelt {
     private AutoSmelt() {
     }
 
-    /** What a block drops when it is broken with {@code tool}. */
-    public static List<ItemStack> smelt(List<ItemStack> drops, ServerLevel level, BlockPos pos, ItemInstance tool) {
+    /**
+     * What a block drops when it is broken with {@code tool}. One that comes back as itself, such as stone, gives no
+     * experience, or placing and breaking it would never stop giving some.
+     */
+    public static List<ItemStack> smelt(List<ItemStack> drops, BlockState broken, ServerLevel level, BlockPos pos, ItemInstance tool) {
         if (!(tool instanceof ItemStack stack) || CustomEnchantments.level(stack, CustomEnchantments.AUTO_SMELT) == 0) {
             return drops;
         }
@@ -31,8 +35,11 @@ public final class AutoSmelt {
         for (ItemStack drop : drops) {
             Optional<SmeltingRecipe> recipe = recipeFor(drop, level);
             if (recipe.isPresent()) {
-                addSmelted(result, recipe.get().assemble(new SingleRecipeInput(drop)), drop.getCount());
-                experience += recipe.get().experience() * drop.getCount();
+                ItemStack smelted = recipe.get().assemble(new SingleRecipeInput(drop));
+                addSmelted(result, smelted, drop.getCount());
+                if (!smelted.is(broken.getBlock().asItem())) {
+                    experience += recipe.get().experience() * drop.getCount();
+                }
             } else {
                 result.add(drop);
             }

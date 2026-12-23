@@ -126,6 +126,7 @@ public class FishingPinnacleGameTests {
                 enchantments.entrySet().forEach(entry -> {
                     bench.isTrue(entry.getKey().is(TemperTags.RARE) || entry.getKey().is(EnchantmentTags.TREASURE), "should be rare or treasure: " + entry);
                     bench.isTrue(!entry.getKey().is(EnchantmentTags.CURSE), "should be no curse: " + entry);
+                    bench.isTrue(!entry.getKey().is(TemperTags.UNIQUE), "should be nothing that only its own structure has: " + entry);
                     bench.isTrue(!isBook || entry.getIntValue() == 1, "books should stay at level I: " + entry);
                 });
             }

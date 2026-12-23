@@ -31,7 +31,7 @@ enum SettingPages {
             folded("repair_rules", Settings.REPAIR_OVERRIDES)),
     PINNACLE(
             group("upgrades", Settings.PINNACLE, Settings.PINNACLE_BASE_COST, Settings.PINNACLE_COST_STEP, Settings.PINNACLE_PER_ITEM,
-                    Settings.PINNACLE_EXCLUDED),
+                    Settings.PINNACLE_EXCLUDED, Settings.PINNACLE_REQUIRES_SOUL_SPEED),
             group("silk_touch", Settings.SILK_TOUCH_PINNACLE, Settings.SILK_TOUCH_PINNACLE_BLOCKS)),
     BEHAVIOURS(
             named("weapons", "pinnacle.", "butcher", "beheading", "bane_of_arthropods", "sweeping_edge", "fire_aspect", "knockback", "looting",

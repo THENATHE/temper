@@ -27,6 +27,7 @@ such a level, the new behaviour replaces the stronger effect; switch it off to h
   Projectile Protection.
 - Tools and fishing rods: Efficiency, Lure and Luck of the Sea.
 - Fire Aspect, Knockback, Punch and Thorns still aren't needed for an upgrade, but can now be picked.
+- `pinnacle_requires_soul_speed`, on by default: switch it off and boots don't need Soul Speed for an upgrade.
 
 Curses:
 
@@ -85,7 +86,7 @@ Screens and tooltips:
 - An advancement tab of Temper's own, with 13 new advancements. The eight from earlier versions moved there and stay earned.
   Those for something that is switched off aren't shown.
 - An item that becomes ready for a pinnacle upgrade says so, with a chime. A broken item that works again and field repairs give
-  a sign too. Only the player hears the sound of a new level now, no longer those nearby.
+  a sign too. Only the player hears the sound of a new level and sees its glyphs now, no longer those nearby.
 - The Night Vision of a Respiration upgrade is no longer listed among the effects in the inventory.
 - Each player's own settings: `always_show_descriptions`, `maximum_stars`, `sounds` and `particles`.
 

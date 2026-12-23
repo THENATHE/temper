@@ -25,6 +25,6 @@ public abstract class AutoSmeltMixin {
                     + "Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemInstance;)Ljava/util/List;"))
     private static List<ItemStack> temper$smeltDrops(BlockState state, ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity,
             @Nullable Entity breaker, ItemInstance tool, Operation<List<ItemStack>> original) {
-        return AutoSmelt.smelt(original.call(state, level, pos, blockEntity, breaker, tool), level, pos, tool);
+        return AutoSmelt.smelt(original.call(state, level, pos, blockEntity, breaker, tool), state, level, pos, tool);
     }
 }

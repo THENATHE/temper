@@ -21,6 +21,8 @@ public final class ShieldEnchantments {
     private static final double REFLECTED_SPEED = 0.7;
     private static final double REFLECTED_SPEED_PER_LEVEL = 0.15;
 
+    private static boolean spikesAreHurting;
+
     /** An arrow that a shield with Reflect has just stopped, and that is about to bounce off it. */
     public interface BlockedArrow {
         void temper$setReflect(int level);
@@ -38,9 +40,20 @@ public final class ShieldEnchantments {
         // Thorns are no melee attack, and two spiked shields would otherwise answer each other for ever.
         if (spikes > 0 && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypes.THORNS)
                 && source.getDirectEntity() instanceof LivingEntity attacker && attacker != defender) {
-            attacker.hurtServer(level, level.damageSources().thorns(defender), spikes * SPIKES_DAMAGE_PER_LEVEL);
+            boolean before = spikesAreHurting;
+            spikesAreHurting = true;
+            try {
+                attacker.hurtServer(level, level.damageSources().thorns(defender), spikes * SPIKES_DAMAGE_PER_LEVEL);
+            } finally {
+                spikesAreHurting = before;
+            }
         }
         Deeds.report(Deed.BLOCK, shield, 1, defender);
+    }
+
+    /** Whether the harm being done comes from a shield, though the game takes it for that of Thorns. */
+    public static boolean areSpikesHurting() {
+        return spikesAreHurting;
     }
 
     /** How long an attack that disables shields does so with this weapon. One that doesn't, still doesn't. */

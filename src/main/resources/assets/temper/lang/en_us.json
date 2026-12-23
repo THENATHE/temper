@@ -411,6 +411,8 @@
   "temper.settings.setting.pinnacle_per_item.description": "How many enchantments on one item can be above their maximum at once. Another upgrade then moves on to a different one.",
   "temper.settings.setting.pinnacle_excluded": "Not Needed for an Upgrade",
   "temper.settings.setting.pinnacle_excluded.description": "A finished item may lack these. Upgrades only pick them if they have a behavior of their own.",
+  "temper.settings.setting.pinnacle_requires_soul_speed": "Boots Need Soul Speed",
+  "temper.settings.setting.pinnacle_requires_soul_speed.description": "Switched off, boots can be upgraded without Soul Speed. It still has to be at its maximum if they have it.",
   "temper.settings.setting.silk_touch_pinnacle": "Silk Touch II",
   "temper.settings.setting.silk_touch_pinnacle.description": "Upgrades can raise Silk Touch, which then picks up the blocks below.",
   "temper.settings.setting.silk_touch_pinnacle_blocks": "Blocks for Silk Touch II",

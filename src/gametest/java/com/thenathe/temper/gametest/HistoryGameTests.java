@@ -7,6 +7,7 @@ import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.history.ItemHistory;
 import com.thenathe.temper.repair.FieldRepairKit;
 import com.thenathe.temper.repair.MendingFromMaterial;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -19,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -128,6 +130,22 @@ public class HistoryGameTests {
             helper.setBlock(new BlockPos(2, 1, 3), Blocks.GRINDSTONE);
             ItemStack merged = bench.pickUp(CurseCleanserGameTests.grindstone(bench, sword.copy(), new ItemStack(Items.IRON_SWORD)), 2);
             bench.equal(ItemHistory.of(merged).repairs(), 4, "repairs after a grindstone");
+        });
+    }
+
+    @GameTest
+    public void aSwapInTheInventoryKeepsWhatWasCounted(GameTestHelper helper) {
+        run(helper, bench -> {
+            ItemStack pickaxe = named(bench, bench.item(Items.IRON_PICKAXE, Enchantments.FORTUNE, 1));
+            EnchantmentSwaps.rest(pickaxe, Enchantments.SILK_TOUCH, 1);
+            mine(bench, 2);
+            int slot = InventoryMenu.USE_ROW_SLOT_START + bench.player.getInventory().getSelectedSlot();
+            Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> EnchantmentSwaps.request(
+                    bench.player, bench.player.inventoryMenu.containerId, slot, bench.enchantment(Enchantments.SILK_TOUCH)));
+            HistoryKeeper.write(bench.player);
+            ItemStack swapped = bench.player.getMainHandItem();
+            bench.equal(bench.level(swapped, Enchantments.SILK_TOUCH), 1, "Silk Touch after the swap");
+            bench.equal(ItemHistory.of(swapped).blocks(), 2, "blocks after the swap");
         });
     }
 }

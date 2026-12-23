@@ -146,6 +146,45 @@ public class PinnacleChoiceGameTests {
     }
 
     @GameTest
+    public void bootsNeedSoulSpeedOnlyIfTheSettingSaysSo(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            var registries = helper.getLevel().registryAccess();
+            var soulSpeed = bench.enchantment(Enchantments.SOUL_SPEED);
+            ItemStack without = bench.item(Items.DIAMOND_BOOTS, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4,
+                    Enchantments.DEPTH_STRIDER, 3, Enchantments.UNBREAKING, 5);
+            ItemStack low = without.copy();
+            set(bench, low, Enchantments.SOUL_SPEED, 2);
+            ItemStack full = without.copy();
+            set(bench, full, Enchantments.SOUL_SPEED, 3);
+
+            var verdict = Pinnacle.judge(without, registries).orElseThrow();
+            bench.equal(verdict.about(), List.of(soulSpeed), "what boots without it lack");
+            bench.isTrue(!Pinnacle.isReady(low, registries), "boots with Soul Speed II shouldn't be ready");
+            bench.isTrue(Pinnacle.isReady(full, registries), "boots with Soul Speed III should be ready");
+            ItemStack finished = without.copy();
+            Pinnacle.finish(finished, registries);
+            bench.equal(bench.level(finished, Enchantments.SOUL_SPEED), 3, "Soul Speed after finishing the boots");
+
+            Bench.with(Settings.PINNACLE_REQUIRES_SOUL_SPEED, false, () -> {
+                bench.isTrue(Pinnacle.isReady(without, registries), "switched off, boots without it should be ready");
+                bench.isTrue(!Pinnacle.isReady(low, registries), "switched off, Soul Speed II should still be in the way");
+                bench.isTrue(Pinnacle.isReady(full, registries), "switched off, Soul Speed III should be fine");
+                Pinnacle.finish(without, registries);
+                bench.equal(bench.level(without, Enchantments.SOUL_SPEED), 0, "Soul Speed after finishing boots that don't need it");
+
+                boolean picked = false;
+                for (int i = 0; i < 200 && !picked; i++) {
+                    ItemStack raised = full.copy();
+                    Pinnacle.raise(raised, Optional.empty(), registries, helper.getLevel().getRandom());
+                    picked = bench.level(raised, Enchantments.SOUL_SPEED) == 4;
+                }
+                bench.isTrue(picked, "an upgrade should still pick Soul Speed now and then");
+            });
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void animalArmor(GameTestHelper helper) {
         check(helper, List.of(Items.DIAMOND_HORSE_ARMOR, Items.WOLF_ARMOR, Items.NETHERITE_NAUTILUS_ARMOR), Enchantments.FROST_WALKER,
                 Enchantments.SOUL_SPEED, Enchantments.DEPTH_STRIDER, Enchantments.THORNS, key(CustomEnchantments.SWIFTNESS));

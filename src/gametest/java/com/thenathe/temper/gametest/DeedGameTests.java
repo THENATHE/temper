@@ -176,4 +176,20 @@ public class DeedGameTests {
             bench.equal(Bench.points(armor, Enchantments.FIRE_PROTECTION), 0, "Fire Protection after a hit without fire");
         });
     }
+
+    @GameTest
+    public void spikesTeachNoThorns(GameTestHelper helper) {
+        withSource(helper, ProgressSource.DEEDS, bench -> {
+            ItemStack chestplate = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.THORNS, 1);
+            bench.player.setItemSlot(EquipmentSlot.CHEST, chestplate);
+            LivingEntity husk = target(bench, EntityTypes.HUSK);
+            husk.snapTo(bench.player.getX(), bench.player.getY(), bench.player.getZ() + 1, 180, 0);
+            FightingEnchantmentGameTests.block(bench, CustomEnchantments.SPIKES.key(), 3);
+            ((Mob) husk).doHurtTarget(helper.getLevel(), bench.player);
+            bench.isTrue(husk.getHealth() < husk.getMaxHealth(), "Spikes should hurt the husk");
+            bench.equal(Bench.points(chestplate, Enchantments.THORNS), 0, "Thorns after Spikes");
+            strike(bench, husk, helper.getLevel().damageSources().thorns(bench.player), 1);
+            bench.equal(Bench.points(chestplate, Enchantments.THORNS), 4, "Thorns after its own harm");
+        });
+    }
 }
