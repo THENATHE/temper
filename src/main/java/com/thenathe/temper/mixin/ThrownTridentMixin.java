@@ -70,18 +70,20 @@ public abstract class ThrownTridentMixin extends AbstractArrow implements Return
         }
     }
 
+    @Override
+    public boolean temper$fitsItsSlot(Player player) {
+        boolean returning = isNoPhysics() && pickup == AbstractArrow.Pickup.ALLOWED && ownedBy(player);
+        return returning && temper$slot != NO_SLOT && TemperConfig.get(Settings.LOYALTY_RETURNS_TO_SLOT)
+                && player.getInventory().getItem(temper$slot).isEmpty();
+    }
+
     /** If something else is in that slot by now, the trident goes wherever the game puts it. */
     @Inject(method = "tryPickup", at = @At("HEAD"), cancellable = true)
     private void temper$returnToSlot(Player player, CallbackInfoReturnable<Boolean> callback) {
-        boolean returning = isNoPhysics() && pickup == AbstractArrow.Pickup.ALLOWED && ownedBy(player);
-        if (!returning || temper$slot == NO_SLOT || !TemperConfig.get(Settings.LOYALTY_RETURNS_TO_SLOT)) {
-            return;
-        }
-        Inventory inventory = player.getInventory();
-        if (inventory.getItem(temper$slot).isEmpty()) {
+        if (temper$fitsItsSlot(player)) {
             ItemStack trident = getPickupItem();
             trident.setPopTime(5);
-            inventory.setItem(temper$slot, trident);
+            player.getInventory().setItem(temper$slot, trident);
             callback.setReturnValue(true);
         }
     }
