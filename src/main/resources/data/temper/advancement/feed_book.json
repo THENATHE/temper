@@ -1,0 +1,19 @@
+{
+  "parent": "temper:move_enchantment",
+  "criteria": {
+    "done": {
+      "trigger": "temper:fed_book"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.temper.feed_book.title"
+    },
+    "description": {
+      "translate": "advancements.temper.feed_book.description"
+    }
+  }
+}

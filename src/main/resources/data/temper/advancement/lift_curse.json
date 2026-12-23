@@ -1,0 +1,19 @@
+{
+  "parent": "temper:root",
+  "criteria": {
+    "done": {
+      "trigger": "temper:lifted_curse"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.temper.lift_curse.title"
+    },
+    "description": {
+      "translate": "advancements.temper.lift_curse.description"
+    }
+  }
+}

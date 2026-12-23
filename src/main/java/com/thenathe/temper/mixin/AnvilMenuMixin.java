@@ -7,11 +7,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
+import com.thenathe.temper.advancement.Milestones;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ItemProgress;
-import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.repair.AnvilPrices;
 import com.thenathe.temper.repair.PriorWork;
 import com.thenathe.temper.repair.RepairMath;
@@ -87,6 +88,9 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
     /** Levels that Mending gained from this repair, told to the player once the item is taken. */
     @Unique
     private List<ItemProgress.LevelUp> temper$grown = List.of();
+    /** What the last job makes, or empty if the game or another mod decided that alone. */
+    @Unique
+    private ItemStack temper$result = ItemStack.EMPTY;
     /** Levels of the price that come from earlier anvil work. */
     @Unique
     private int temper$priorWork;
@@ -104,6 +108,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         temper$sparesAnvil = false;
         temper$setAside.clear();
         temper$grown = List.of();
+        temper$result = ItemStack.EMPTY;
         temper$priorWork = 0;
         original.call();
         temper$notePriorWork();
@@ -145,6 +150,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
             temper$grown = ItemProgress.addRepair(result, input.getDamageValue() - result.getDamageValue());
         }
         HistoryKeeper.noteAnvil(input, result, player);
+        temper$result = result.copy();
     }
 
     /** A new name goes on as well, like with any other job. The game takes the levels and one scrap when the item is taken. */
@@ -295,12 +301,30 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         }
     }
 
+    /** The item taken is an empty stack by now if it went straight into the inventory, so this looks at what the job was. */
+    @Unique
+    private void temper$tellOwner(ServerPlayer player) {
+        ItemStack input = inputSlots.getItem(0);
+        ItemStack result = temper$result;
+        if (result.isEmpty()) {
+            return;
+        }
+        if (result.getDamageValue() < input.getDamageValue()) {
+            Milestones.repaired(player, result, BrokenItems.isBroken(input));
+        }
+        if (temper$grown.isEmpty()) {
+            Milestones.becameReady(player, result, Milestones.isReady(player, input));
+        } else {
+            Milestones.leveledUp(player, result, temper$grown);
+        }
+    }
+
     /** Taking the items out works out a new, empty result, so what the job was has to be remembered first. */
     @WrapMethod(method = "onTake")
     private void temper$rememberJob(Player player, ItemStack carried, Operation<Void> original) {
         temper$renamedOnly = temper$sparesAnvil;
         if (player instanceof ServerPlayer serverPlayer) {
-            temper$grown.forEach(levelUp -> TemperNetworking.sendLevelUp(serverPlayer, levelUp, inputSlots.getItem(0)));
+            temper$tellOwner(serverPlayer);
         }
         original.call(player, carried);
         temper$renamedOnly = false;

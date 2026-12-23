@@ -1,0 +1,22 @@
+{
+  "parent": "temper:root",
+  "criteria": {
+    "done": {
+      "trigger": "temper:leveled_up"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe",
+      "components": {
+        "minecraft:enchantment_glint_override": true
+      }
+    },
+    "title": {
+      "translate": "advancements.temper.level_up.title"
+    },
+    "description": {
+      "translate": "advancements.temper.level_up.description"
+    }
+  }
+}

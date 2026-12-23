@@ -1,0 +1,19 @@
+{
+  "parent": "temper:level_up",
+  "criteria": {
+    "done": {
+      "trigger": "temper:maximum"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.temper.maximum.title"
+    },
+    "description": {
+      "translate": "advancements.temper.maximum.description"
+    }
+  }
+}

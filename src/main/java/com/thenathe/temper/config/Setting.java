@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One entry of {@code config/temper.json}. The key is the name in the file and in the command, so it never changes
@@ -21,9 +22,14 @@ import net.minecraft.resources.Identifier;
  * @param whenWorldLoads the game only reads this while a world loads, so a change waits for the next load
  * @param reader turns the JSON value into a setting, or throws {@link JsonParseException} with a reason
  * @param examples what the command suggests
+ * @param range for numbers, what they may be
  */
 public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Reader<T> reader,
-        Function<T, JsonElement> writer, List<String> examples) {
+        Function<T, JsonElement> writer, List<String> examples, @Nullable Range range) {
+
+    /** Both ends are allowed. */
+    public record Range(double least, double most) {
+    }
 
     /** Turns JSON into a value. What can be left out without losing the rest goes into {@code problems}. */
     interface Reader<T> {
@@ -31,29 +37,29 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Rea
     }
 
     public static Setting<Boolean> flag(String key, boolean defaultValue) {
-        return new Setting<>(key, defaultValue, false, (json, problems) -> readBoolean(json), JsonPrimitive::new, List.of("true", "false"));
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readBoolean(json), JsonPrimitive::new, List.of("true", "false"), null);
     }
 
     static Setting<Integer> number(String key, int defaultValue, int least, int most) {
         return new Setting<>(key, defaultValue, false, (json, problems) -> readNumber(json, least, most), JsonPrimitive::new,
-                List.of(String.valueOf(defaultValue)));
+                List.of(String.valueOf(defaultValue)), new Range(least, most));
     }
 
     static Setting<Double> decimal(String key, double defaultValue, double least, double most) {
         return new Setting<>(key, defaultValue, false, (json, problems) -> readDecimal(json, least, most), JsonPrimitive::new,
-                List.of(String.valueOf(defaultValue)));
+                List.of(String.valueOf(defaultValue)), new Range(least, most));
     }
 
     static Setting<MendingMode> mending(String key, MendingMode defaultValue) {
         List<String> names = Arrays.stream(MendingMode.values()).map(MendingMode::key).toList();
-        return new Setting<>(key, defaultValue, false, (json, problems) -> readMending(json), mode -> new JsonPrimitive(mode.key()), names);
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readMending(json), mode -> new JsonPrimitive(mode.key()), names, null);
     }
 
     /** One of a few named choices, written in lower case. */
     static <E extends Enum<E>> Setting<E> choice(String key, Class<E> choices, E defaultValue) {
         List<String> names = Arrays.stream(choices.getEnumConstants()).map(Setting::nameOf).toList();
         return new Setting<>(key, defaultValue, false, (json, problems) -> readChoice(json, choices, names),
-                choice -> new JsonPrimitive(nameOf(choice)), names);
+                choice -> new JsonPrimitive(nameOf(choice)), names, null);
     }
 
     private static String nameOf(Enum<?> choice) {
@@ -61,21 +67,21 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Rea
     }
 
     static Setting<List<Identifier>> identifiers(String key, List<Identifier> defaultValue) {
-        return new Setting<>(key, defaultValue, false, (json, problems) -> readIdentifiers(json), Setting::writeIdentifiers, List.of("[]"));
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readIdentifiers(json), Setting::writeIdentifiers, List.of("[]"), null);
     }
 
     /** Ids, or tags with {@code #} in front. */
     static Setting<List<String>> names(String key, List<String> defaultValue) {
-        return new Setting<>(key, defaultValue, false, Setting::readNames, Setting::writeNames, List.of("[]"));
+        return new Setting<>(key, defaultValue, false, Setting::readNames, Setting::writeNames, List.of("[]"), null);
     }
 
     static Setting<List<RepairOverride>> repairs(String key) {
-        return new Setting<>(key, List.of(), false, RepairOverride::readList, RepairOverride::writeList, List.of("[]"));
+        return new Setting<>(key, List.of(), false, RepairOverride::readList, RepairOverride::writeList, List.of("[]"), null);
     }
 
     /** The same setting, marked as one that waits for the next world load. */
     Setting<T> onWorldLoad() {
-        return new Setting<>(key, defaultValue, true, reader, writer, examples);
+        return new Setting<>(key, defaultValue, true, reader, writer, examples, range);
     }
 
     /** What an operator typed: any JSON value, or a bare word. */

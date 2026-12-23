@@ -1,22 +1,19 @@
 package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.advancement.Milestones;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.deeds.Deed;
 import com.thenathe.temper.deeds.DeedRules;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.network.TemperNetworking;
 import java.util.List;
 import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,7 +27,6 @@ import org.jspecify.annotations.Nullable;
 
 /** The events that earn progress: wear on any item, and kills for what the killer wears. */
 public final class ProgressEvents {
-    private static final int LEVEL_UP_GLYPHS = 16;
     private static final int FLIGHT_SECONDS_PER_POINT = 10;
     private static final RandomSource RANDOM = RandomSource.createThreadLocalInstance();
 
@@ -95,12 +91,8 @@ public final class ProgressEvents {
     }
 
     static void announce(ItemStack stack, List<ItemProgress.LevelUp> levelUps, @Nullable ServerPlayer player) {
-        if (player == null || levelUps.isEmpty()) {
-            return;
+        if (player != null) {
+            Milestones.leveledUp(player, stack, levelUps);
         }
-        float pitch = 0.9F + player.getRandom().nextFloat() * 0.1F;
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, pitch);
-        player.level().sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getEyeY(), player.getZ(), LEVEL_UP_GLYPHS, 0.4, 0.4, 0.4, 0.5);
-        levelUps.forEach(levelUp -> TemperNetworking.sendLevelUp(player, levelUp, stack));
     }
 }

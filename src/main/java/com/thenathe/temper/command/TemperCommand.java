@@ -11,15 +11,16 @@ import com.thenathe.temper.Temper;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Setting;
+import com.thenathe.temper.config.SettingChanges;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.config.UnknownNames;
 import com.thenathe.temper.leveling.ItemProgress;
-import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -31,7 +32,6 @@ import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +39,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 
 /** {@code /temper}: shows, changes and reloads the settings, and improves held items. For operators. */
 public final class TemperCommand {
+    /** Who may use the command, and with it change the settings. */
+    public static final Predicate<CommandSourceStack> REQUIREMENT = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
+
     private static final DynamicCommandExceptionType BAD_VALUE =
             new DynamicCommandExceptionType(reason -> Component.translatable("commands.temper.set.invalid", String.valueOf(reason)));
     private static final SimpleCommandExceptionType UNREADABLE =
@@ -70,7 +73,7 @@ public final class TemperCommand {
             settings.then(named);
         }
         dispatcher.register(Commands.literal("temper")
-                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .requires(REQUIREMENT)
                 .then(settings)
                 .then(Commands.literal("reload").executes(context -> reload(context.getSource())))
                 .then(Commands.literal("max")
@@ -100,28 +103,16 @@ public final class TemperCommand {
     }
 
     private static int show(CommandSourceStack source, Setting<?> setting) {
-        source.sendSuccess(() -> describe(setting), false);
+        source.sendSuccess(() -> SettingChanges.describe(setting), false);
         return 1;
-    }
-
-    private static MutableComponent describe(Setting<?> setting) {
-        Component value = Component.literal(TemperConfig.saved().describe(setting)).withStyle(ChatFormatting.GREEN);
-        MutableComponent line = Component.translatable("commands.temper.setting", setting.key(), value);
-        if (TemperConfig.isWaiting(setting)) {
-            line.append(" ").append(Component.translatable("commands.temper.waiting").withStyle(ChatFormatting.YELLOW));
-        }
-        return line;
     }
 
     private static <T> int change(CommandSourceStack source, Setting<T> setting, String text) throws CommandSyntaxException {
         try {
-            TemperConfig.change(setting, setting.parse(text));
+            SettingChanges.apply(source, setting, text);
         } catch (JsonParseException problem) {
             throw BAD_VALUE.create(problem.getMessage());
         }
-        TemperNetworking.sendSettingsToAll(source.getServer());
-        source.sendSuccess(() -> describe(setting), true);
-        UnknownNames.problems().stream().filter(problem -> problem.startsWith(setting.key() + ":")).forEach(problem -> warn(source, problem));
         return 1;
     }
 
@@ -129,7 +120,7 @@ public final class TemperCommand {
         if (!TemperConfig.reload()) {
             throw UNREADABLE.create();
         }
-        TemperNetworking.sendSettingsToAll(source.getServer());
+        SettingChanges.tellPlayers(source.getServer());
         source.sendSuccess(() -> Component.translatable("commands.temper.reload"), true);
         Settings.ALL.stream().filter(TemperConfig::isWaiting).forEach(setting -> show(source, setting));
         TemperConfig.problems().forEach(problem -> warn(source, problem));

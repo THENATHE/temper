@@ -1,0 +1,27 @@
+{
+  "parent": "temper:level_up",
+  "criteria": {
+    "done": {
+      "trigger": "temper:swapped"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_sword",
+      "components": {
+        "minecraft:enchantment_glint_override": true
+      }
+    },
+    "title": {
+      "translate": "advancements.temper.swap.title"
+    },
+    "description": {
+      "translate": "advancements.temper.swap.description",
+      "with": [
+        {
+          "keybind": "key.temper.swap_enchantment"
+        }
+      ]
+    }
+  }
+}

@@ -5,6 +5,7 @@ import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.WiderEnchantments;
+import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
@@ -200,6 +201,7 @@ public final class EnchantmentSwaps {
         if (swapped) {
             float pitch = 1.4F + player.getRandom().nextFloat() * 0.1F;
             player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.5F, pitch);
+            TemperTriggers.SWAPPED.trigger(player, 1);
         } else {
             Temper.LOGGER.debug("{} asked for an enchantment swap that isn't possible", player.getPlainTextName());
         }

@@ -1,0 +1,20 @@
+{
+  "parent": "temper:level_up",
+  "criteria": {
+    "done": {
+      "trigger": "temper:gilded"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "temper:gilded_upgrade_smithing_template"
+    },
+    "title": {
+      "translate": "advancements.temper.gilded.title"
+    },
+    "description": {
+      "translate": "advancements.temper.gilded.description"
+    },
+    "frame": "goal"
+  }
+}

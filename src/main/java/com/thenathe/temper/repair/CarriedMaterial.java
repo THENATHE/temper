@@ -1,8 +1,9 @@
 package com.thenathe.temper.repair;
 
+import com.thenathe.temper.advancement.Milestones;
+import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ItemProgress;
-import com.thenathe.temper.network.TemperNetworking;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,9 +35,11 @@ final class CarriedMaterial {
 
     /** Takes wear off the item, however broken it is. Mending learns from it as from a repair in an anvil. */
     static void restore(ServerPlayer player, ItemStack item, int durability) {
+        boolean wasBroken = BrokenItems.isBroken(item);
         int restored = Math.min(durability, item.getDamageValue());
         item.setDamageValue(item.getDamageValue() - restored);
         HistoryKeeper.noteRepair(item);
-        ItemProgress.addRepair(item, restored).forEach(levelUp -> TemperNetworking.sendLevelUp(player, levelUp, item));
+        Milestones.repaired(player, item, wasBroken);
+        Milestones.leveledUp(player, item, ItemProgress.addRepair(item, restored));
     }
 }

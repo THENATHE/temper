@@ -22,6 +22,19 @@ public final class TemperTriggers extends SimpleCriterionTrigger<TemperTriggers.
     public static final TemperTriggers PINNACLE_UPGRADES = register("pinnacle_upgrades");
     /** Pinnacle items carried and worn at once. */
     public static final TemperTriggers PINNACLE_ITEMS = register("pinnacle_items");
+    /** The level that an enchantment just reached through use. */
+    public static final TemperTriggers LEVELED_UP = register("leveled_up");
+    /** The same, for one that has no higher level. */
+    public static final TemperTriggers MAXIMUM = register("maximum");
+    public static final TemperTriggers READY_ITEM = register("ready_item");
+    public static final TemperTriggers BEHAVIOUR_PINNACLE = register("behaviour_pinnacle");
+    public static final TemperTriggers LIFTED_CURSE = register("lifted_curse");
+    public static final TemperTriggers BARGAINED = register("bargained");
+    public static final TemperTriggers SWAPPED = register("swapped");
+    public static final TemperTriggers REPAIRED_BROKEN = register("repaired_broken");
+    public static final TemperTriggers FED_BOOK = register("fed_book");
+    public static final TemperTriggers USED_KIT = register("used_kit");
+    public static final TemperTriggers GILDED = register("gilded");
 
     public record AtLeast(Optional<Holder<LootItemCondition>> player, int count) implements SimpleInstance {
         public static final Codec<AtLeast> CODEC = RecordCodecBuilder.create(fields -> fields.group(

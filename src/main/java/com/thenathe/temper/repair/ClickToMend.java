@@ -1,8 +1,10 @@
 package com.thenathe.temper.repair;
 
+import com.thenathe.temper.advancement.Milestones;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.curse.Curses;
+import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingRepair;
 import com.thenathe.temper.history.HistoryKeeper;
 import java.util.Map;
@@ -67,12 +69,17 @@ public final class ClickToMend {
     private static void mend(ServerPlayer player, ItemStack item, int experience) {
         int asInVanilla = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), item, experience);
         int durability = MendingRepair.durabilityFor(player.level(), item, experience, asInVanilla);
+        boolean wasBroken = BrokenItems.isBroken(item);
         int repaired = Math.min(durability, item.getDamageValue());
         item.setDamageValue(item.getDamageValue() - repaired);
         int tick = player.level().getServer().getTickCount();
         Integer last = LAST_USE.put(player, tick);
-        if (last == null || tick - last > TICKS_BETWEEN_REPAIRS) {
+        boolean isNewRepair = last == null || tick - last > TICKS_BETWEEN_REPAIRS;
+        if (isNewRepair) {
             HistoryKeeper.noteRepair(item);
+        }
+        if (isNewRepair || wasBroken) {
+            Milestones.repaired(player, item, wasBroken);
         }
         player.giveExperiencePoints(-Experience.spentOn(repaired, durability, experience));
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.2F,

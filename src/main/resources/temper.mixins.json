@@ -109,7 +109,10 @@
         "DeedPiercingWeaponMixin",
         "DeedPlayerMixin",
         "DeedThrownTridentMixin",
-        "ServerPlayerGameModeAccessor"
+        "ServerPlayerGameModeAccessor",
+        "CommandsMixin",
+        "PlayerAdvancementsAccessor",
+        "PlayerAdvancementsMixin"
     ],
     "injectors": {
         "defaultRequire": 1

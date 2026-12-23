@@ -1,0 +1,19 @@
+{
+  "parent": "temper:root",
+  "criteria": {
+    "done": {
+      "trigger": "temper:bargained"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:wither_skeleton_skull"
+    },
+    "title": {
+      "translate": "advancements.temper.bargain.title"
+    },
+    "description": {
+      "translate": "advancements.temper.bargain.description"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.thenathe.temper.station;
 
 import com.thenathe.temper.TemperComponents;
+import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.curse.CurseBargain;
@@ -11,6 +12,7 @@ import java.util.Map;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
@@ -67,6 +69,9 @@ public final class CurseCleanser {
     public static void giveEchoShard(ItemStack cursed, Player player) {
         if (!CurseBargain.isBargained(cursed)) {
             player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            TemperTriggers.LIFTED_CURSE.trigger(serverPlayer, 1);
         }
     }
 

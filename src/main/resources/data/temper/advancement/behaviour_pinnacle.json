@@ -1,0 +1,25 @@
+{
+  "parent": "temper:pinnacle",
+  "criteria": {
+    "done": {
+      "trigger": "temper:behaviour_pinnacle"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.temper.behaviour_pinnacle.title"
+    },
+    "description": {
+      "translate": "advancements.temper.behaviour_pinnacle.description",
+      "with": [
+        {
+          "keybind": "key.temper.show_descriptions"
+        }
+      ]
+    },
+    "frame": "goal"
+  }
+}

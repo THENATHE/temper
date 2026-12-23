@@ -1,0 +1,19 @@
+{
+  "parent": "temper:root",
+  "criteria": {
+    "done": {
+      "trigger": "temper:repaired_broken"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:anvil"
+    },
+    "title": {
+      "translate": "advancements.temper.repair_broken.title"
+    },
+    "description": {
+      "translate": "advancements.temper.repair_broken.description"
+    }
+  }
+}

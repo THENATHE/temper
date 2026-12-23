@@ -2,6 +2,7 @@ package com.thenathe.temper.table;
 
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.advancement.Milestones;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.compat.TaxFreeLevels;
 import com.thenathe.temper.curse.CurseBargain;
@@ -239,6 +240,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         ItemStack payment = table.getItem(INGREDIENT_SLOT);
         int levels = player.hasInfiniteMaterials() ? 0 : choice.levels();
         boolean cursed = isBargaining();
+        boolean wasReady = Milestones.isReady(player, item);
 
         TaxFreeLevels.forgetLevelRequirement();
         // The vanilla way of paying a table, which other mods build on.
@@ -253,12 +255,14 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         if (cursed) {
             CurseBargain.seal(item, player.registryAccess(), player.getRandom());
             endBargain();
+            TemperTriggers.BARGAINED.trigger(player, 1);
         }
         table.setItem(ITEM_SLOT, item);
 
         player.awardStat(Stats.ENCHANT_ITEM);
         CriteriaTriggers.ENCHANTED_ITEM.trigger(player, item, levels);
         playSound(SoundEvents.ENCHANTMENT_TABLE_USE, (cursed ? 0.5F : 0.9F) + player.getRandom().nextFloat() * 0.1F);
+        Milestones.becameReady(player, item, wasReady);
     }
 
     private void move(ServerPlayer player, Holder<Enchantment> enchantment) {
@@ -280,6 +284,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
     private void transfer(ServerPlayer player, TableChoice choice) {
         ItemStack from = table.getItem(ITEM_SLOT);
         ItemStack to = table.getItem(INGREDIENT_SLOT);
+        boolean wasReady = Milestones.isReady(player, to);
         TaxFreeLevels.forgetLevelRequirement();
         player.onEnchantmentPerformed(to, player.hasInfiniteMaterials() ? 0 : choice.levels());
         EnchantmentTransfer.move(from, to, choice.enchantment(), !choice.conflicts().isEmpty(), player.registryAccess());
@@ -287,12 +292,14 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         table.setItem(INGREDIENT_SLOT, to);
         TemperTriggers.MOVED_ENCHANTMENT.trigger(player, 1);
         playSound(SoundEvents.GRINDSTONE_USE, 1.0F);
+        Milestones.becameReady(player, to, wasReady);
     }
 
     private void feed(ServerPlayer player, Holder<Enchantment> enchantment) {
         ItemStack item = table.getItem(ITEM_SLOT);
         table.setItem(INGREDIENT_SLOT, BookFeeding.feed(player, item, table.getItem(INGREDIENT_SLOT), enchantment));
         table.setItem(ITEM_SLOT, item);
+        TemperTriggers.FED_BOOK.trigger(player, 1);
         playSound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.2F + player.getRandom().nextFloat() * 0.1F);
     }
 

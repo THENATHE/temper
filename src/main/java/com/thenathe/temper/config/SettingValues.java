@@ -40,6 +40,11 @@ public final class SettingValues {
         return result;
     }
 
+    /** Reads one setting from what an operator typed. */
+    <T> SettingValues parsing(Setting<T> setting, String text) {
+        return with(setting, setting.parse(text));
+    }
+
     private <T> SettingValues copying(Setting<T> setting, SettingValues source) {
         return with(setting, source.get(setting));
     }

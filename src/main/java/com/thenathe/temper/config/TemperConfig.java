@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
@@ -72,14 +73,22 @@ public final class TemperConfig {
 
     /** @throws JsonParseException with the reason, and nothing changed, if the value doesn't go with the other settings */
     public static <T> void change(Setting<T> setting, T value) {
-        SettingValues changed = saved.with(setting, value);
+        changeAll(saved.with(setting, value), List.of(setting));
+    }
+
+    /**
+     * Takes these settings from {@code changed}.
+     *
+     * @throws JsonParseException with the reason, and nothing changed, if the values don't go together
+     */
+    public static void changeAll(SettingValues changed, Collection<Setting<?>> settings) {
         String contradiction = SettingRules.contradiction(changed);
         if (contradiction != null) {
             throw new JsonParseException(contradiction);
         }
         saved = changed;
         running = saved.keepingLoadedFrom(running);
-        save(setting);
+        save(settings);
     }
 
     /** True if the file holds a value the running world hasn't taken up yet. */
@@ -128,8 +137,15 @@ public final class TemperConfig {
         throw new JsonParseException("the file isn't a JSON object");
     }
 
-    /** Only the changed setting is written, so a mistake elsewhere in the file stays there to be put right. */
-    private static void save(Setting<?> changed) {
+    /** The same with no world loaded, for the settings with these keys. All of them apply at once. */
+    public static void changeBetweenWorlds(SettingValues changed, Collection<String> keys) {
+        List<Setting<?>> settings = Settings.ALL.stream().filter(setting -> keys.contains(setting.key())).toList();
+        changeAll(changed, settings);
+        running = saved;
+    }
+
+    /** Only the changed settings are written, so a mistake elsewhere in the file stays there to be put right. */
+    private static void save(Collection<Setting<?>> changed) {
         JsonObject json = new JsonObject();
         try {
             if (Files.isRegularFile(file())) {
@@ -139,7 +155,9 @@ public final class TemperConfig {
             LOGGER.warn("Couldn't read {} before saving; not saving over it", file(), failure);
             return;
         }
-        saved.writeOne(changed, json);
+        for (Setting<?> setting : changed) {
+            saved.writeOne(setting, json);
+        }
         write(json);
     }
 

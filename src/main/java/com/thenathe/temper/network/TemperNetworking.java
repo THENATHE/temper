@@ -2,17 +2,21 @@ package com.thenathe.temper.network;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.config.SettingChanges;
 import com.thenathe.temper.config.SettingValues;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TemperTableMenu;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -22,10 +26,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 
-/** The messages Temper sends: the server's settings, a level gained, and what the player picks at the table or swaps. */
+/** The messages Temper sends: the server's settings and changes to them, what happened to an item, and what the player picks at the table or swaps. */
 public final class TemperNetworking {
     private static final Gson GSON = new Gson();
     private static final int MAX_JSON_LENGTH = 1 << 18;
@@ -94,17 +99,86 @@ public final class TemperNetworking {
         }
     }
 
+    /** Something small happened that the player's game can play a sound for. */
+    public enum Feedback {
+        REPAIRED,
+        /** Repaired after it was broken. */
+        RESTORED,
+        /** Ready for a pinnacle upgrade. */
+        READY;
+
+        private static final StreamCodec<ByteBuf, Feedback> CODEC =
+                ByteBufCodecs.idMapper(ByIdMap.continuous(Feedback::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), Feedback::ordinal);
+    }
+
+    public record FeedbackPayload(Feedback feedback, Component itemName) implements CustomPacketPayload {
+        public static final Type<FeedbackPayload> TYPE = new Type<>(Temper.id("feedback"));
+        static final StreamCodec<RegistryFriendlyByteBuf, FeedbackPayload> CODEC = StreamCodec.composite(
+                Feedback.CODEC, FeedbackPayload::feedback,
+                ComponentSerialization.TRUSTED_STREAM_CODEC, FeedbackPayload::itemName,
+                FeedbackPayload::new);
+
+        @Override
+        public Type<FeedbackPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** What the server's file says, which the settings screen shows. {@link SettingsPayload} has what is in use. */
+    public record SavedSettingsPayload(String json) implements CustomPacketPayload {
+        public static final Type<SavedSettingsPayload> TYPE = new Type<>(Temper.id("saved_settings"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SavedSettingsPayload> CODEC =
+                ByteBufCodecs.stringUtf8(MAX_JSON_LENGTH).<RegistryFriendlyByteBuf>cast().map(SavedSettingsPayload::new, SavedSettingsPayload::json);
+
+        @Override
+        public Type<SavedSettingsPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Whether the player may change the server's settings. Sent whenever the game sends which commands they may use. */
+    public record SettingsAccessPayload(boolean mayChange) implements CustomPacketPayload {
+        public static final Type<SettingsAccessPayload> TYPE = new Type<>(Temper.id("settings_access"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SettingsAccessPayload> CODEC =
+                ByteBufCodecs.BOOL.<RegistryFriendlyByteBuf>cast().map(SettingsAccessPayload::new, SettingsAccessPayload::mayChange);
+
+        @Override
+        public Type<SettingsAccessPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Settings that somebody changed on their screen, and only those. The server asks whether they may. */
+    public record ChangeSettingsPayload(String json) implements CustomPacketPayload {
+        public static final Type<ChangeSettingsPayload> TYPE = new Type<>(Temper.id("change_settings"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ChangeSettingsPayload> CODEC =
+                ByteBufCodecs.stringUtf8(MAX_JSON_LENGTH).<RegistryFriendlyByteBuf>cast().map(ChangeSettingsPayload::new, ChangeSettingsPayload::json);
+
+        @Override
+        public Type<ChangeSettingsPayload> type() {
+            return TYPE;
+        }
+    }
+
     private TemperNetworking() {
     }
 
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(LevelUpPayload.TYPE, LevelUpPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(FeedbackPayload.TYPE, FeedbackPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SavedSettingsPayload.TYPE, SavedSettingsPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SettingsAccessPayload.TYPE, SettingsAccessPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().registerLarge(ChangeSettingsPayload.TYPE, ChangeSettingsPayload.CODEC, 4 * MAX_JSON_LENGTH);
+        ServerPlayNetworking.registerGlobalReceiver(ChangeSettingsPayload.TYPE, (changes, context) -> changeSettings(context.player(), changes));
         PayloadTypeRegistry.serverboundPlay().register(ChooseEnchantmentPayload.TYPE, ChooseEnchantmentPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SwapEnchantmentPayload.TYPE, SwapEnchantmentPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SwapEnchantmentPayload.TYPE,
                 (swap, context) -> EnchantmentSwaps.request(context.player(), swap.containerId(), swap.slot(), swap.enchantment()));
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendSettings(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            sendSettings(handler.player);
+            sendAccess(handler.player);
+        });
         ServerPlayNetworking.registerGlobalReceiver(ChooseEnchantmentPayload.TYPE, (choice, context) -> {
             ServerPlayer player = context.player();
             if (player.containerMenu instanceof TemperTableMenu table && table.containerId == choice.containerId() && !player.isSpectator()) {
@@ -120,6 +194,33 @@ public final class TemperNetworking {
     private static void sendSettings(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, SettingsPayload.TYPE)) {
             ServerPlayNetworking.send(player, new SettingsPayload(GSON.toJson(TemperConfig.values().writeInto(new JsonObject()))));
+        }
+        if (ServerPlayNetworking.canSend(player, SavedSettingsPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new SavedSettingsPayload(GSON.toJson(TemperConfig.saved().writeInto(new JsonObject()))));
+        }
+    }
+
+    public static void sendAccess(ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, SettingsAccessPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new SettingsAccessPayload(SettingChanges.mayChange(player)));
+        }
+    }
+
+    public static void changeSettings(ServerPlayer player, ChangeSettingsPayload changes) {
+        if (!SettingChanges.mayChange(player)) {
+            player.sendSystemMessage(Component.translatable("temper.settings.not_allowed").withStyle(ChatFormatting.RED));
+            return;
+        }
+        try {
+            SettingChanges.apply(player.createCommandSourceStack(), TemperConfig.parse(changes.json()));
+        } catch (JsonParseException problem) {
+            player.sendSystemMessage(Component.translatable("commands.temper.set.invalid", problem.getMessage()).withStyle(ChatFormatting.RED));
+        }
+    }
+
+    public static void sendFeedback(ServerPlayer player, Feedback feedback, ItemStack item) {
+        if (ServerPlayNetworking.canSend(player, FeedbackPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new FeedbackPayload(feedback, item.getHoverName()));
         }
     }
 

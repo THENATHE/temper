@@ -1,0 +1,19 @@
+{
+  "parent": "temper:root",
+  "criteria": {
+    "done": {
+      "trigger": "temper:used_kit"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "temper:field_repair_kit"
+    },
+    "title": {
+      "translate": "advancements.temper.field_repair_kit.title"
+    },
+    "description": {
+      "translate": "advancements.temper.field_repair_kit.description"
+    }
+  }
+}

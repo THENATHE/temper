@@ -1,6 +1,8 @@
 package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.thenathe.temper.advancement.TemperTriggers;
+import com.thenathe.temper.gilded.GildedUpgrade;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.station.CurseCleanser;
 import com.thenathe.temper.station.StationSlots;
@@ -72,6 +74,9 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
             callback.cancel();
         } else if (player instanceof ServerPlayer serverPlayer) {
             Pinnacle.complete(serverPlayer, carried);
+            if (inputSlots.getItem(SmithingMenu.TEMPLATE_SLOT).is(GildedUpgrade.TEMPLATE)) {
+                TemperTriggers.GILDED.trigger(serverPlayer, 1);
+            }
         }
     }
 }

@@ -333,16 +333,28 @@ public final class Pinnacle {
             TaxFreeLevels.pay(player, price);
         }
         TemperTriggers.PINNACLE_UPGRADES.trigger(player, history.upgrades());
+        boolean hasNewBehaviour = after.active().entrySet().stream()
+                .anyMatch(entry -> !entry.getValue().equals(before.active().get(entry.getKey()))
+                        && entry.getValue() > TRAITS.maxLevel(entry.getKey()) && BehaviourPinnacles.replacesLevel(entry.getKey(), stack));
+        if (hasNewBehaviour) {
+            TemperTriggers.BEHAVIOUR_PINNACLE.trigger(player, 1);
+        }
         Temper.LOGGER.debug("{} made a pinnacle upgrade for {} levels", player.getPlainTextName(), price);
     }
 
     /** Counts what the player carries and wears, for the advancement that asks for a full set. */
     public static void countCarried(ServerPlayer player) {
         int count = 0;
+        boolean ready = false;
         for (ItemStack stack : player.getInventory()) {
             if (isPinnacle(stack)) {
                 count++;
             }
+            ready |= isReady(stack, player.registryAccess());
+        }
+        // Items can get ready without their owner seeing it, or have been ready since before there was an advancement.
+        if (ready) {
+            TemperTriggers.READY_ITEM.trigger(player, 1);
         }
         if (count > 0) {
             TemperTriggers.PINNACLE_ITEMS.trigger(player, count);

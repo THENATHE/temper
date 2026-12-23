@@ -1,0 +1,23 @@
+{
+  "parent": "temper:maximum",
+  "criteria": {
+    "done": {
+      "trigger": "temper:ready_item"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_chestplate",
+      "components": {
+        "minecraft:enchantment_glint_override": true
+      }
+    },
+    "title": {
+      "translate": "advancements.temper.ready.title"
+    },
+    "description": {
+      "translate": "advancements.temper.ready.description"
+    },
+    "frame": "goal"
+  }
+}

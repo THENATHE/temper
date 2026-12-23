@@ -1,6 +1,7 @@
 package com.thenathe.temper.repair;
 
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import java.util.List;
@@ -59,6 +60,7 @@ public final class FieldRepairKit extends Item {
             piece.ifPresent(found -> found.material().consume(1, player));
             CarriedMaterial.restore(serverPlayer, item, RepairMath.partOf(full, TemperConfig.get(Settings.FIELD_REPAIR_PERCENT)));
             level.playSound(null, player.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.6F, 1.3F);
+            TemperTriggers.USED_KIT.trigger(serverPlayer, 1);
             player.awardStat(Stats.ITEM_USED.get(this));
             ItemStack kit = player.getItemInHand(hand);
             player.getCooldowns().addCooldown(kit, TICKS_BETWEEN_USES);

@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:story/enchant_item",
+  "parent": "temper:ready",
   "criteria": {
     "done": {
       "trigger": "temper:pinnacle_upgrades",
