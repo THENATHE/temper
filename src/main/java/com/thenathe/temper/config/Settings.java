@@ -69,6 +69,11 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** How far any smash attack counts as having fallen, at least, once Density has its pinnacle. */
+    public static final Setting<Double> PINNACLE_DENSITY_FLOOR = Setting.decimal("pinnacle_density_floor", 4.0, 0, 100);
+    /** How often an axe with Beheading takes a head. */
+    public static final Setting<Integer> PINNACLE_BEHEADING_PERCENT = Setting.number("pinnacle_beheading_percent", 5, 0, 100);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -77,7 +82,8 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())
