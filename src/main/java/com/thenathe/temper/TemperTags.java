@@ -46,6 +46,8 @@ public final class TemperTags {
     public static final TagKey<Enchantment> ON_BOWS = enchantment("on_bows");
     public static final TagKey<Enchantment> ON_CROSSBOWS = enchantment("on_crossbows");
     public static final TagKey<Enchantment> ON_ANIMAL_ARMOR = enchantment("on_animal_armor");
+    /** What animals' armour needs for a pinnacle upgrade. Anything else it can take, from Temper or elsewhere, is a choice. */
+    public static final TagKey<Enchantment> NEEDED_ON_ANIMAL_ARMOR = enchantment("needed_on_animal_armor");
 
     private TemperTags() {
     }

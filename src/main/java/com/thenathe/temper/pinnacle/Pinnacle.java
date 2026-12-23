@@ -159,10 +159,13 @@ public final class Pinnacle {
         return (stack.isDamageableItem() || stack.is(TemperTags.ANIMAL_ARMOR)) && stack.getMaxStackSize() == 1;
     }
 
-    /** Animals' armour has only what Temper lets it take; on other items those extras are a choice. */
+    /** What Temper lets items take on top is a choice, except on animals' armour, where a tag says what is needed. */
     private static boolean isApplicable(ItemStack stack, Holder<Enchantment> enchantment) {
-        return enchantment.value().canEnchant(stack)
-                || stack.is(TemperTags.ANIMAL_ARMOR) && WiderEnchantments.isOnlyAcceptedHere(stack, enchantment);
+        boolean fits = enchantment.value().canEnchant(stack);
+        if (stack.is(TemperTags.ANIMAL_ARMOR)) {
+            return enchantment.is(TemperTags.NEEDED_ON_ANIMAL_ARMOR) && (fits || WiderEnchantments.isOnlyAcceptedHere(stack, enchantment));
+        }
+        return fits;
     }
 
     private static List<Holder<Enchantment>> applicable(ItemStack stack, HolderLookup.Provider registries) {
