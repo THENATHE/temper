@@ -16,6 +16,9 @@ For whoever works on the code next. The README describes what players see.
 | `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
 | `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
+| `deeds` | What enchantments are there for: `Deed` names it, `DeedRules` gives the points, the rest notices it happen |
+| `gilded` | The template and recipe that make gold gear netherite |
+| `history` | What named items remember, and when it is written |
 | `compat` | Tax Free Levels, by reflection |
 | `mixin` | Thin hooks into the game. Rules belong in the packages above. |
 
@@ -24,7 +27,7 @@ For whoever works on the code next. The README describes what players see.
 On items: `temper:progress` (points by enchantment id), `temper:pinnacle_history` (number of upgrades) and
 `temper:unidentified`, `temper:resting_enchantments` (levels by enchantment id; their progress stays in `temper:progress`) and
 `temper:block_data_seal`. All fields are optional when read, so later versions can add to them. `temper:pinnacle_preview`
-only marks the item in a smithing table's result slot.
+only marks the item in a smithing table's result slot. `temper:history` is four counts and a name, on named gear only.
 
 In the world: `temper:block_data_seal`, the secret that the seals are made with.
 
@@ -63,8 +66,46 @@ Levelling
 - Flying with wings joined to armour wears a point a second; one in ten of those earns, chosen at random so that nothing
   needs storing.
 - The data pack tag `temper:keeps_vanilla_levels` exempts enchantments from levelling. `temper:levels_at_basic_rate`,
-  `temper:levels_as_armor` and `temper:starts_at_maximum` do the same for items. There is no list of which kinds of use
-  count for which enchantment.
+  `temper:levels_as_armor` and `temper:starts_at_maximum` do the same for items. `temper:levels_as_gold` is the gear that
+  `gold_levels_faster` is about.
+
+Deeds
+- `wear` works as it did before there were deeds. In `deeds` an enchantment without a rule goes by wear, so another mod's
+  enchantment is never stuck. In `both` everything earns from wear, and deeds come on top.
+- A new enchantment needs one line, `DeedRules.add(KEY, Deed.KILL, 4)`. A new kind of deed is `new Deed("name")` and a call
+  of `Deeds.report(deed, stack, times, doer)` where it happens.
+- An arrow only carries a copy of its bow, so the bow is looked for in the shooter's hands and then in the inventory.
+- What happens on the way (Soul Speed, Depth Strider and so on) is looked at once a second, and only if deeds count.
+
+Books at the table
+- A book is worth a share of the next level and not a number of points, so it is worth the same on any gear. The share is smaller
+  for what any table sells, or shelves of cheap books would replace using the item.
+- The level of the book doesn't count, as Temper's own books are all level I. Resting enchantments have to be swapped in first.
+- With a grindstone in reach, an enchantment on both the item and the book is fed, and any other still moves onto the book.
+
+Broken items without Mending
+- `broken_for_all` and the Mending modes that keep items refuse each other in both directions. A file with both has
+  `broken_for_all` read as off. What counts for wear is the mode the world runs on, not one waiting for the next load.
+
+Never wearing out
+- An item is repaired when an enchantment change brings it to the level, and otherwise when it is next carried or worn. One in a
+  chest keeps its bar until then.
+- With `pvp_armor_wear`, armour a player wears is worn by hits the game puts down to another player: blows, arrows, tridents,
+  fireworks and TNT. Pets, the wearer's own attacks and harm nobody is named for, such as poured lava, don't count. Those hits wear
+  a fifth, what Unbreaking V lets through when it isn't perfect.
+
+Gilded Upgrade
+- The recipe copies every component, as the game does from diamond to netherite, so what other mods put on the item stays. The
+  number of points lost stays too, not the share.
+- Netherite needs many times the points of gold. Progress is fitted to it so that each bar stays as full as it was.
+
+Item history
+- Blocks and kills are held in memory and written after five seconds, when the item leaves the hands, and before a click, a throw,
+  a death or a disconnect. A crash loses those seconds.
+- A change to the held item makes the client start its block over, so nothing is written while a block is being mined. It is
+  written as the next one breaks, when the durability changes anyway.
+- "Named by" is whoever first named it in an anvil. The game doesn't say who crafted something, and storing that on every item
+  would stop them from stacking and fill the world with data.
 
 Swapping
 - One enchantment can rest several: Riptide rests both Loyalty and Channeling. Anything at rest wakes once nothing active

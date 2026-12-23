@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Items and settings from 0.3.0 carry over unchanged.
+
+- `feed_books`, on by default: at the enchanting table, a book of what an item already has can be used up for progress.
+- `progress_source`: enchantments level from wear, from what they are there for (`deeds`), or from `both`. `wear` is the default.
+- `gold_levels_faster`, on by default: gold gear needs half the points.
+- `gilded_upgrade`, on by default: a smithing template from bastion treasure chests makes gold gear netherite and keeps everything on it.
+- `item_history`, on by default: named gear remembers what it mined, killed, and how often it was repaired and broken.
+- An item that reaches the Unbreaking level that never wears is repaired in full, as are those that already have it.
+- `broken_for_all`, off by default: every item stays when it breaks, while Mending is `vanilla` or `off`.
+- `pvp_armor_wear`, off by default: only hits from other players wear armour with Unbreaking V, and can break it.
+
 ## 0.3.0+26.4
 
 Items and settings from earlier versions carry over unchanged.
