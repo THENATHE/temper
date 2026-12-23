@@ -23,6 +23,10 @@ public record TableChoice(Holder<Enchantment> enchantment, int levels, int books
         NEEDS_PAYMENT,
         NEEDS_BOOKS,
         NEEDS_LEVELS,
+        /** Above its maximum on the item it would come from. */
+        RAISED,
+        /** The other item is cursed. */
+        CURSED_TARGET,
         /** Not known yet: its book has to stand in a chiseled bookshelf nearby. */
         LOCKED
     }

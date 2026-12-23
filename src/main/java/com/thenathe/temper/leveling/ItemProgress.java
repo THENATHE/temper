@@ -166,6 +166,13 @@ public final class ItemProgress {
         }
     }
 
+    /** Sets how far an enchantment on the item, active or at rest, is towards its next level. */
+    public static void put(ItemStack stack, ResourceKey<Enchantment> enchantment, int points) {
+        Map<ResourceKey<Enchantment>, Integer> all = new HashMap<>(get(stack).points());
+        all.put(enchantment, points);
+        set(stack, all);
+    }
+
     public static void forget(ItemStack stack, ResourceKey<Enchantment> enchantment) {
         Map<ResourceKey<Enchantment>, Integer> points = new HashMap<>(get(stack).points());
         points.remove(enchantment);

@@ -17,4 +17,14 @@ public final class RepairMath {
     public static int unitsFor(int damage, int maxDurability, int units) {
         return damage <= 0 ? 0 : Math.ceilDiv(damage, perUnit(maxDurability, units));
     }
+
+    /** A percentage of some durability, but always at least one point. */
+    public static int partOf(int durability, int percent) {
+        return (int) Math.max(1, (long) durability * percent / 100);
+    }
+
+    /** What is left of some pieces of material in a worn item, rounded to the nearest piece and never more than went in. */
+    public static int shareLeft(int pieces, int percent, int durabilityLeft, int maxDurability) {
+        return (int) Math.min(pieces, Math.round((double) pieces * percent * durabilityLeft / (100.0 * maxDurability)));
+    }
 }

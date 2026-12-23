@@ -25,6 +25,8 @@ final class ClientSettings {
     private int progressBarWidth = 32;
     @SerializedName("level_up_notice")
     boolean levelUpNotice = true;
+    @SerializedName("show_prior_work")
+    boolean showPriorWork = true;
 
     static ClientSettings get() {
         if (current == null) {

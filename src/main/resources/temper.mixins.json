@@ -38,6 +38,7 @@
         "SkeletonTrapGoalMixin",
         "SmithingMenuMixin",
         "StructureStartMixin",
+        "StonecutterMenuMixin",
         "TagLoaderMixin",
         "TripWireBlockMixin",
         "VillagerMixin",

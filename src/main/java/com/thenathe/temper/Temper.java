@@ -15,6 +15,10 @@ import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRecipe;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
 import com.thenathe.temper.pinnacle.behaviour.WornPinnacles;
+import com.thenathe.temper.repair.AnvilBlockRepair;
+import com.thenathe.temper.repair.ClickToMend;
+import com.thenathe.temper.repair.FieldRepairKit;
+import com.thenathe.temper.repair.MendingFromMaterial;
 import com.thenathe.temper.table.TemperTableMenu;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -52,6 +56,10 @@ public final class Temper implements ModInitializer {
         AddedRolls.register();
         WornPinnacles.register();
         FreezeEffect.register();
+        FieldRepairKit.register();
+        AnvilBlockRepair.register();
+        ClickToMend.register();
+        MendingFromMaterial.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> TemperCommand.register(dispatcher));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)

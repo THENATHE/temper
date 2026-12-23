@@ -10,6 +10,8 @@ import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.durability.WolfArmor;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.LootEnchantments;
+import com.thenathe.temper.repair.MendingFromMaterial;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -65,6 +67,14 @@ public abstract class ItemStackMixin {
     private void temper$stayWhenBroken(ItemStack stack, int amount, Operation<Void> original) {
         if (!BrokenItems.staysWhenBroken(stack)) {
             original.call(stack, amount);
+        }
+    }
+
+    /** An item that Mending can repair from carried material doesn't have to break for it. */
+    @Inject(method = "applyDamage", at = @At("HEAD"), cancellable = true)
+    private void temper$repairBeforeBreaking(int newDamage, @Nullable ServerPlayer player, Consumer<ItemStack> onBreak, CallbackInfo callback) {
+        if (player != null && MendingFromMaterial.saveFromBreaking(player, temper$self(), newDamage)) {
+            callback.cancel();
         }
     }
 

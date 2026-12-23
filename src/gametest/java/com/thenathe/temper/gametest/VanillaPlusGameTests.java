@@ -11,7 +11,11 @@ import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
+import com.thenathe.temper.repair.FieldRepairKit;
+import com.thenathe.temper.repair.MendingFromMaterial;
+import com.thenathe.temper.station.Salvage;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import com.thenathe.temper.table.TemperTableMenu;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -133,6 +137,46 @@ public class VanillaPlusGameTests {
                 bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra on its own" + order);
             }
         });
+    }
+
+    @GameTest
+    public void aJoinedElytraSurvivesTheOtherRepairs(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(values -> values.with(Settings.MENDING_FROM_MATERIAL, true).with(Settings.MENDING, MendingMode.KEEPS), () -> {
+            ItemStack chestplate = usedChestplate(bench);
+            chestplate.setDamageValue(300);
+            ItemStack elytra = usedElytra(bench);
+            ItemStack joined = join(bench, chestplate, elytra);
+            bench.isTrue(Salvage.yields(joined).isEmpty(), "a joined chestplate shouldn't be salvaged");
+            bench.isTrue(SalvageGameTests.stonecutter(bench, joined.copy()).getVisibleRecipes().isEmpty(), "a stonecutter should offer nothing for it");
+
+            bench.player.getInventory().clearContent();
+            bench.player.setItemSlot(EquipmentSlot.CHEST, joined);
+            bench.player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 1));
+            MendingFromMaterial.repairEquipment(bench.player);
+            bench.equal(joined.getDamageValue(), 300 - Math.ceilDiv(joined.getMaxDamage(), 3), "damage after a diamond");
+            bench.player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            joined.setDamageValue(300);
+            bench.player.setItemSlot(EquipmentSlot.OFFHAND, joined);
+            ItemStack kit = bench.hold(new ItemStack(FieldRepairKit.ITEM));
+            bench.player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 1));
+            bench.player.gameMode.useItem(bench.player, helper.getLevel(), kit, InteractionHand.MAIN_HAND);
+            bench.equal(joined.getDamageValue(), 300 - Math.ceilDiv(joined.getMaxDamage(), 3) / 2, "damage after the kit");
+            bench.player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+
+            TemperTableMenu menu = TransferGameTests.table(bench, joined.copy(), new ItemStack(Items.IRON_CHESTPLATE));
+            menu.choose(bench.player, bench.enchantment(Enchantments.THORNS));
+            ItemStack given = menu.getSlot(0).getItem();
+            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.THORNS), 2, "Thorns off the joined chestplate");
+            menu = TransferGameTests.table(bench, menu.getSlot(1).getItem().copy(), given.copy());
+            menu.choose(bench.player, bench.enchantment(Enchantments.THORNS));
+            ItemStack returned = menu.getSlot(1).getItem();
+            bench.equal(bench.level(returned, Enchantments.THORNS), 2, "Thorns back on the joined chestplate");
+
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.GRINDSTONE);
+            ItemStack back = separate(bench, returned);
+            bench.isTrue(back.is(Items.NETHERITE_CHESTPLATE) && Pinnacle.isPinnacle(back), "the chestplate should still be upgraded");
+            bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra should come back as it was");
+        }));
     }
 
     static void fly(Bench bench, ItemStack worn, int seconds) {

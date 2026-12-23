@@ -163,13 +163,18 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         return TableChoices.isMoving(table.getItem(INGREDIENT_SLOT), surroundings, player);
     }
 
+    /** Whether the second slot holds another item that an enchantment can move onto. */
+    public boolean isTransferring() {
+        return EnchantmentTransfer.isTransferring(table.getItem(ITEM_SLOT), table.getItem(INGREDIENT_SLOT), surroundings, player);
+    }
+
     public List<TableChoice> choices() {
         return TableChoices.list(player, table.getItem(ITEM_SLOT), table.getItem(INGREDIENT_SLOT), surroundings, isBargaining());
     }
 
     /** The curses one of which would come with a bargain; empty if the table makes none for this item. */
     public List<Holder<Enchantment>> possibleCurses() {
-        return isMoving() ? List.of() : CurseBargain.possible(table.getItem(ITEM_SLOT), player.registryAccess());
+        return isMoving() || isTransferring() ? List.of() : CurseBargain.possible(table.getItem(ITEM_SLOT), player.registryAccess());
     }
 
     public boolean isBargaining() {
@@ -190,7 +195,8 @@ public final class TemperTableMenu extends AbstractContainerMenu {
     }
 
     private boolean isIngredient(ItemStack stack) {
-        return stack.is(TemperTags.TABLE_PAYMENT) || TableChoices.isBook(stack) && canMove() && hasSomethingToMove();
+        return stack.is(TemperTags.TABLE_PAYMENT) || TableChoices.isBook(stack) && canMove() && hasSomethingToMove()
+                || EnchantmentTransfer.canReceive(stack) && canMove() && EnchantmentTransfer.canGive(table.getItem(ITEM_SLOT));
     }
 
     private boolean hasSomethingToMove() {
@@ -215,6 +221,8 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         }
         if (isMoving()) {
             move(player, enchantment);
+        } else if (isTransferring()) {
+            transfer(player, choice.get());
         } else {
             enchant(player, choice.get());
         }
@@ -266,6 +274,18 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         playSound(SoundEvents.GRINDSTONE_USE, 1.0F);
     }
 
+    private void transfer(ServerPlayer player, TableChoice choice) {
+        ItemStack from = table.getItem(ITEM_SLOT);
+        ItemStack to = table.getItem(INGREDIENT_SLOT);
+        TaxFreeLevels.forgetLevelRequirement();
+        player.onEnchantmentPerformed(to, player.hasInfiniteMaterials() ? 0 : choice.levels());
+        EnchantmentTransfer.move(from, to, choice.enchantment(), !choice.conflicts().isEmpty(), player.registryAccess());
+        table.setItem(ITEM_SLOT, from);
+        table.setItem(INGREDIENT_SLOT, to);
+        TemperTriggers.MOVED_ENCHANTMENT.trigger(player, 1);
+        playSound(SoundEvents.GRINDSTONE_USE, 1.0F);
+    }
+
     private static ItemStack asEnchantable(ItemStack stack) {
         return stack.is(Items.BOOK) ? stack.transmuteCopy(Items.ENCHANTED_BOOK) : stack;
     }
@@ -310,7 +330,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
             return moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true);
         }
         boolean waitingToBeMoved = !table.getItem(ITEM_SLOT).isEmpty();
-        if (stack.is(TemperTags.TABLE_PAYMENT) || waitingToBeMoved && TableChoices.isBook(stack) && isIngredient(stack)) {
+        if (stack.is(TemperTags.TABLE_PAYMENT) || waitingToBeMoved && isIngredient(stack)) {
             return moveItemStackTo(stack, INGREDIENT_SLOT, INGREDIENT_SLOT + 1, false);
         }
         return moveItemStackTo(stack, ITEM_SLOT, ITEM_SLOT + 1, false);

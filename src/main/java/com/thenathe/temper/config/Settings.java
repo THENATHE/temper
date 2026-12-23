@@ -123,6 +123,23 @@ public final class Settings {
     public static final Setting<Boolean> LOYALTY_RETURNS_TO_SLOT = Setting.flag("loyalty_returns_to_slot", true);
     public static final Setting<Boolean> IMPALING_HURTS_WET_TARGETS = Setting.flag("impaling_hurts_wet_targets", true);
 
+    /** Whether an anvil refuses work that costs 40 levels or more, as in the unmodded game. */
+    public static final Setting<Boolean> TOO_EXPENSIVE = Setting.flag("too_expensive", false);
+    /** Combining costs by what the finished item has on it, and leaves no trace for the next time. */
+    public static final Setting<Boolean> PRICE_BY_RESULT = Setting.flag("price_by_result", false);
+    public static final Setting<Boolean> ANVIL_BLOCK_REPAIR = Setting.flag("anvil_block_repair", true);
+    public static final Setting<Boolean> FIELD_REPAIR_KIT = Setting.flag("field_repair_kit", true);
+    /** What a piece of material restores with the kit, as a share of what it does in an anvil. */
+    public static final Setting<Integer> FIELD_REPAIR_PERCENT = Setting.number("field_repair_percent", 50, 1, 100);
+    public static final Setting<Boolean> MENDING_FROM_MATERIAL = Setting.flag("mending_from_material", false);
+    public static final Setting<Boolean> CLICK_TO_MEND = Setting.flag("click_to_mend", true);
+    public static final Setting<Boolean> TRANSFER_ENCHANTMENTS = Setting.flag("transfer_enchantments", true);
+    /** Of what the levels would add to the price of combining two items. */
+    public static final Setting<Integer> TRANSFER_PRICE_PERCENT = Setting.number("transfer_price_percent", 100, 0, 1000);
+    public static final Setting<Boolean> SALVAGE = Setting.flag("salvage", true);
+    /** The share of its material that an item without a scratch gives back. */
+    public static final Setting<Integer> SALVAGE_PERCENT = Setting.number("salvage_percent", 50, 0, 100);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -141,7 +158,9 @@ public final class Settings {
             STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS,
             SWORD_ENCHANTMENTS_ON_MACES, SWORD_ENCHANTMENTS_ON_SPEARS, BLUNTED_MACES, SHARED_RANGED_ENCHANTMENTS, ANIMAL_ARMOR_ENCHANTMENTS,
             FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS,
-            WOLF_ARMOR_NEVER_WEARS);
+            WOLF_ARMOR_NEVER_WEARS,
+            TOO_EXPENSIVE, PRICE_BY_RESULT, ANVIL_BLOCK_REPAIR, FIELD_REPAIR_KIT, FIELD_REPAIR_PERCENT, MENDING_FROM_MATERIAL, CLICK_TO_MEND,
+            TRANSFER_ENCHANTMENTS, TRANSFER_PRICE_PERCENT, SALVAGE, SALVAGE_PERCENT);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

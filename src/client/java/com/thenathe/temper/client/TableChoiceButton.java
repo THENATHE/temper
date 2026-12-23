@@ -53,13 +53,14 @@ final class TableChoiceButton extends Button {
     private final boolean cursed;
 
     /** @param curses those one of which comes with the enchantment, if this is a bargain */
-    TableChoiceButton(ItemStack item, TableChoice choice, int booksPresent, OnPress onPress, List<Holder<Enchantment>> curses) {
+    TableChoiceButton(ItemStack item, TableChoice choice, int booksPresent, boolean transferring, OnPress onPress,
+            List<Holder<Enchantment>> curses) {
         super(0, 0, WIDTH, HEIGHT, name(item, choice), onPress, DEFAULT_NARRATION);
         this.choice = choice;
         this.booksPresent = booksPresent;
         this.active = choice.isReady();
         this.cursed = !curses.isEmpty() && !isOnItem(choice) && choice.status() != Status.LOCKED;
-        Component explanation = explain(item, choice, booksPresent);
+        Component explanation = explain(item, choice, booksPresent, transferring);
         if (cursed) {
             Component warning = Component.translatable("temper.table.bargain.warning", EnchantmentTooltips.names(item, curses))
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
@@ -73,7 +74,7 @@ final class TableChoiceButton extends Button {
         return choice.status() == Status.LOCKED ? name.withStyle(style -> style.withFont(UNREADABLE)) : name;
     }
 
-    private static Component explain(ItemStack item, TableChoice choice, int booksPresent) {
+    private static Component explain(ItemStack item, TableChoice choice, int booksPresent, boolean transferring) {
         List<Component> lines = new ArrayList<>();
         Component name = EnchantmentNames.of(item, choice.enchantment());
         if (choice.status() == Status.LOCKED) {
@@ -88,6 +89,8 @@ final class TableChoiceButton extends Button {
             case RESTING -> lines.add(Component.translatable("temper.table.resting").withStyle(ChatFormatting.GRAY));
             case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", EnchantmentTooltips.names(item, choice.conflicts())).withStyle(ChatFormatting.RED));
             case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
+            case RAISED -> lines.add(Component.translatable("temper.table.raised").withStyle(ChatFormatting.RED));
+            case CURSED_TARGET -> lines.add(Component.translatable("temper.table.cursed_target").withStyle(ChatFormatting.RED));
             default -> {
             }
         }
@@ -100,11 +103,18 @@ final class TableChoiceButton extends Button {
                         .withStyle(booksPresent >= choice.books() ? ChatFormatting.GRAY : ChatFormatting.RED));
             }
             if (choice.levels() > 0) {
-                lines.add(Component.translatable(choice.levels() == 1 ? "temper.table.level_needed" : "temper.table.levels_needed", choice.levels())
+                lines.add(levelsNeeded(choice.levels(), transferring)
                         .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
         }
         return CommonComponents.joinLines(lines);
+    }
+
+    /** Only buying takes lapis lazuli as well. */
+    private static MutableComponent levelsNeeded(int levels, boolean transferring) {
+        String key = transferring ? "temper.table.transfer_level" : "temper.table.level_needed";
+        String keyForMore = transferring ? "temper.table.transfer_levels" : "temper.table.levels_needed";
+        return Component.translatable(levels == 1 ? key : keyForMore, levels);
     }
 
     private static boolean isOnItem(TableChoice choice) {
