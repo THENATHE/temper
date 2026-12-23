@@ -78,11 +78,15 @@ public final class Pinnacle {
             return enchantment.is(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING).hasLevels();
         }
 
-        /** Temper's own enchantments, and those on the list of exclusions that an upgrade gives something worth having. */
+        /**
+         * Temper's own enchantments, those on the list of exclusions that an upgrade gives something worth having, and
+         * Soul Speed if the settings say so.
+         */
         @Override
         public boolean isOptional(Holder<Enchantment> enchantment) {
             return mendingHasLevels(enchantment) || CustomEnchantments.isCustom(enchantment)
-                    || isListed(enchantment) && isPickedAnyway(enchantment);
+                    || isListed(enchantment) && isPickedAnyway(enchantment)
+                    || enchantment.is(Enchantments.SOUL_SPEED) && !TemperConfig.get(Settings.PINNACLE_REQUIRES_SOUL_SPEED);
         }
 
         /** Thorns on the list only gains strength on an animal's armour, but its switch lets upgrades pick it there too. */
