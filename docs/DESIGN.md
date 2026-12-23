@@ -76,6 +76,8 @@ Deeds
   enchantment is never stuck. In `both` everything earns from wear, and deeds come on top.
 - A new enchantment needs one line, `DeedRules.add(KEY, Deed.KILL, 4)`. A new kind of deed is `new Deed("name")` and a call
   of `Deeds.report(deed, stack, times, doer)` where it happens.
+- `DeedRules.addAlways` is for what no wear could teach, such as a shield that blocks well or a harness. It counts under every
+  setting.
 - An arrow only carries a copy of its bow, so the bow is looked for in the shooter's hands and then in the inventory.
 - What happens on the way (Soul Speed, Depth Strider and so on) is looked at once a second, and only if deeds count.
 
@@ -118,8 +120,10 @@ Swapping
 - An active enchantment put on by a command that the item already has at rest merges with it at the higher level.
 
 Temper's own enchantments
-- One that is switched off excludes nothing, holds up no upgrade and earns nothing. If something it excludes is added
-  meanwhile, both work once it is switched on again.
+- One that is switched off excludes nothing, holds up no upgrade and earns nothing. If something it excludes joins
+  it meanwhile, it goes to rest with its level and progress, so both never work at once. With swapping on it can be
+  swapped back in, and otherwise it wakes once the other has left.
+- Curses never move off gear, neither onto a book nor onto another item, or a cheap bargain at the table would cost nothing.
 - Loot, table and trades check the switch when they choose, not when the world loads, so it applies at once.
 - Replanting looks for a property called `age` and takes its highest value as ripe. The seed comes from the crop's own drops,
   then from the player's inventory; with neither the spot stays empty. Every crop goes through Fabric's block break events, so
@@ -220,7 +224,12 @@ Item types
   and is back with the setting off. The wolf then takes hits itself, behind the armour's 11 points; in the game the
   armour takes them whole, which without wear would make the wolf immortal.
 - Animals' armour qualifies for an upgrade although it doesn't wear. It needs what is in `temper:needed_on_animal_armor`,
-  one of those that exclude each other. Anything else, other mods' enchantments included, is a choice. The extras on bows, crossbows, axes and the like stay a choice.
+  one of those that exclude each other. Anything else, other mods' enchantments included, is a choice. The extras on bows,
+  crossbows, axes and the like stay a choice. A harness needs nothing, and can be upgraded once something is on it.
+- `temper:takes_pinnacle` is what the smithing table accepts for an upgrade.
+- On an animal, Thorns IV, Soul Speed IV and Feather Falling V are stronger levels without their behaviour, which is about
+  wear or about a player's own movement.
+- Cushion and Swiftness on a chestplate whose elytra was taken off neither hold up an upgrade nor get one.
 - Depth Strider works on horses and wolves as on players. Nautiluses have their own way of swimming that ignores it, so there
   Temper adds 10% speed for each level. Armour with it earns a point for about every 10 blocks swum, with a rider or with
   the owner within 32 blocks.

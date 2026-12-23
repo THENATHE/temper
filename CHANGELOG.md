@@ -1,42 +1,45 @@
 # Changelog
 
-## Unreleased
+## 0.4.0+26.4
 
-- Enchantments of Temper's own, each with a switch: Replanting (`enchantment.replanting`) for hoes and Auto-Smelt
-  (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
-- More of them: Frost for swords and what takes sword enchantments, Cleaving for axes, Reflect, Spikes and Brace for shields,
-  Double Catch, Long Cast and Sear for fishing rods, Cushion for elytra, and Swiftness for elytra, animal armour and
-  harnesses. Cushion and Swiftness also work on a chestplate that Vanilla+ Features joined an elytra to, whichever of the
-  two has them.
-- `swiftness_on_elytra` and `swiftness_on_animal_armor` switch Swiftness off for one kind of item. Beside Vanilla+ Features,
-  items with its Swift Flight get Swiftness at the same level instead.
-- Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
-  spectral arrows.
-- The same for weapons: Flame, Multishot, Channeling, Riptide, Fire Aspect, Bane of Arthropods, Sweeping Edge, Loyalty, Quick
-  Charge, Piercing, Breach, Knockback, Punch, Looting and Density (`pinnacle.<enchantment>`). Sharpness becomes Butcher on
-  swords (`pinnacle.butcher`) and Beheading on axes (`pinnacle.beheading`), and stays a stronger Sharpness on anything else.
-  Fire Aspect, Knockback and Punch still aren't needed for an upgrade, but can now be picked.
-- `pinnacle_density_floor` (4) and `pinnacle_beheading_percent` (5).
-- More of these for armour: Aqua Affinity II, Frost Walker III, Fire Protection V, Thorns IV, Soul Speed IV, Swift Sneak IV,
-  Projectile Protection V, Blast Protection V, Feather Falling V, Depth Strider IV and Respiration IV. For tools and fishing
-  rods: Efficiency VI, Lure IV and Luck of the Sea IV. The numbers are in `fire_protection_lava_seconds` (5),
-  `fire_protection_lava_cooldown` (60) and `frost_walker_crust_seconds` (4). For items that already have such a level, the new
-  behaviour replaces the stronger effect; switch `pinnacle.<enchantment>` off to have that back.
-- `cursed_bargains`, on by default: every curse brings something with it. Binding wears at half rate and stays on through death,
-  and Vanishing's item levels faster. Six new curses, each with a switch: Brittle, Weight, Hunger, Recklessness, Refusal and
+Items and settings from 0.3.0 carry over unchanged. What is new is on by default, unless it says otherwise.
+
+New enchantments, each with a switch (`enchantment.<name>`). An upgrade never needs them, but can pick those with more than
+one level:
+
+- Replanting for hoes, Auto-Smelt for pickaxes, shovels and axes, Frost for swords and what takes sword enchantments, and
+  Cleaving for axes.
+- Reflect, Spikes and Brace for shields. Double Catch, Long Cast and Sear for fishing rods.
+- Cushion for elytra, and Swiftness for elytra, animal armour and harnesses. Both also work on a chestplate that Vanilla+
+  Features joined an elytra to, whichever of the two has them. `swiftness_on_elytra` and `swiftness_on_animal_armor` switch
+  Swiftness off for one kind of item. Beside Vanilla+ Features, items with its Swift Flight get Swiftness at the same level
+  instead.
+
+Upgrades that give an enchantment something new, each with a switch (`pinnacle.<enchantment>`). On items that already have
+such a level, the new behaviour replaces the stronger effect; switch it off to have that back:
+
+- Bows and crossbows: Infinity, Flame, Multishot, Quick Charge, Piercing and Punch.
+- Other weapons: Channeling, Riptide, Loyalty, Fire Aspect, Knockback, Looting, Bane of Arthropods, Sweeping Edge, Breach and
+  Density (`pinnacle_density_floor`, 4). Sharpness becomes Butcher on swords (`pinnacle.butcher`) and Beheading on axes
+  (`pinnacle.beheading`, `pinnacle_beheading_percent`, 5), and stays a stronger Sharpness on anything else.
+- Armour: Aqua Affinity, Respiration, Feather Falling, Depth Strider, Frost Walker (`frost_walker_crust_seconds`, 4), Soul
+  Speed, Swift Sneak, Thorns, and Fire (`fire_protection_lava_seconds`, 5, and `fire_protection_lava_cooldown`, 60), Blast and
+  Projectile Protection.
+- Tools and fishing rods: Efficiency, Lure and Luck of the Sea.
+- Fire Aspect, Knockback, Punch and Thorns still aren't needed for an upgrade, but can now be picked.
+
+Curses:
+
+- `cursed_bargains`: every curse brings something with it. Binding wears at half rate and stays on through death, and
+  Vanishing's item levels faster. Six new curses, each with a switch: Brittle, Weight, Hunger, Recklessness, Refusal and
   Vampiric.
 - The table sells enchantments for half the price if a random curse may come with them.
 - The best found gear sometimes has higher levels and a curse (`cursed_loot_percent`).
 - An amethyst shard used on a grindstone lifts the curses from an armour piece you can't take off.
+- Curses no longer move from gear onto a book at the enchanting table. The curse cleanser takes them off.
 - Cursed items have a red name (`cursed_names_red`).
 
-- `structure_shelf_books`, on by default: a few shelves in newly generated structures hold an enchanted book, from other mods'
-  enchantments and in other mods' structures too. `structure_shelf_books_percent` sets how many.
-- `end_city_templates`, on by default: one of 25 End city chests has a pinnacle template.
-- `wandering_trader_books`, on by default: one in four wandering traders has a treasure enchantment at a high price.
-- `master_villager_books`, on by default: master fletchers sell a book for bows or crossbows, master fishermen one for fishing rods.
-
-Item types. Each has its own setting, on by default.
+Items that take more:
 
 - Maces take Sharpness (shown as Blunted), Looting and Knockback. Maces and spears take other mods' sword enchantments.
 - Crossbows take Power, Punch, Flame and Infinity, and bows take Piercing, Multishot and Quick Charge.
@@ -47,6 +50,17 @@ Item types. Each has its own setting, on by default.
 - Feather Falling doesn't trample farmland.
 - Tridents with Loyalty come back from the void, and to the slot or hand they were thrown from. Impaling hurts anything in
   water or rain.
+
+Levelling:
+
+- `progress_source`: enchantments level from wear, from what they are there for (`deeds`), or from `both`. `wear` is the default.
+- `feed_books`: at the enchanting table, a book of what an item already has can be used up for progress.
+- `gold_levels_faster`: gold gear needs half the points.
+- `gilded_upgrade`: a smithing template from bastion treasure chests makes gold gear netherite and keeps everything on it.
+- `item_history`: named gear remembers what it mined, killed, and how often it was repaired and broken.
+- An item that reaches the Unbreaking level that never wears is repaired in full, as are those that already have it.
+- `broken_for_all`, off by default: every item stays when it breaks, while Mending is `vanilla` or `off`.
+- `pvp_armor_wear`, off by default: only hits from other players wear armour with Unbreaking V, and can break it.
 
 Anvils and repairs:
 
@@ -60,16 +74,13 @@ Anvils and repairs:
 - `transfer_enchantments`: move an enchantment from item to item at an enchanting table with a grindstone nearby.
 - `salvage`: stonecutters cut gear back into part of its material.
 
-Items and settings from 0.3.0 carry over unchanged.
+Finding books:
 
-- `feed_books`, on by default: at the enchanting table, a book of what an item already has can be used up for progress.
-- `progress_source`: enchantments level from wear, from what they are there for (`deeds`), or from `both`. `wear` is the default.
-- `gold_levels_faster`, on by default: gold gear needs half the points.
-- `gilded_upgrade`, on by default: a smithing template from bastion treasure chests makes gold gear netherite and keeps everything on it.
-- `item_history`, on by default: named gear remembers what it mined, killed, and how often it was repaired and broken.
-- An item that reaches the Unbreaking level that never wears is repaired in full, as are those that already have it.
-- `broken_for_all`, off by default: every item stays when it breaks, while Mending is `vanilla` or `off`.
-- `pvp_armor_wear`, off by default: only hits from other players wear armour with Unbreaking V, and can break it.
+- `structure_shelf_books`: a few shelves in newly generated structures hold an enchanted book, from other mods' enchantments
+  and in other mods' structures too. `structure_shelf_books_percent` sets how many.
+- `end_city_templates`: one of 25 End city chests has a pinnacle template.
+- `wandering_trader_books`: one in four wandering traders has a treasure enchantment at a high price.
+- `master_villager_books`: master fletchers sell a book for bows or crossbows, master fishermen one for fishing rods.
 
 ## 0.3.0+26.4
 

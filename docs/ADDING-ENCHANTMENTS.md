@@ -18,15 +18,17 @@ Take `<name>` as in the spec, in lower case with underscores. All lists: append 
 3. One line in `CustomEnchantments`:
 
    ```java
-   public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT, Earns.FROM_WEAR);
+   public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT);
    ```
 
    - This makes the switch `enchantment.<name>`, on by default. It is a normal setting, so it is in the file, the command
      and what clients are sent.
    - `Purpose` only matters on axes and tridents. `COMBAT` makes an axe a combat axe, `UTILITY` a utility axe (which then
      needs Efficiency), `THROWING` is for tridents, and `OTHER` changes nothing.
-   - `Earns.FROM_WEAR` levels it like the game's own. With `FROM_DEEDS` it only gets what its code reports with
-     `ProgressEvents.onDeed(stack, CustomEnchantments.X, points, player)`. Items that lose no durability need this.
+   - How it earns points is a line in `DeedRules`: `add(CustomEnchantments.X.key(), Deed.HIT, 1)` counts while
+     `progress_source` is `deeds` or `both`, with wear counting otherwise. `addAlways` counts whatever the setting is, and
+     wear never does; items that lose no durability need this. Without a line it goes by wear. For something no `Deed` covers,
+     add one and call `Deeds.report(deed, stack, times, doer)` where it happens.
 4. Tags, all of which take `temper:<name>`:
    - exactly one of `data/temper/tags/enchantment/loot/common`, `uncommon`, `rare` or `unique`: where it is found.
    - `data/minecraft/tags/enchantment/tooltip_order.json`.
