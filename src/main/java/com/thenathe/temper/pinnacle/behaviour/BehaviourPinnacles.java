@@ -138,11 +138,17 @@ public final class BehaviourPinnacles {
 
     /** The name of the behaviour that this level gives the item, if the enchantment is shown under it. */
     public static Optional<String> shownName(Holder<Enchantment> enchantment, ItemInstance item, int level) {
-        if (level <= enchantment.value().getMaxLevel()) {
-            return Optional.empty();
-        }
-        return of(enchantment).stream().filter(behaviour -> behaviour.worksOn(item)).findFirst()
-                .filter(Behaviour::renames).map(Behaviour::name);
+        return at(enchantment, item, level).filter(Behaviour::renames).map(Behaviour::name);
+    }
+
+    /** The name of the behaviour that this level gives the item, for looking up what it does. */
+    public static Optional<String> nameAt(Holder<Enchantment> enchantment, ItemInstance item, int level) {
+        return at(enchantment, item, level).map(Behaviour::name);
+    }
+
+    private static Optional<Behaviour> at(Holder<Enchantment> enchantment, ItemInstance item, int level) {
+        return level <= enchantment.value().getMaxLevel() ? Optional.empty()
+                : of(enchantment).stream().filter(behaviour -> behaviour.worksOn(item)).findFirst();
     }
 
     /** Whether the behaviour of this enchantment is at work on the item. */

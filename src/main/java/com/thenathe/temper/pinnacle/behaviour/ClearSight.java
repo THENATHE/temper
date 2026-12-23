@@ -18,7 +18,7 @@ public final class ClearSight extends MobEffectInstance {
     private static final int RENEWED_AT = 800;
 
     ClearSight() {
-        super(MobEffects.NIGHT_VISION, DURATION, 0, false, false, false);
+        super(MobEffects.NIGHT_VISION, DURATION, 0, true, false, false);
     }
 
     boolean isRunningOut() {
@@ -27,6 +27,14 @@ public final class ClearSight extends MobEffectInstance {
 
     public static boolean isOn(LivingEntity entity) {
         return entity.getEffect(MobEffects.NIGHT_VISION) instanceof ClearSight;
+    }
+
+    /**
+     * Whether an effect is this one, as the player's own game knows it, where it is an ordinary effect. Being ambient but
+     * without particles tells it apart: beacons and conduits have particles, and potions and commands aren't ambient.
+     */
+    public static boolean isSentCopy(MobEffectInstance effect) {
+        return effect.is(MobEffects.NIGHT_VISION) && effect.isAmbient() && !effect.isVisible() && !effect.showIcon();
     }
 
     /** Whether {@code effect} is somebody else's Night Vision, which this one has to make way for and not merge with. */

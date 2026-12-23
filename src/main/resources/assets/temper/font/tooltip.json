@@ -29,6 +29,15 @@
       "chars": [
         "\ue010\ue011\ue012"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "temper:font/star.png",
+      "height": 7,
+      "ascent": 7,
+      "chars": [
+        "\ue020"
+      ]
     }
   ]
 }

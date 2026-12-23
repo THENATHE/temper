@@ -206,6 +206,18 @@ GRINDSTONE = [
 ]
 
 
+# White, because the game colours it.
+STAR = [
+    "...w...",
+    "...w...",
+    "wwwwwww",
+    ".wwwww.",
+    "..www..",
+    ".ww.ww.",
+    ".w...w.",
+]
+
+
 def draw_font():
     pieces = Image.new("RGBA", (64, 7 * 8), CLEAR)
     draw = ImageDraw.Draw(pieces)
@@ -218,6 +230,7 @@ def draw_font():
     for index, rows in enumerate((SWORD, PICKAXE, CHESTPLATE)):
         icons.paste(from_rows(rows), (index * 11, 0))
     save(icons, "font/pinnacle.png")
+    save(from_rows(STAR), "font/star.png")
 
 
 def draw_slot(draw, x, y):

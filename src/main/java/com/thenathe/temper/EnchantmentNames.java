@@ -50,12 +50,23 @@ public final class EnchantmentNames {
                 .append(CommonComponents.SPACE).append(Component.translatable("enchantment.level." + level));
     }
 
-    /** What an enchantment that a pinnacle renamed does, and which one it really is, at the level it works at. */
+    /**
+     * What an enchantment that is shown under another name does, and which one it really is, at the level it works at.
+     * Belongs wherever that name is shown.
+     */
     public static Optional<Component> ownDescription(ItemStack stack, Holder<Enchantment> enchantment) {
         int level = levelOn(stack, enchantment);
-        return pinnacleKey(stack, enchantment, level).map(key ->
-                Component.translatable("temper.enchantment.really", Component.translatable(key + ".desc"),
-                        Enchantment.getFullname(enchantment, EffectiveLevels.of(enchantment, stack, level)).getString()));
+        Optional<String> key = pinnacleKey(stack, enchantment, level)
+                .or(() -> isBlunted(stack, enchantment) ? Optional.of("temper.enchantment.blunted") : Optional.empty());
+        return key.map(shown -> Component.translatable("temper.enchantment.really", Component.translatable(shown + ".desc"),
+                realName(stack, enchantment, level)));
+    }
+
+    /** Without a level for one that isn't on the item yet. */
+    private static String realName(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        Component name = level == 0 ? enchantment.value().description()
+                : Enchantment.getFullname(enchantment, EffectiveLevels.of(enchantment, stack, level));
+        return name.getString();
     }
 
     private static Component withoutPinnacle(ItemStack stack, Holder<Enchantment> enchantment) {
@@ -70,7 +81,8 @@ public final class EnchantmentNames {
         return BehaviourPinnacles.shownName(enchantment, stack, level).map(name -> "temper.pinnacle." + name);
     }
 
-    private static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {
+    /** Its level on the item, active or at rest, or 0. */
+    public static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {
         int active = EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
         return active > 0 ? active : enchantment.unwrapKey().map(RestingEnchantments.on(stack)::of).orElse(0);
     }
