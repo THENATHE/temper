@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * {@code -PotherMods} in build.gradle); without it these tests say they were skipped.
  */
 public class VanillaPlusGameTests {
-    private static void run(GameTestHelper helper, Consumer<Bench> test) {
+    static void run(GameTestHelper helper, Consumer<Bench> test) {
         if (!FabricLoader.getInstance().isModLoaded("vanilla_plus_features")) {
             Temper.LOGGER.info("Vanilla+ Features isn't here: skipped");
         } else {
@@ -60,14 +60,14 @@ public class VanillaPlusGameTests {
         return menu;
     }
 
-    private static ItemStack join(Bench bench, ItemStack chestplate, ItemStack elytra) {
+    static ItemStack join(Bench bench, ItemStack chestplate, ItemStack elytra) {
         ItemStack joined = bench.pickUp(anvil(bench, chestplate.copy(), elytra.copy()), 2);
         bench.isTrue(joined.has(DataComponents.GLIDER), "the anvil should join the elytra to the chestplate");
         return joined;
     }
 
     /** The chestplate that comes off, with the elytra left in the player's inventory. */
-    private static ItemStack separate(Bench bench, ItemStack joined) {
+    static ItemStack separate(Bench bench, ItemStack joined) {
         bench.player.getInventory().clearContent();
         GrindstoneMenu menu = bench.open(new GrindstoneMenu(Bench.nextMenuId(), bench.player.getInventory(), bench.access()));
         menu.getSlot(0).set(joined.copy());
@@ -132,7 +132,7 @@ public class VanillaPlusGameTests {
         });
     }
 
-    private static void fly(Bench bench, ItemStack worn, int seconds) {
+    static void fly(Bench bench, ItemStack worn, int seconds) {
         bench.player.setItemSlot(EquipmentSlot.CHEST, worn);
         bench.player.setOnGround(false);
         bench.player.startFallFlying();

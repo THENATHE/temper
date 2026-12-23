@@ -19,6 +19,9 @@
             "com.thenathe.temper.gametest.SwappingGameTests",
             "com.thenathe.temper.gametest.WorkshopGameTests",
             "com.thenathe.temper.gametest.WorldGameTests",
+            "com.thenathe.temper.gametest.FightingEnchantmentGameTests",
+            "com.thenathe.temper.gametest.FishingEnchantmentGameTests",
+            "com.thenathe.temper.gametest.ElytraEnchantmentGameTests",
             "com.thenathe.temper.gametest.VanillaPlusGameTests"
         ]
     },
