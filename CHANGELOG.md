@@ -6,6 +6,13 @@
   (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
 - Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
   spectral arrows.
+- `cursed_bargains`, on by default: every curse brings something with it. Binding wears at half rate and stays on through death,
+  and Vanishing's item levels faster. Six new curses, each with a switch: Brittle, Weight, Hunger, Recklessness, Refusal and
+  Vampiric.
+- The table sells enchantments for half the price if a random curse may come with them.
+- The best found gear sometimes has higher levels and a curse (`cursed_loot_percent`).
+- An amethyst shard used on a grindstone lifts the curses from an armour piece you can't take off.
+- Cursed items have a red name (`cursed_names_red`).
 
 ## 0.3.0+26.4
 

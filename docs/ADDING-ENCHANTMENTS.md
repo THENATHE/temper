@@ -56,9 +56,10 @@ As above, except:
   rather than `non_treasure.json`.
 - `"max_level": 1` and `Purpose.OTHER`.
 - The curse tag is also what makes it red, rules out upgrades, keeps it from resting and lets the cleanser lift it.
-- `enchantment.<name>` is already checked everywhere. `cursed_bargains` is a second switch: check it in the curse's own code,
-  and add it to `CustomEnchantments.isEnabled` if the curses should vanish from loot with it.
-- Binding and Vanishing are the game's own. They don't go in `CustomEnchantments`.
+- Its line in `CustomEnchantments` is `addCurse("<name>")`, which puts it under `cursed_bargains` as well as its own switch.
+- What it does goes into package `curse`: `CursedWear` for wear, `CursedWearer` for whoever wears or holds the item. Anything
+  that repairs items has to ask `Curses.refusesRepair(stack)` first; `RepairTable` already does.
+- Binding and Vanishing are the game's own. They don't go in `CustomEnchantments`; ask `Curses`.
 
 ## A pinnacle behaviour
 
