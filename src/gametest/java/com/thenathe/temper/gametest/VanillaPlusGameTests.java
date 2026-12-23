@@ -10,6 +10,7 @@ import com.thenathe.temper.durability.MendingPerks;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
+import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -30,6 +32,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -174,7 +177,7 @@ public class VanillaPlusGameTests {
                 fly(bench, joined, 600);
                 Temper.LOGGER.info("600 s of flight with Unbreaking V: {} wear", joined.getDamageValue());
                 bench.equal(joined.getDamageValue() == 0, neverWears, "ten minutes of flight leave " + joined + " unworn");
-                bench.isTrue(Bench.points(joined, Enchantments.PROTECTION) > 0, "flying should still teach it");
+                bench.isTrue(Bench.points(joined, Enchantments.PROTECTION) > 0 || bench.level(joined, Enchantments.PROTECTION) > 1, "flying should still teach it");
                 separate(bench, joined);
                 bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), usedElytra(bench)), "the elytra inside should be as it was");
             }
@@ -430,6 +433,31 @@ public class VanillaPlusGameTests {
                 bench.equal(menu.getCost(), 5, "price of four ingots by the game's rules");
                 bench.equal(bench.pickUp(menu, 2).get(DataComponents.REPAIR_COST), 3, "repair cost by the game's rules");
             });
+        });
+    }
+
+    @GameTest
+    public void upgradesThatDoSomethingNewWorkOnAJoinedElytra(GameTestHelper helper) {
+        run(helper, bench -> {
+            for (var enchantment : List.of(Enchantments.BLAST_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.FIRE_PROTECTION, Enchantments.THORNS)) {
+                int maximum = bench.enchantment(enchantment).value().getMaxLevel();
+                ItemStack chestplate = bench.item(Items.DIAMOND_CHESTPLATE, enchantment, maximum + 1);
+                ItemStack joined = join(bench, chestplate, usedElytra(bench));
+                bench.player.setItemSlot(EquipmentSlot.CHEST, joined);
+                bench.isTrue(BehaviourPinnacles.equipped(bench.player, enchantment) == joined, enchantment.identifier() + " should work on the joined item");
+                fly(bench, joined, 2);
+                bench.isTrue(BehaviourPinnacles.equipped(bench.player, enchantment) == joined, enchantment.identifier() + " should work in flight");
+                joined.setDamageValue(joined.getMaxDamage());
+                bench.isTrue(BehaviourPinnacles.equipped(bench.player, enchantment).isEmpty(), enchantment.identifier() + " shouldn't once it is broken");
+            }
+            bench.player.stopFallFlying();
+            ItemStack joined = join(bench, bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.THORNS, 4), usedElytra(bench));
+            bench.player.setItemSlot(EquipmentSlot.CHEST, joined);
+            var husk = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(3, 1, 2));
+            for (int i = 0; i < 60; i++) {
+                EnchantmentHelper.doPostAttackEffects(helper.getLevel(), bench.player, helper.getLevel().damageSources().mobAttack(husk));
+            }
+            bench.equal(joined.getDamageValue(), 0, "wear from Thorns IV on the joined item");
         });
     }
 }

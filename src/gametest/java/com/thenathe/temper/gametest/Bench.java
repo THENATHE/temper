@@ -97,11 +97,14 @@ final class Bench implements AutoCloseable {
         }
     }
 
-    /** For tests that count on Unbreaking staying as it is, which upgrades only leave alone where V never wears. */
+    /**
+     * For tests that count on Unbreaking staying as it is, which upgrades only leave alone where V never wears, and on
+     * Thorns doing so, which they only leave alone while its behaviour is off.
+     */
     static void withUnbreakingLeftAlone(Runnable body) {
         List<Identifier> excluded = new ArrayList<>(TemperConfig.get(Settings.PINNACLE_EXCLUDED));
         excluded.add(Enchantments.UNBREAKING.identifier());
-        with(Settings.PINNACLE_EXCLUDED, excluded, body);
+        with(values -> values.with(Settings.PINNACLE_EXCLUDED, excluded).with(WornPinnacleGameTests.switchOf(Enchantments.THORNS), false), body);
     }
 
     Holder<Enchantment> enchantment(ResourceKey<Enchantment> key) {

@@ -11,6 +11,8 @@
             "com.thenathe.temper.gametest.CurseCleanserGameTests",
             "com.thenathe.temper.gametest.CustomEnchantmentGameTests",
             "com.thenathe.temper.gametest.BehaviourPinnacleGameTests",
+            "com.thenathe.temper.gametest.WornPinnacleGameTests",
+            "com.thenathe.temper.gametest.FishingPinnacleGameTests",
             "com.thenathe.temper.gametest.LevelingGameTests",
             "com.thenathe.temper.gametest.MendingGameTests",
             "com.thenathe.temper.gametest.PinnacleGameTests",

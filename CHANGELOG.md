@@ -6,6 +6,11 @@
   (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
 - Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
   spectral arrows.
+- More of these for armour: Aqua Affinity II, Frost Walker III, Fire Protection V, Thorns IV, Soul Speed IV, Swift Sneak IV,
+  Projectile Protection V, Blast Protection V, Feather Falling V, Depth Strider IV and Respiration IV. For tools and fishing
+  rods: Efficiency VI, Lure IV and Luck of the Sea IV. The numbers are in `fire_protection_lava_seconds` (5),
+  `fire_protection_lava_cooldown` (60) and `frost_walker_crust_seconds` (4). For items that already have such a level, the new
+  behaviour replaces the stronger effect; switch `pinnacle.<enchantment>` off to have that back.
 
 ## 0.3.0+26.4
 
