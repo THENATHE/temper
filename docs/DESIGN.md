@@ -151,6 +151,19 @@ Pinnacle
 Tax Free Levels
 - Its cheap renames are switched off through Temper's metadata, because Temper has its own.
 
+Item types
+- What bows, crossbows and animals' armour take on top is in the enchantment tags `temper:on_bows`, `temper:on_crossbows` and
+  `temper:on_animal_armor`, so data packs can add to it. `temper:animal_armor` lists the armour.
+- Quick Charge takes the same share off drawing a bow as off loading a crossbow. Only players draw faster; creatures keep
+  their own rhythm.
+- Frost Walker and Soul Speed only work on feet in the game's data. Their definitions get the body slot as a world loads,
+  which is why that setting waits for the next load.
+- Horse and nautilus armour never wears, so a hit earns what it would wear a player's armour by. Falls count too, for Feather
+  Falling. The rider hears of a level gained, or else the owner if they are within 32 blocks.
+- Frost Walker makes no ice under animals if `mobGriefing` is off, as with any creature in the game.
+- A trident turns round 8 blocks below the world, if its owner is there and alive. The game removes it at 64.
+- Only a trident coming back by Loyalty goes to its old slot. One picked up from the ground goes where any item would.
+
 ## Tests
 
 - `./gradlew test`: the rules, without a game.
