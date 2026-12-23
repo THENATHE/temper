@@ -74,6 +74,12 @@ public final class Settings {
     /** How often an axe with Beheading takes a head. */
     public static final Setting<Integer> PINNACLE_BEHEADING_PERCENT = Setting.number("pinnacle_beheading_percent", 5, 0, 100);
 
+    /** Fire Protection V: how long lava doesn't hurt, and how long after that until it works again. */
+    public static final Setting<Integer> FIRE_PROTECTION_LAVA_SECONDS = Setting.number("fire_protection_lava_seconds", 5, 1, 60);
+    public static final Setting<Integer> FIRE_PROTECTION_LAVA_COOLDOWN = Setting.number("fire_protection_lava_cooldown", 60, 0, 3600);
+    /** Frost Walker III: how long the crust on lava stays solid behind its wearer. */
+    public static final Setting<Integer> FROST_WALKER_CRUST_SECONDS = Setting.number("frost_walker_crust_seconds", 4, 1, 60);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -83,7 +89,8 @@ public final class Settings {
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
-            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT);
+            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
+            FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

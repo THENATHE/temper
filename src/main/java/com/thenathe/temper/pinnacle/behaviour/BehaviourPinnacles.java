@@ -61,6 +61,22 @@ public final class BehaviourPinnacles {
         add(Enchantments.DENSITY);
         addNamed("butcher", Enchantments.SHARPNESS, item -> item.is(ItemTags.SWORDS));
         addNamed("beheading", Enchantments.SHARPNESS, item -> item.is(ItemTags.AXES));
+
+        // Armour, tools and fishing rods
+        add(Enchantments.AQUA_AFFINITY);
+        add(Enchantments.FROST_WALKER);
+        add(Enchantments.FIRE_PROTECTION);
+        add(Enchantments.THORNS);
+        add(Enchantments.SOUL_SPEED);
+        add(Enchantments.SWIFT_SNEAK);
+        add(Enchantments.PROJECTILE_PROTECTION);
+        add(Enchantments.BLAST_PROTECTION);
+        add(Enchantments.FEATHER_FALLING);
+        add(Enchantments.DEPTH_STRIDER);
+        add(Enchantments.RESPIRATION);
+        add(Enchantments.EFFICIENCY);
+        add(Enchantments.LURE);
+        add(Enchantments.LUCK_OF_THE_SEA);
     }
 
     private BehaviourPinnacles() {

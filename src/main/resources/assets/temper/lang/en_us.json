@@ -104,5 +104,20 @@
   "temper.pinnacle.butcher.desc": "Creatures that drop meat drop one more",
   "temper.pinnacle.beheading": "Beheading",
   "temper.pinnacle.beheading.desc": "Creatures sometimes drop their head",
-  "temper.enchantment.really": "%1$s (%2$s)"
+  "temper.enchantment.really": "%1$s (%2$s)",
+  "block.temper.lava_crust": "Lava Crust",
+  "temper.pinnacle.aqua_affinity.desc": "Mining is as fast off the ground as on it",
+  "temper.pinnacle.frost_walker.desc": "Also makes a crust on lava, which melts again behind you",
+  "temper.pinnacle.fire_protection.desc": "Fire can't hurt you for a few seconds after you touch lava. Then this needs a rest",
+  "temper.pinnacle.thorns.desc": "No longer wears the armor",
+  "temper.pinnacle.soul_speed.desc": "No longer wears the boots",
+  "temper.pinnacle.swift_sneak.desc": "Your steps make no vibrations, even when you run",
+  "temper.pinnacle.projectile_protection.desc": "Arrows don't push you",
+  "temper.pinnacle.blast_protection.desc": "Explosions don't throw you",
+  "temper.pinnacle.feather_falling.desc": "Ender pearls don't hurt you",
+  "temper.pinnacle.depth_strider.desc": "Flowing water doesn't push you",
+  "temper.pinnacle.respiration.desc": "You see clearly while your head is under water",
+  "temper.pinnacle.efficiency.desc": "Mining is as fast under water as on land",
+  "temper.pinnacle.lure.desc": "Fish bite just as fast without open sky",
+  "temper.pinnacle.luck_of_the_sea.desc": "Treasure instead of junk, with only rare and treasure enchantments on it"
 }
