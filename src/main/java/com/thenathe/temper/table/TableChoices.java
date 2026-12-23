@@ -3,6 +3,7 @@ package com.thenathe.temper.table;
 import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
+import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
@@ -48,13 +49,18 @@ public final class TableChoices {
     }
 
     public static List<TableChoice> list(Player player, ItemStack item, ItemStack ingredient, TableSurroundings surroundings) {
+        return list(player, item, ingredient, surroundings, false);
+    }
+
+    /** @param cursed whether a curse comes with whatever is bought, which makes it cheaper */
+    public static List<TableChoice> list(Player player, ItemStack item, ItemStack ingredient, TableSurroundings surroundings, boolean cursed) {
         if (item.isEmpty() || !EnchantmentHelper.canStoreEnchantments(item)) {
             return List.of();
         }
         if (isMoving(ingredient, surroundings, player)) {
             return movable(player, item, ingredient, surroundings);
         }
-        return isBook(ingredient) ? List.of() : purchasable(player, item, ingredient, surroundings);
+        return isBook(ingredient) ? List.of() : purchasable(player, item, ingredient, surroundings, cursed);
     }
 
     private static List<TableChoice> movable(Player player, ItemStack item, ItemStack book, TableSurroundings surroundings) {
@@ -79,7 +85,8 @@ public final class TableChoices {
         return choices;
     }
 
-    private static List<TableChoice> purchasable(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings) {
+    private static List<TableChoice> purchasable(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings,
+            boolean cursed) {
         List<TableChoice> choices = new ArrayList<>();
         for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(player.registryAccess())) {
             boolean resting = enchantment.unwrapKey().filter(RestingEnchantments.on(item)::has).isPresent();
@@ -93,16 +100,23 @@ public final class TableChoices {
             if (enchantment.is(EnchantmentTags.CURSE) && !unlocked && !applied) {
                 continue;
             }
-            choices.add(price(player, item, payment, surroundings, enchantment, applied, resting, unlocked));
+            if (cursed && !applied && enchantment.is(EnchantmentTags.CURSE)) {
+                continue;
+            }
+            choices.add(price(player, item, payment, surroundings, enchantment, applied, resting, unlocked, cursed));
         }
         choices.sort(Comparator.comparingInt(TableChoices::group));
         return choices;
     }
 
     private static TableChoice price(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings,
-            Holder<Enchantment> enchantment, boolean applied, boolean resting, boolean unlocked) {
+            Holder<Enchantment> enchantment, boolean applied, boolean resting, boolean unlocked, boolean cursed) {
         int levels = levelCost(enchantment.value());
         int books = booksNeeded(enchantment.value());
+        if (cursed) {
+            levels = CurseBargain.price(levels);
+            books = CurseBargain.price(books);
+        }
         List<Holder<Enchantment>> conflicts = conflicts(item, enchantment);
         Status status = Status.READY;
         if (applied) {

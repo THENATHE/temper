@@ -4,6 +4,7 @@ import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.command.TemperCommand;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.config.UnknownNames;
+import com.thenathe.temper.curse.WornCurses;
 import com.thenathe.temper.durability.EnchantmentDefinitions;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.AddedRolls;
@@ -42,6 +43,7 @@ public final class Temper implements ModInitializer {
         PinnacleRecipe.register();
         TemperNetworking.register();
         ProgressEvents.register();
+        WornCurses.register();
         EnchantmentDefinitions.register();
         AddedRolls.register();
 

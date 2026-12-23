@@ -13,12 +13,14 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
 /** One enchantment in the table's list, with what it takes to get it. */
@@ -46,13 +48,22 @@ final class TableChoiceButton extends Button {
 
     private final TableChoice choice;
     private final int booksPresent;
+    private final boolean cursed;
 
-    TableChoiceButton(TableChoice choice, int booksPresent, OnPress onPress) {
+    /** @param curses those one of which comes with the enchantment, if this is a bargain */
+    TableChoiceButton(TableChoice choice, int booksPresent, OnPress onPress, List<Holder<Enchantment>> curses) {
         super(0, 0, WIDTH, HEIGHT, name(choice), onPress, DEFAULT_NARRATION);
         this.choice = choice;
         this.booksPresent = booksPresent;
         this.active = choice.isReady();
-        setTooltip(Tooltip.create(explain(choice, booksPresent)));
+        this.cursed = !curses.isEmpty() && !isOnItem(choice) && choice.status() != Status.LOCKED;
+        Component explanation = explain(choice, booksPresent);
+        if (cursed) {
+            Component warning = Component.translatable("temper.table.bargain.warning", EnchantmentTooltips.names(curses))
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+            explanation = CommonComponents.joinLines(explanation, warning);
+        }
+        setTooltip(Tooltip.create(explanation));
     }
 
     private static Component name(TableChoice choice) {
@@ -112,6 +123,9 @@ final class TableChoiceButton extends Button {
         Font font = Minecraft.getInstance().font;
         Identifier background = !active ? ROW_DISABLED : isHighlighted() ? ROW_HOVERED : ROW;
         graphics.blitSprite(GuiPipeline.TEXTURED, background, getX(), getY(), width, height);
+        if (cursed) {
+            graphics.outline(getX(), getY(), width, height, CURSE_COLOR);
+        }
 
         int right = getX() + width - GAP;
         if (choice.status() == Status.CONFLICTING) {

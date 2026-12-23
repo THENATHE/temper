@@ -1,7 +1,9 @@
 package com.thenathe.temper.station;
 
+import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.HashMap;
@@ -56,14 +58,22 @@ public final class CurseCleanser {
                 .forEach(curse -> curse.unwrapKey().ifPresent(resting::remove));
         RestingEnchantments.put(result, resting);
         EnchantmentHelper.updateEnchantments(result, enchantments -> enchantments.removeIf(enchantment -> enchantment.is(EnchantmentTags.CURSE)));
+        result.remove(TemperComponents.BARGAINED_CURSE);
         EnchantmentSwaps.wake(result, registries);
         return result;
     }
 
+    /** @param cursed the item as it was. One whose curse was bought at the table for a lower price gives nothing back. */
+    public static void giveEchoShard(ItemStack cursed, Player player) {
+        if (!CurseBargain.isBargained(cursed)) {
+            player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
+        }
+    }
+
     /** Uses up one item and one shard and gives the echo shard, which drops at the player's feet if there is no room. */
     public static void payFor(Container inputs, int itemSlot, int shardSlot, Player player) {
-        inputs.removeItem(itemSlot, 1);
+        ItemStack cursed = inputs.removeItem(itemSlot, 1);
         inputs.removeItem(shardSlot, 1);
-        player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
+        giveEchoShard(cursed, player);
     }
 }

@@ -1,6 +1,12 @@
 {
   "values": [
     "temper:replanting",
-    "temper:auto_smelt"
+    "temper:auto_smelt",
+    "temper:brittle",
+    "temper:weight",
+    "temper:hunger",
+    "temper:recklessness",
+    "temper:refusal",
+    "temper:vampiric"
   ]
 }

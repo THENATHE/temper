@@ -3,6 +3,7 @@ package com.thenathe.temper.repair;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.curse.Curses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ public final class RepairTable {
     }
 
     public static List<RepairOption> optionsFor(ItemStack stack) {
-        if (!stack.isDamageableItem()) {
+        if (!stack.isDamageableItem() || Curses.refusesRepair(stack)) {
             return List.of();
         }
         List<RepairOption> fromSettings = fromSettings(stack);

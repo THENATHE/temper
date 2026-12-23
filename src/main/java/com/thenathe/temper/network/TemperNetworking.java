@@ -58,12 +58,17 @@ public final class TemperNetworking {
         }
     }
 
-    /** The player clicked an enchantment in the table screen. The server works out what that means and whether it's allowed. */
-    public record ChooseEnchantmentPayload(int containerId, Holder<Enchantment> enchantment) implements CustomPacketPayload {
+    /**
+     * The player clicked an enchantment in the table screen. The server works out what that means and whether it's allowed.
+     *
+     * @param cursed whether the screen said that a curse comes with it
+     */
+    public record ChooseEnchantmentPayload(int containerId, Holder<Enchantment> enchantment, boolean cursed) implements CustomPacketPayload {
         public static final Type<ChooseEnchantmentPayload> TYPE = new Type<>(Temper.id("choose_enchantment"));
         static final StreamCodec<RegistryFriendlyByteBuf, ChooseEnchantmentPayload> CODEC = StreamCodec.composite(
                 ByteBufCodecs.CONTAINER_ID, ChooseEnchantmentPayload::containerId,
                 Enchantment.STREAM_CODEC, ChooseEnchantmentPayload::enchantment,
+                ByteBufCodecs.BOOL, ChooseEnchantmentPayload::cursed,
                 ChooseEnchantmentPayload::new);
 
         @Override
@@ -101,7 +106,7 @@ public final class TemperNetworking {
         ServerPlayNetworking.registerGlobalReceiver(ChooseEnchantmentPayload.TYPE, (choice, context) -> {
             ServerPlayer player = context.player();
             if (player.containerMenu instanceof TemperTableMenu table && table.containerId == choice.containerId() && !player.isSpectator()) {
-                table.choose(player, choice.enchantment());
+                table.choose(player, choice.enchantment(), choice.cursed());
             }
         });
     }

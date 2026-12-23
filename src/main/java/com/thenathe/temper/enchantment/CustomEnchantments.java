@@ -1,14 +1,17 @@
 package com.thenathe.temper.enchantment;
 
 import com.thenathe.temper.config.Setting;
+import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.enchantment.CustomEnchantment.Earns;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -20,9 +23,18 @@ import org.jspecify.annotations.Nullable;
 /** Every enchantment that comes with Temper, and whether it is switched on. See docs/ADDING-ENCHANTMENTS.md. */
 public final class CustomEnchantments {
     private static final Map<ResourceKey<Enchantment>, CustomEnchantment> BY_KEY = new LinkedHashMap<>();
+    /** Those that {@code cursed_bargains} switches off as well. */
+    private static final Set<CustomEnchantment> CURSES = new HashSet<>();
 
     public static final CustomEnchantment REPLANTING = add("replanting", Purpose.OTHER, Earns.FROM_DEEDS);
     public static final CustomEnchantment AUTO_SMELT = add("auto_smelt", Purpose.UTILITY, Earns.FROM_WEAR);
+
+    public static final CustomEnchantment BRITTLE = addCurse("brittle");
+    public static final CustomEnchantment WEIGHT = addCurse("weight");
+    public static final CustomEnchantment HUNGER = addCurse("hunger");
+    public static final CustomEnchantment RECKLESSNESS = addCurse("recklessness");
+    public static final CustomEnchantment REFUSAL = addCurse("refusal");
+    public static final CustomEnchantment VAMPIRIC = addCurse("vampiric");
 
     private CustomEnchantments() {
     }
@@ -31,6 +43,12 @@ public final class CustomEnchantments {
         CustomEnchantment enchantment = CustomEnchantment.of(name, purpose, earns);
         BY_KEY.put(enchantment.key(), enchantment);
         return enchantment;
+    }
+
+    private static CustomEnchantment addCurse(String name) {
+        CustomEnchantment curse = add(name, Purpose.OTHER, Earns.FROM_WEAR);
+        CURSES.add(curse);
+        return curse;
     }
 
     public static List<Setting<?>> settings() {
@@ -47,7 +65,7 @@ public final class CustomEnchantments {
     }
 
     public static boolean isEnabled(CustomEnchantment enchantment) {
-        return TemperConfig.get(enchantment.setting());
+        return TemperConfig.get(enchantment.setting()) && (!CURSES.contains(enchantment) || TemperConfig.get(Settings.CURSED_BARGAINS));
     }
 
     /** True for one of Temper's own that is switched off. Nothing gives it then, and it does nothing where it already is. */

@@ -4,6 +4,7 @@ import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.compat.TaxFreeLevels;
+import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.loot.LootEnchantments;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.List;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +46,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
 
     public static final int ITEM_SLOT = 0;
     public static final int INGREDIENT_SLOT = 1;
+    public static final int BARGAIN_BUTTON = 0;
     private static final int INVENTORY_START = 2;
     private static final int INVENTORY_END = 38;
     /** Where the slots lie in the screen. */
@@ -65,6 +68,8 @@ public final class TemperTableMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final Player player;
     private final TableSurroundings surroundings;
+    /** Not 0 while the player wants what they buy next cheaper and cursed. */
+    private final DataSlot bargain = DataSlot.standalone();
 
     private TemperTableMenu(int containerId, Inventory inventory, TableSurroundings surroundings) {
         this(containerId, inventory, surroundings, ContainerLevelAccess.NULL);
@@ -79,6 +84,13 @@ public final class TemperTableMenu extends AbstractContainerMenu {
             @Override
             public int getMaxStackSize() {
                 return 1;
+            }
+
+            /** Nobody should curse an item because they wanted that for the one before it. */
+            @Override
+            public void setByPlayer(ItemStack stack, ItemStack previous) {
+                endBargain();
+                super.setByPlayer(stack, previous);
             }
         });
         addSlot(new Slot(table, INGREDIENT_SLOT, INGREDIENT_X, INPUT_Y, Slot.Section.SECOND_INPUT) {
@@ -98,6 +110,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
             }
         });
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+        addDataSlot(bargain);
     }
 
     public static void register() {
@@ -151,7 +164,29 @@ public final class TemperTableMenu extends AbstractContainerMenu {
     }
 
     public List<TableChoice> choices() {
-        return TableChoices.list(player, table.getItem(ITEM_SLOT), table.getItem(INGREDIENT_SLOT), surroundings);
+        return TableChoices.list(player, table.getItem(ITEM_SLOT), table.getItem(INGREDIENT_SLOT), surroundings, isBargaining());
+    }
+
+    /** The curses one of which would come with a bargain; empty if the table makes none for this item. */
+    public List<Holder<Enchantment>> possibleCurses() {
+        return isMoving() ? List.of() : CurseBargain.possible(table.getItem(ITEM_SLOT), player.registryAccess());
+    }
+
+    public boolean isBargaining() {
+        return bargain.get() != 0 && !possibleCurses().isEmpty();
+    }
+
+    private void endBargain() {
+        bargain.set(0);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int button) {
+        if (button != BARGAIN_BUTTON || possibleCurses().isEmpty()) {
+            return false;
+        }
+        bargain.set(isBargaining() ? 0 : 1);
+        return true;
     }
 
     private boolean isIngredient(ItemStack stack) {
@@ -163,10 +198,18 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         return item.isEmpty() || !EnchantmentHelper.getEnchantmentsForCrafting(item).isEmpty();
     }
 
-    /** Does what the player asked for, if the screen could have offered it; anything else is ignored. */
     public void choose(ServerPlayer player, Holder<Enchantment> enchantment) {
+        choose(player, enchantment, false);
+    }
+
+    /**
+     * Does what the player asked for, if the screen could have offered it; anything else is ignored.
+     *
+     * @param cursed what the player was told, so that a click which crosses with a change never curses by surprise
+     */
+    public void choose(ServerPlayer player, Holder<Enchantment> enchantment, boolean cursed) {
         Optional<TableChoice> choice = TableChoices.find(choices(), enchantment).filter(TableChoice::isReady);
-        if (!stillValid(player) || choice.isEmpty()) {
+        if (!stillValid(player) || choice.isEmpty() || cursed != isBargaining()) {
             Temper.LOGGER.debug("{} asked an enchanting table for something it doesn't offer", player.getPlainTextName());
             return;
         }
@@ -183,7 +226,8 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         Holder<Enchantment> enchantment = choice.enchantment();
         ItemStack item = asEnchantable(table.getItem(ITEM_SLOT));
         ItemStack payment = table.getItem(INGREDIENT_SLOT);
-        int levels = player.hasInfiniteMaterials() ? 0 : TableChoices.levelCost(enchantment.value());
+        int levels = player.hasInfiniteMaterials() ? 0 : choice.levels();
+        boolean cursed = isBargaining();
 
         TaxFreeLevels.forgetLevelRequirement();
         // The vanilla way of paying a table, which other mods build on.
@@ -195,11 +239,15 @@ public final class TemperTableMenu extends AbstractContainerMenu {
             int level = LootEnchantments.levelWhenApplied(item, enchantment, 1);
             enchantment.unwrapKey().ifPresent(key -> EnchantmentSwaps.rest(item, key, level));
         }
+        if (cursed) {
+            CurseBargain.seal(item, player.registryAccess(), player.getRandom());
+            endBargain();
+        }
         table.setItem(ITEM_SLOT, item);
 
         player.awardStat(Stats.ENCHANT_ITEM);
         CriteriaTriggers.ENCHANTED_ITEM.trigger(player, item, levels);
-        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, 0.9F + player.getRandom().nextFloat() * 0.1F);
+        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, (cursed ? 0.5F : 0.9F) + player.getRandom().nextFloat() * 0.1F);
     }
 
     private void move(ServerPlayer player, Holder<Enchantment> enchantment) {

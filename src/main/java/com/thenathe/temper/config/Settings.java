@@ -69,6 +69,23 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** Every curse brings something with it, and Temper's own are there. Off: only the game's two, as the game has them. */
+    public static final Setting<Boolean> CURSED_BARGAINS = Setting.flag("cursed_bargains", true);
+    public static final Setting<Boolean> CURSED_NAMES_RED = Setting.flag("cursed_names_red", true);
+    /** Chance that the best found gear has higher levels and a curse. */
+    public static final Setting<Integer> CURSED_LOOT_PERCENT = Setting.number("cursed_loot_percent", 20, 0, 100);
+    /** What an enchantment costs at the table when a curse comes with it. */
+    public static final Setting<Integer> CURSED_PRICE_PERCENT = Setting.number("cursed_price_percent", 50, 0, 100);
+    public static final Setting<Integer> CURSE_VANISHING_PROGRESS_PERCENT = Setting.number("curse_vanishing_progress_percent", 25, 0, 1000);
+    public static final Setting<Integer> CURSE_WEIGHT_SLOWDOWN_PERCENT = Setting.number("curse_weight_slowdown_percent", 5, 0, 25);
+    public static final Setting<Integer> CURSE_WEIGHT_KNOCKBACK_PERCENT = Setting.number("curse_weight_knockback_percent", 15, 0, 100);
+    public static final Setting<Integer> CURSE_HUNGER_MINING_PERCENT = Setting.number("curse_hunger_mining_percent", 25, 0, 1000);
+    /** Exhaustion for each use that wears the tool. The game takes a point of food for every 4. */
+    public static final Setting<Double> CURSE_HUNGER_EXHAUSTION = Setting.decimal("curse_hunger_exhaustion", 0.1, 0, 40);
+    public static final Setting<Integer> CURSE_RECKLESSNESS_PERCENT = Setting.number("curse_recklessness_percent", 25, 0, 1000);
+    public static final Setting<Integer> CURSE_VAMPIRIC_HEALTH = Setting.number("curse_vampiric_health", 4, 0, 19);
+    public static final Setting<Integer> CURSE_VAMPIRIC_HEAL_PERCENT = Setting.number("curse_vampiric_heal_percent", 25, 0, 100);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -77,7 +94,10 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_VANISHING_PROGRESS_PERCENT,
+            CURSE_WEIGHT_SLOWDOWN_PERCENT, CURSE_WEIGHT_KNOCKBACK_PERCENT, CURSE_HUNGER_MINING_PERCENT, CURSE_HUNGER_EXHAUSTION,
+            CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

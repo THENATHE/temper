@@ -14,11 +14,13 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.object.book.BookModel;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
 /** The enchanting table: a list of what the item could have, with what each enchantment takes. */
@@ -45,10 +47,15 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
     private static final int GRINDSTONE_X = 53;
     private static final int GRINDSTONE_Y = 17;
     private static final int ICON_SIZE = 9;
+    private static final int BARGAIN_X = 16;
+    private static final int BARGAIN_Y = 79;
     private static final int LABEL_COLOR = 0xFF404040;
 
     private @Nullable ScrollableLayout list;
     private List<TableChoice> shown = List.of();
+    /** Whether the rows shown are those of a cursed bargain. */
+    private boolean bargaining;
+    private @Nullable BargainButton bargainButton;
     private @Nullable BookModel bookModel;
     private final RandomSource random = RandomSource.create();
     private float open;
@@ -68,8 +75,11 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         super.init();
         bookModel = new BookModel(minecraft.getEntityModels().bakeLayer(ModelLayers.BOOK));
         shown = menu.choices();
+        bargaining = menu.isBargaining();
         list = null;
         buildList();
+        bargainButton = addRenderableWidget(new BargainButton(leftPos + BARGAIN_X, topPos + BARGAIN_Y, button -> toggleBargain()));
+        bargainButton.update(menu);
     }
 
     private void buildList() {
@@ -79,8 +89,9 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
             list.visitWidgets(this::removeWidget);
         }
         LinearLayout rows = LinearLayout.vertical();
+        List<Holder<Enchantment>> curses = bargaining ? menu.possibleCurses() : List.of();
         for (TableChoice choice : shown) {
-            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice)));
+            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice), curses));
         }
         list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,
                 ScrollableLayout.ReserveStrategy.RIGHT, null);
@@ -92,7 +103,13 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
     }
 
     private void choose(TableChoice choice) {
-        ClientPlayNetworking.send(new ChooseEnchantmentPayload(menu.containerId, choice.enchantment()));
+        ClientPlayNetworking.send(new ChooseEnchantmentPayload(menu.containerId, choice.enchantment(), bargaining));
+    }
+
+    private void toggleBargain() {
+        if (menu.clickMenuButton(minecraft.player, TemperTableMenu.BARGAIN_BUTTON)) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, TemperTableMenu.BARGAIN_BUTTON);
+        }
     }
 
     @Override
@@ -100,8 +117,10 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         super.containerTick();
         minecraft.player.experienceDisplayStartTick = minecraft.player.tickCount;
         List<TableChoice> current = menu.choices();
-        if (!current.equals(shown)) {
+        bargainButton.update(menu);
+        if (!current.equals(shown) || bargaining != menu.isBargaining()) {
             shown = current;
+            bargaining = menu.isBargaining();
             wantedPage += random.nextInt(4) - random.nextInt(4);
             buildList();
         }
