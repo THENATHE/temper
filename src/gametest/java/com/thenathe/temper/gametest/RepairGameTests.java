@@ -55,6 +55,7 @@ public class RepairGameTests {
     private static void sameButDamage(Bench bench, ItemStack actual, ItemStack before, String what) {
         ItemStack expected = before.copy();
         expected.setDamageValue(actual.getDamageValue());
+        expected.copyFrom(TemperComponents.HISTORY, actual);
         bench.isTrue(ItemStack.matches(actual, expected), what + " should be the same but for its damage: " + actual.getComponentsPatch());
     }
 
@@ -163,7 +164,10 @@ public class RepairGameTests {
     }
 
     private static InteractionResult useKit(Bench bench, InteractionHand hand) {
-        ItemStack kit = bench.player.getItemInHand(hand);
+        return useKit(bench, bench.player.getItemInHand(hand), hand);
+    }
+
+    static InteractionResult useKit(Bench bench, ItemStack kit, InteractionHand hand) {
         bench.player.getCooldowns().removeCooldown(bench.player.getCooldowns().getCooldownGroup(kit));
         return bench.player.gameMode.useItem(bench.player, bench.helper.getLevel(), kit, hand);
     }
@@ -264,7 +268,7 @@ public class RepairGameTests {
         }));
     }
 
-    private static InteractionResult useSneaking(Bench bench) {
+    static InteractionResult useSneaking(Bench bench) {
         bench.player.setShiftKeyDown(true);
         InteractionResult result = bench.player.gameMode.useItem(bench.player, bench.helper.getLevel(), bench.player.getMainHandItem(), InteractionHand.MAIN_HAND);
         bench.player.setShiftKeyDown(false);

@@ -2,8 +2,11 @@ package com.thenathe.temper.gametest;
 
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.history.ItemHistory;
+import com.thenathe.temper.repair.FieldRepairKit;
+import com.thenathe.temper.repair.MendingFromMaterial;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -12,7 +15,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -91,6 +96,38 @@ public class HistoryGameTests {
             menu = WorkshopGameTests.anvil(bench, repaired, ItemStack.EMPTY);
             menu.setItemName("New Friend");
             bench.equal(ItemHistory.of(bench.pickUp(menu, 2)).repairs(), 1, "repairs after only a new name");
+        });
+    }
+
+    @GameTest
+    public void everyRepairCounts(GameTestHelper helper) {
+        run(helper, bench -> {
+            bench.player.getInventory().setItem(20, new ItemStack(Items.IRON_INGOT, 9));
+            ItemStack sword = named(bench, bench.item(Items.IRON_SWORD, Enchantments.MENDING, 1));
+            bench.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(FieldRepairKit.ITEM));
+            sword.setDamageValue(200);
+            RepairGameTests.useKit(bench, bench.player.getOffhandItem(), InteractionHand.OFF_HAND);
+            bench.player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            bench.equal(ItemHistory.of(sword).repairs(), 1, "repairs after a kit");
+
+            sword.setDamageValue(sword.getMaxDamage());
+            Bench.with(values -> values.with(Settings.MENDING_FROM_MATERIAL, true).with(Settings.MENDING, MendingMode.KEEPS),
+                    () -> MendingFromMaterial.repairEquipment(bench.player));
+            bench.equal(ItemHistory.of(sword).repairs(), 2, "repairs after iron from the inventory");
+
+            sword.setDamageValue(200);
+            bench.player.giveExperiencePoints(50);
+            Bench.with(Settings.MENDING, MendingMode.VANILLA, () -> {
+                RepairGameTests.useSneaking(bench);
+                RepairGameTests.useSneaking(bench);
+            });
+            bench.isTrue(sword.getDamageValue() < 200, "experience should repair it");
+            bench.equal(ItemHistory.of(sword).repairs(), 3, "repairs after two uses in a row with experience");
+
+            sword.setDamageValue(200);
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.GRINDSTONE);
+            ItemStack merged = bench.pickUp(CurseCleanserGameTests.grindstone(bench, sword.copy(), new ItemStack(Items.IRON_SWORD)), 2);
+            bench.equal(ItemHistory.of(merged).repairs(), 4, "repairs after a grindstone");
         });
     }
 }

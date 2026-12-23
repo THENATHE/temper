@@ -1,5 +1,6 @@
 package com.thenathe.temper.repair;
 
+import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.network.TemperNetworking;
 import java.util.Optional;
@@ -35,6 +36,7 @@ final class CarriedMaterial {
     static void restore(ServerPlayer player, ItemStack item, int durability) {
         int restored = Math.min(durability, item.getDamageValue());
         item.setDamageValue(item.getDamageValue() - restored);
+        HistoryKeeper.noteRepair(item);
         ItemProgress.addRepair(item, restored).forEach(levelUp -> TemperNetworking.sendLevelUp(player, levelUp, item));
     }
 }

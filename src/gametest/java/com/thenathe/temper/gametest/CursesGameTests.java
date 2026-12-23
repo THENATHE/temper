@@ -7,10 +7,13 @@ import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.durability.NeverWears;
 import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRules.Problem;
+import com.thenathe.temper.repair.FieldRepairKit;
+import com.thenathe.temper.repair.MendingFromMaterial;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoices;
@@ -19,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -537,6 +541,58 @@ public class CursesGameTests {
                     bench.equal(bench.resting(cleansed, Enchantments.FORTUNE), 2, "Fortune at rest after lifting the curse");
                 }
             });
+        }
+        helper.succeed();
+    }
+
+    /** The repairs that need no workplace, and the one that comes with Unbreaking V. */
+    @GameTest
+    public void refusalRefusesRepairsOnTheWay(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            for (boolean cursed : List.of(true, false)) {
+                String what = cursed ? " with Refusal" : " without it";
+                Supplier<ItemStack> sword = () -> cursed ? worn(bench, Items.DIAMOND_SWORD, Enchantments.MENDING, 1, REFUSAL, 1)
+                        : worn(bench, Items.DIAMOND_SWORD, Enchantments.MENDING, 1);
+                bench.player.getInventory().clearContent();
+                bench.player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 9));
+
+                ItemStack byKit = sword.get();
+                bench.player.setItemSlot(EquipmentSlot.OFFHAND, byKit);
+                RepairGameTests.useKit(bench, bench.hold(new ItemStack(FieldRepairKit.ITEM)), InteractionHand.MAIN_HAND);
+                bench.equal(byKit.getDamageValue() == 200, cursed, "a kit leaves a sword alone" + what);
+                bench.player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+
+                ItemStack byMaterial = bench.hold(sword.get());
+                byMaterial.setDamageValue(byMaterial.getMaxDamage());
+                Bench.with(values -> values.with(Settings.MENDING_FROM_MATERIAL, true).with(Settings.MENDING, MendingMode.KEEPS),
+                        () -> MendingFromMaterial.repairEquipment(bench.player));
+                bench.equal(byMaterial.getDamageValue() > 0, cursed, "carried diamonds leave a sword alone" + what);
+
+                ItemStack byClick = bench.hold(sword.get());
+                bench.player.giveExperiencePoints(50);
+                Bench.with(Settings.MENDING, MendingMode.VANILLA, () -> RepairGameTests.useSneaking(bench));
+                bench.equal(byClick.getDamageValue() == 200, cursed, "experience leaves a sword alone" + what);
+
+                ItemStack finished = sword.get();
+                finished.enchant(bench.enchantment(Enchantments.UNBREAKING), 5);
+                NeverWears.repairFully(finished);
+                bench.equal(finished.getDamageValue() == 200, cursed, "Unbreaking V leaves a sword alone" + what);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void brittleWearsWhateverUnbreakingSays(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            ItemStack pickaxe = bench.hold(bench.item(Items.DIAMOND_PICKAXE, Enchantments.UNBREAKING, 5, BRITTLE, 1));
+            for (int i = 0; i < 200; i++) {
+                pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+            }
+            int damage = pickaxe.getDamageValue();
+            bench.isTrue(damage > 0, "a brittle pickaxe should wear");
+            NeverWears.repairFully(pickaxe);
+            bench.equal(pickaxe.getDamageValue(), damage, "damage, which Unbreaking V leaves");
         }
         helper.succeed();
     }

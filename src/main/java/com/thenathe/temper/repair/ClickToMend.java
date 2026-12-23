@@ -2,7 +2,11 @@ package com.thenathe.temper.repair;
 
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.durability.MendingRepair;
+import com.thenathe.temper.history.HistoryKeeper;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +23,10 @@ import net.minecraft.world.level.Level;
 public final class ClickToMend {
     /** For one use. Holding the button down uses the item five times a second. */
     private static final int EXPERIENCE_PER_USE = 20;
+    /** Uses closer together than this are one repair to the item's history. */
+    private static final int TICKS_BETWEEN_REPAIRS = 20;
+
+    private static final Map<ServerPlayer, Integer> LAST_USE = new WeakHashMap<>();
 
     private ClickToMend() {
     }
@@ -30,7 +38,7 @@ public final class ClickToMend {
     private static InteractionResult use(Player player, Level level, InteractionHand hand) {
         ItemStack item = player.getItemInHand(hand);
         if (!TemperConfig.get(Settings.CLICK_TO_MEND) || !player.isSecondaryUseActive() || player.isSpectator() || player.hasInfiniteMaterials()
-                || !item.isDamaged() || !MendingRepair.drawsExperience(MendingRepair.levelOn(item)) || hasOtherUse(player, item)
+                || !item.isDamaged() || Curses.refusesRepair(item) || !MendingRepair.drawsExperience(MendingRepair.levelOn(item)) || hasOtherUse(player, item)
                 || !player.getItemInHand(other(hand)).isEmpty()) {
             return InteractionResult.PASS;
         }
@@ -61,6 +69,11 @@ public final class ClickToMend {
         int durability = MendingRepair.durabilityFor(player.level(), item, experience, asInVanilla);
         int repaired = Math.min(durability, item.getDamageValue());
         item.setDamageValue(item.getDamageValue() - repaired);
+        int tick = player.level().getServer().getTickCount();
+        Integer last = LAST_USE.put(player, tick);
+        if (last == null || tick - last > TICKS_BETWEEN_REPAIRS) {
+            HistoryKeeper.noteRepair(item);
+        }
         player.giveExperiencePoints(-Experience.spentOn(repaired, durability, experience));
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.2F,
                 0.8F + player.getRandom().nextFloat() * 0.2F);

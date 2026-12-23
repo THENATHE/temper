@@ -122,7 +122,7 @@ public final class HistoryKeeper {
         }
     }
 
-    /** An item was repaired by hand, wherever that was done. Experience doesn't count. */
+    /** An item was repaired by hand, wherever that was done. What experience orbs do on their own doesn't count. */
     public static void noteRepair(ItemStack stack) {
         if (counts(stack)) {
             ItemHistory.change(stack, ItemHistory::withRepair);
