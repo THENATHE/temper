@@ -39,7 +39,9 @@ Take `<name>` as in the spec, in lower case with underscores. All lists: append 
 7. Effects that data can't express: a class in `enchantment` with the rules, and a mixin of its own that only calls it. Ask
    `CustomEnchantments.level(stack, CustomEnchantments.X)`. It is 0 if the item doesn't have it, it is at rest, it is
    switched off or the item is broken, so nothing else needs checking.
-8. A row in the README's tables, a line in CHANGELOG, and game tests in a class of their own (list it in
+8. Its switch on a page of the settings screen, in `SettingPages`. Any other setting needs a place there too, and its name and
+   explanation in `en_us.json` as `temper.settings.setting.<key>` and `.description`. `SettingPagesTest` checks this.
+9. A row in the README's tables, a line in CHANGELOG, and game tests in a class of their own (list it in
    `src/gametest/resources/fabric.mod.json`).
 
 `CustomEnchantmentDataTest` fails if steps 1, 4 or 6 are incomplete.

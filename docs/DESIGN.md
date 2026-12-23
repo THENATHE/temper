@@ -19,6 +19,8 @@ For whoever works on the code next. The README describes what players see.
 | `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
 | `deeds` | What enchantments are there for: `Deed` names it, `DeedRules` gives the points, the rest notices it happen |
+| `advancement` | What advancements listen for, `Milestones` for an item's owner, and which advancements are hidden |
+| `client.settings` | The settings kit: rows, pages and the two looks. It knows nothing of Temper. `SettingPages` says what goes where, `TemperSettings` ties it to the settings |
 | `gilded` | The template and recipe that make gold gear netherite |
 | `history` | What named items remember, and when it is written |
 | `compat` | Tax Free Levels, by reflection |
@@ -236,6 +238,19 @@ Item types
 - Frost Walker makes no ice under animals if `mobGriefing` is off, as with any creature in the game.
 - A trident turns round 8 blocks below the world, if its owner is there and alive. The game removes it at 64.
 - Only a trident coming back by Loyalty goes to its old slot. One picked up from the ground goes where any item would.
+- The settings screen edits a `SettingsDraft` and hands over only what differs when it closes, so two operators at once don't
+  undo each other. It goes through `SettingChanges`, like the command. The client is told what the file says and what is running,
+  because they differ for settings that wait for the next load.
+- Whether a player may change settings is sent whenever the game sends their commands, and asked again when a change comes in.
+- With cheats off, the owner of a single-player world can only change settings while no world is open, as with the command.
+- `EnchantmentDescriptions` has a text for each way an enchantment can work under the settings. Enchantments shown under
+  another name never get a second line: theirs already ends in the real name.
+- Advancements for what is switched off stay loaded and are only hidden, because the game drops those it doesn't know from
+  players' files. One that a player has stays visible, with what leads to it. An advancement whose own feature can be off must
+  not have a child that doesn't need that feature.
+- Sounds and particles for levels and repairs are up to the player's own game, so that they can be switched off there.
+- The player's own game sees the Night Vision of Respiration as an ordinary effect. Being ambient without particles tells it apart.
+  Beacons and conduits have particles, potions and `/effect` aren't ambient. A data pack or mod could make the same.
 
 ## Tests
 
@@ -243,6 +258,7 @@ Item types
 - `./gradlew runGameTest`: on a server. `-Pmending=<mode>` sets the Mending mode, `-Psettings=<json>` any
   settings, and `-PotherMods=<jar>,<jar>` adds other mods. The Vanilla+ Features tests do nothing without its jar.
 - `./gradlew qaClientLaunch`, then `python3 -I qa/run_client.py <label> [--mod <jar>]`: opens a client on a virtual display,
-  goes through every screen and leaves pictures in `qa/runs`. Linux only.
+  goes through every screen and leaves pictures in `qa/runs`. Linux only. `TEMPER_QA_PART=screens`
+  limits it to the settings screen, descriptions and advancements.
 
 `python3 art/draw_textures.py` redraws the textures and needs Pillow.

@@ -74,6 +74,21 @@ Anvils and repairs:
 - `transfer_enchantments`: move an enchantment from item to item at an enchanting table with a grindstone nearby.
 - `salvage`: stonecutters cut gear back into part of its material.
 
+Screens and tooltips:
+
+- A settings screen with every setting on it, in groups, along with each player's own choices. It opens from Mod Menu, or
+  with a key that has to be set first, also on the title screen. Everyone can look; only those who may use `/temper` can
+  change the world's settings.
+- Hold Left Alt to read what the enchantments on an item do, or a row in the enchanting table. The lines follow the settings.
+- A gold star marks an enchantment at its maximum, and a blue one an enchantment above it.
+- Blunted says that it is really Sharpness, as Butcher and Beheading do.
+- An advancement tab of Temper's own, with 13 new advancements. The eight from earlier versions moved there and stay earned.
+  Those for something that is switched off aren't shown.
+- An item that becomes ready for a pinnacle upgrade says so, with a chime. A broken item that works again and field repairs give
+  a sign too. Only the player hears the sound of a new level now, no longer those nearby.
+- The Night Vision of a Respiration upgrade is no longer listed among the effects in the inventory.
+- Each player's own settings: `always_show_descriptions`, `maximum_stars`, `sounds` and `particles`.
+
 Finding books:
 
 - `structure_shelf_books`: a few shelves in newly generated structures hold an enchanted book, from other mods' enchantments
