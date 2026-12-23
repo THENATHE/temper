@@ -40,7 +40,8 @@
         "TagLoaderMixin",
         "TripWireBlockMixin",
         "VillagerTradeMixin",
-        "ZombieMixin"
+        "ZombieMixin",
+        "BowItemMixin"
     ],
     "injectors": {
         "defaultRequire": 1

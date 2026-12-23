@@ -8,7 +8,10 @@
         "HudMixin",
         "ItemEnchantmentsMixin",
         "ItemStackTooltipMixin",
-        "SmithingScreenMixin"
+        "SmithingScreenMixin",
+        "AbstractClientPlayerMixin",
+        "FirstPersonHandsAndItemsMixin",
+        "UseDurationMixin"
     ],
     "injectors": {
         "defaultRequire": 1
