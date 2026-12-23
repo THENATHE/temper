@@ -37,9 +37,12 @@
         "ServerPlayerGameModeMixin",
         "SkeletonTrapGoalMixin",
         "SmithingMenuMixin",
+        "StructureStartMixin",
         "TagLoaderMixin",
         "TripWireBlockMixin",
+        "VillagerMixin",
         "VillagerTradeMixin",
+        "WanderingTraderMixin",
         "ZombieMixin"
     ],
     "injectors": {

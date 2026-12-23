@@ -6,6 +6,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class TemperTags {
     /** Items that earn every level at the basic rate, however durable they are. */
@@ -40,6 +41,13 @@ public final class TemperTags {
     /** Stands in for vanilla's {@code on_random_loot} when the loot is a book. */
     public static final TagKey<Enchantment> ON_RANDOM_LOOT_BOOKS = enchantment("on_random_loot_books");
 
+    /** Structures whose shelves hold an enchanted book now and then. */
+    public static final TagKey<Structure> SHELF_BOOKS = structure("shelf_books");
+    /** Structures that never have such books, also when they come from another mod. */
+    public static final TagKey<Structure> NO_SHELF_BOOKS = structure("no_shelf_books");
+    /** Blocks that can turn into a chiseled bookshelf with such a book. */
+    public static final TagKey<Block> SHELVES_FOR_BOOKS = block("shelves_for_books");
+
     private TemperTags() {
     }
 
@@ -53,5 +61,9 @@ public final class TemperTags {
 
     private static TagKey<Enchantment> enchantment(String name) {
         return TagKey.create(Registries.ENCHANTMENT, Temper.id(name));
+    }
+
+    private static TagKey<Structure> structure(String name) {
+        return TagKey.create(Registries.STRUCTURE, Temper.id(name));
     }
 }

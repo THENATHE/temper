@@ -66,6 +66,14 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** Enchanted books in the shelves of new structures. */
+    public static final Setting<Boolean> STRUCTURE_SHELF_BOOKS = Setting.flag("structure_shelf_books", true);
+    /** The chance for each shelf that can be reached. */
+    public static final Setting<Double> STRUCTURE_SHELF_BOOKS_PERCENT = Setting.decimal("structure_shelf_books_percent", 1.0, 0, 100);
+    public static final Setting<Boolean> END_CITY_TEMPLATES = Setting.flag("end_city_templates", true).onWorldLoad();
+    public static final Setting<Boolean> WANDERING_TRADER_BOOKS = Setting.flag("wandering_trader_books", true);
+    public static final Setting<Boolean> MASTER_VILLAGER_BOOKS = Setting.flag("master_villager_books", true);
+
     public static final List<Setting<?>> ALL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -74,7 +82,8 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS);
 
     private Settings() {
     }

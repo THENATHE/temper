@@ -42,6 +42,19 @@ class SettingValuesTest {
     }
 
     @Test
+    void aFileFromBeforeTheFoundBooksGetsThemSwitchedOn() {
+        List<String> problems = new ArrayList<>();
+        SettingValues values = SettingValues.read(json("{\"randomized_librarians\": false}"), problems);
+        assertTrue(problems.isEmpty());
+        assertFalse(values.get(Settings.RANDOMIZED_LIBRARIANS));
+        assertEquals(1.0, values.get(Settings.STRUCTURE_SHELF_BOOKS_PERCENT));
+        for (Setting<Boolean> added : List.of(Settings.STRUCTURE_SHELF_BOOKS, Settings.END_CITY_TEMPLATES, Settings.WANDERING_TRADER_BOOKS,
+                Settings.MASTER_VILLAGER_BOOKS)) {
+            assertTrue(values.get(added), added.key());
+        }
+    }
+
+    @Test
     void unknownEntriesAreKeptWhenSaving() {
         JsonObject written = SettingValues.DEFAULTS.with(Settings.MENDING, MendingMode.OFF).writeInto(json("{\"from_the_future\": [1, 2]}"));
         assertEquals("[1,2]", written.get("from_the_future").toString());
