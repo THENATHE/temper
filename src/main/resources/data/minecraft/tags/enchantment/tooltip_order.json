@@ -11,6 +11,12 @@
     "temper:long_cast",
     "temper:sear",
     "temper:swiftness",
-    "temper:cushion"
+    "temper:cushion",
+    "temper:brittle",
+    "temper:weight",
+    "temper:hunger",
+    "temper:recklessness",
+    "temper:refusal",
+    "temper:vampiric"
   ]
 }

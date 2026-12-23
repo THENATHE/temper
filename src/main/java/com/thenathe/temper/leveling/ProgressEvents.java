@@ -1,6 +1,7 @@
 package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.network.TemperNetworking;
@@ -11,6 +12,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 public final class ProgressEvents {
     private static final int LEVEL_UP_GLYPHS = 16;
     private static final int FLIGHT_SECONDS_PER_POINT = 10;
+    private static final RandomSource RANDOM = RandomSource.createThreadLocalInstance();
 
     private ProgressEvents() {
     }
@@ -76,12 +79,12 @@ public final class ProgressEvents {
     public static void onDeed(ItemStack stack, CustomEnchantment enchantment, int amount, @Nullable ServerPlayer player) {
         boolean creative = player != null && player.hasInfiniteMaterials();
         if (!creative && !BrokenItems.isBroken(stack)) {
-            announce(ItemProgress.addDeed(stack, enchantment.key(), amount), stack, player);
+            announce(ItemProgress.addDeed(stack, enchantment.key(), Curses.progress(stack, amount, RANDOM.nextFloat())), stack, player);
         }
     }
 
     private static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
-        announce(ItemProgress.addWear(stack, amount), stack, player);
+        announce(ItemProgress.addWear(stack, Curses.progress(stack, amount, RANDOM.nextFloat())), stack, player);
     }
 
     private static void announce(List<ItemProgress.LevelUp> levelUps, ItemStack stack, @Nullable ServerPlayer player) {

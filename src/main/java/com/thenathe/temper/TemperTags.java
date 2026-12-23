@@ -21,6 +21,9 @@ public final class TemperTags {
     /** Netherite gear, which diamonds repair. */
     public static final TagKey<Item> REPAIRED_WITH_DIAMOND = item("repaired_with_diamond");
 
+    /** Gear worth going far for, which can be found with higher levels and a curse. */
+    public static final TagKey<Item> BEST_LOOT = item("best_loot");
+
     /** Blocks that count as books around an enchanting table when bookshelf placement is on. */
     public static final TagKey<Block> TABLE_BOOKS = block("table_books");
     /** Blocks near an enchanting table that let it move enchantments onto books. */

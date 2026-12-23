@@ -277,6 +277,40 @@ public class VanillaPlusGameTests {
     }
 
     @GameTest
+    public void gravesLeaveBoundArmorOn(GameTestHelper helper) {
+        run(helper, bench -> {
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.AIR);
+            ItemStack joined = join(bench, usedChestplate(bench), usedElytra(bench));
+            joined.enchant(bench.enchantment(Enchantments.BINDING_CURSE), 1);
+            ItemStack boots = bench.item(Items.DIAMOND_BOOTS, Enchantments.PROTECTION, 2);
+            ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+            bench.player.getInventory().clearContent();
+            bench.player.setItemSlot(EquipmentSlot.FEET, boots.copy());
+            bench.player.setItemSlot(EquipmentSlot.CHEST, joined.copy());
+            bench.player.getInventory().setItem(4, sword.copy());
+            bench.player.kill(helper.getLevel());
+            BlockPos grave = findGrave(bench);
+            bench.respawn();
+            bench.isTrue(ItemStack.matches(bench.player.getItemBySlot(EquipmentSlot.CHEST), joined), "the bound chestplate should still be on, wings and all");
+            bench.isTrue(bench.player.getItemBySlot(EquipmentSlot.FEET).isEmpty(), "the boots should be in the grave");
+            openGrave(bench, grave);
+            bench.isTrue(ItemStack.matches(bench.player.getItemBySlot(EquipmentSlot.FEET), boots), "the boots should be back on");
+            bench.isTrue(ItemStack.matches(bench.player.getInventory().getItem(4), sword), "the sword should be back in its slot");
+            bench.equal(bench.player.getInventory().countItem(Items.NETHERITE_CHESTPLATE), 1, "chestplates, on and carried");
+            bench.isTrue(lyingAbout(bench).isEmpty(), "nothing should lie about");
+
+            Bench.with(Settings.CURSED_BARGAINS, false, () -> {
+                bench.player.kill(helper.getLevel());
+                BlockPos second = findGrave(bench);
+                bench.respawn();
+                bench.isTrue(bench.player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "switched off, the chestplate should be in the grave too");
+                openGrave(bench, second);
+                bench.isTrue(ItemStack.matches(bench.player.getItemBySlot(EquipmentSlot.CHEST), joined), "and come back from it");
+            });
+        });
+    }
+
+    @GameTest
     public void flightStopsAtTheLastPoint(GameTestHelper helper) {
         run(helper, bench -> {
             for (MendingMode mode : MendingMode.values()) {

@@ -81,7 +81,14 @@
         "ReflectMixin",
         "LongCastMixin",
         "GlidingMixin",
-        "SwiftnessMixin"
+        "SwiftnessMixin",
+        "CursedAnvilMixin",
+        "CursedDeathMixin",
+        "CursedGrindstoneMixin",
+        "CursedItemMixin",
+        "CursedMendingMixin",
+        "CursedRepairRecipeMixin",
+        "CursedWearerMixin"
     ],
     "injectors": {
         "defaultRequire": 1

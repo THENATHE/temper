@@ -1,0 +1,10 @@
+{
+  "values": [
+    "temper:brittle",
+    "temper:weight",
+    "temper:hunger",
+    "temper:recklessness",
+    "temper:refusal",
+    "temper:vampiric"
+  ]
+}
