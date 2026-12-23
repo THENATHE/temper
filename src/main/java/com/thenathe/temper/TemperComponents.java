@@ -2,6 +2,7 @@ package com.thenathe.temper;
 
 import com.mojang.serialization.Codec;
 import com.thenathe.temper.history.ItemHistory;
+import com.thenathe.temper.leveling.EarnedMaximums;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.swapping.RestingEnchantments;
@@ -21,6 +22,10 @@ public final class TemperComponents {
     /** Levels of enchantments that others on the item exclude. Their progress is in {@link #PROGRESS} like any other's. */
     public static final DataComponentType<RestingEnchantments> RESTING_ENCHANTMENTS = register("resting_enchantments", builder -> builder
             .persistent(RestingEnchantments.CODEC).networkSynchronized(RestingEnchantments.STREAM_CODEC).cacheEncoding());
+
+    /** On animal armour and harnesses: proof that a maximum was earned there, without which only its first level can move elsewhere. */
+    public static final DataComponentType<EarnedMaximums> EARNED_MAXIMUMS = register("earned_maximums", builder -> builder
+            .persistent(EarnedMaximums.CODEC).networkSynchronized(EarnedMaximums.STREAM_CODEC).ignoreSwapAnimation());
 
     public static final DataComponentType<PinnacleHistory> PINNACLE_HISTORY = register("pinnacle_history", builder -> builder
             .persistent(PinnacleHistory.CODEC).networkSynchronized(PinnacleHistory.STREAM_CODEC));

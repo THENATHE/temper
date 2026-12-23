@@ -127,6 +127,9 @@ public final class ItemProgress {
             points.put(key, standing.points());
             if (standing.level() > entry.getIntValue()) {
                 levelUps.add(new LevelUp(enchantment, standing.level()));
+                if (standing.level() == enchantment.value().getMaxLevel()) {
+                    EarnedMaximums.note(stack, key);
+                }
             }
         }
         if (!points.equals(before.points())) {
