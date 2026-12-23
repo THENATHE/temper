@@ -3,6 +3,7 @@ package com.thenathe.temper.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.thenathe.temper.deeds.MiningDeeds;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.silktouch.PickedUpBlocks;
 import net.minecraft.core.BlockPos;
@@ -30,7 +31,7 @@ public abstract class ServerPlayerGameModeMixin {
     private void temper$pickUpWhole(Block block, ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
             @Nullable BlockEntity blockEntity, ItemStack tool, Operation<Void> original) {
         if (!PickedUpBlocks.pickUp(level, player, pos, state, blockEntity, tool)) {
-            original.call(block, level, player, pos, state, blockEntity, tool);
+            MiningDeeds.whileDropping(player, player.getMainHandItem(), () -> original.call(block, level, player, pos, state, blockEntity, tool));
         }
     }
 }

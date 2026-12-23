@@ -1,8 +1,10 @@
 package com.thenathe.temper.enchantment;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.Deeds;
+import com.thenathe.temper.deeds.MiningDeeds;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.leveling.ProgressEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -73,7 +75,10 @@ public final class Replanting {
             return;
         }
         boolean creative = player.hasInfiniteMaterials();
-        List<ItemStack> drops = creative ? List.of() : new ArrayList<>(Block.getDrops(ripe, level, pos, null, player, tool));
+        List<ItemStack> drops = new ArrayList<>();
+        if (!creative) {
+            MiningDeeds.whileDropping(player, tool, () -> drops.addAll(Block.getDrops(ripe, level, pos, null, player, tool)));
+        }
         ItemStack seed = ripe.getCloneItemStack(level, pos, false);
         boolean hasSeed = creative || takeOne(drops, seed) || takeOne(player.getInventory(), seed);
 
@@ -85,7 +90,7 @@ public final class Replanting {
         player.awardStat(Stats.BLOCK_MINED.get(ripe.getBlock()));
         PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, ripe, null);
 
-        ProgressEvents.onDeed(tool, CustomEnchantments.REPLANTING, 1, player);
+        Deeds.report(Deed.CROP_REPLANTED, tool, 1, player);
         tool.hurtAndBreak(1, player, hand);
     }
 

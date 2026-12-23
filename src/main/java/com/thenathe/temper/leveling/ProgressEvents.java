@@ -1,12 +1,17 @@
 package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.curse.Curses;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.DeedRules;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.network.TemperNetworking;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.equipment.Equippable;
 import org.jspecify.annotations.Nullable;
 
@@ -43,7 +49,7 @@ public final class ProgressEvents {
     public static void onWear(ItemStack stack, int wear, @Nullable ServerPlayer player) {
         boolean creative = player != null && player.hasInfiniteMaterials();
         if (wear > 0 && !creative && !BrokenItems.isBroken(stack) && !isIdleFlight(stack, wear, player)) {
-            earn(stack, stack.is(TemperTags.LEVELS_AS_ARMOR) ? wear : 1, player);
+            earn(Deed.WEAR, stack, stack.is(TemperTags.LEVELS_AS_ARMOR) ? wear : 1, player);
         }
     }
 
@@ -65,27 +71,27 @@ public final class ProgressEvents {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
             ItemStack stack = killer.getItemBySlot(slot);
             if (stack.is(TemperTags.LEVELS_AS_ARMOR) && belongsIn(stack, slot) && !BrokenItems.isBroken(stack)) {
-                earn(stack, 1, killer instanceof ServerPlayer player ? player : null);
+                earn(Deed.WEAR, stack, 1, killer instanceof ServerPlayer player ? player : null);
             }
         }
     }
 
     /** Armour counts where it is worn; a shield counts in the off hand. */
-    private static boolean belongsIn(ItemStack stack, EquipmentSlot slot) {
+    public static boolean belongsIn(ItemStack stack, EquipmentSlot slot) {
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         return slot == (equippable != null ? equippable.slot() : EquipmentSlot.OFFHAND);
     }
 
-    /** One of Temper's own enchantments did what it is there for, and earns {@code amount} points for it. */
-    public static void onDeed(ItemStack stack, CustomEnchantment enchantment, int amount, @Nullable ServerPlayer player) {
-        boolean creative = player != null && player.hasInfiniteMaterials();
-        if (!creative && !BrokenItems.isBroken(stack)) {
-            announce(stack, ItemProgress.addDeed(stack, enchantment.key(), Curses.progress(stack, amount, RANDOM.nextFloat())), player);
-        }
+    /** Gives each enchantment on the item what the settings and {@link DeedRules} say for a deed, and what curses make of that. */
+    public static void earn(Deed deed, ItemStack stack, int times, @Nullable ServerPlayer player) {
+        ProgressSource source = TemperConfig.get(Settings.PROGRESS_SOURCE);
+        float roll = RANDOM.nextFloat();
+        give(stack, enchantment -> Curses.progress(stack, DeedRules.points(enchantment, deed, source) * times, roll), player);
     }
 
-    static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
-        announce(stack, ItemProgress.addWear(stack, Curses.progress(stack, amount, RANDOM.nextFloat())), player);
+    /** Gives each enchantment on the item exactly these points, and lets the player know about new levels. */
+    public static void give(ItemStack stack, ToIntFunction<Holder<Enchantment>> points, @Nullable ServerPlayer player) {
+        announce(stack, ItemProgress.add(stack, points), player);
     }
 
     static void announce(ItemStack stack, List<ItemProgress.LevelUp> levelUps, @Nullable ServerPlayer player) {

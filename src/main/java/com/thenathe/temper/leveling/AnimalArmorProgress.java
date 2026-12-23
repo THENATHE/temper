@@ -1,6 +1,8 @@
 package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.MovementDeeds;
 import com.thenathe.temper.leveling.ItemProgress.LevelUp;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -25,6 +27,8 @@ public final class AnimalArmorProgress {
     private static final float DAMAGE_PER_POINT = 4.0F;
     /** How many blocks an animal swims with Depth Strider for one point, on average. */
     private static final int BLOCKS_SWUM_PER_POINT = 10;
+    /** What players do for a second to earn a point, animals do for this many blocks. */
+    private static final int BLOCKS_PER_DEED = 5;
     private static final double NOTICE_DISTANCE = 32.0;
 
     private AnimalArmorProgress() {
@@ -54,9 +58,14 @@ public final class AnimalArmorProgress {
      */
     public static void onMove(LivingEntity animal) {
         ItemStack armor = animal.getItemBySlot(EquipmentSlot.BODY);
-        if (!armor.isEmpty() && animal.isInWater() && hasDepthStrider(armor) && keeper(animal) != null
-                && animal.getRandom().nextInt(BLOCKS_SWUM_PER_POINT) == 0) {
+        if (armor.isEmpty() || keeper(animal) == null) {
+            return;
+        }
+        if (animal.isInWater() && hasDepthStrider(armor) && animal.getRandom().nextInt(BLOCKS_SWUM_PER_POINT) == 0) {
             earn(animal, armor, 1);
+        }
+        if (animal.getRandom().nextInt(BLOCKS_PER_DEED) == 0) {
+            MovementDeeds.reportFooting(animal, EquipmentSlot.BODY);
         }
     }
 
@@ -66,7 +75,7 @@ public final class AnimalArmorProgress {
 
     private static void earn(LivingEntity animal, ItemStack armor, int amount) {
         if (armor.is(TemperTags.ANIMAL_ARMOR) && !armor.isDamageableItem()) {
-            ProgressEvents.earn(armor, amount, keeper(animal));
+            ProgressEvents.earn(Deed.WEAR, armor, amount, keeper(animal));
         }
     }
 
@@ -84,7 +93,7 @@ public final class AnimalArmorProgress {
     }
 
     /** Whoever rides the animal, or its owner if they are near enough to care. */
-    private static @Nullable ServerPlayer keeper(LivingEntity animal) {
+    public static @Nullable ServerPlayer keeper(LivingEntity animal) {
         if (animal.getControllingPassenger() instanceof ServerPlayer rider) {
             return rider;
         }

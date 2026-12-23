@@ -2,6 +2,7 @@ package com.thenathe.temper.client;
 
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.table.BookFeeding;
 import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoice.Status;
 import java.util.ArrayList;
@@ -91,6 +92,7 @@ final class TableChoiceButton extends Button {
             case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
             case RAISED -> lines.add(Component.translatable("temper.table.raised").withStyle(ChatFormatting.RED));
             case CURSED_TARGET -> lines.add(Component.translatable("temper.table.cursed_target").withStyle(ChatFormatting.RED));
+            case FEEDS -> lines.add(Component.translatable("temper.table.feeds", BookFeeding.percent(choice.enchantment())).withStyle(ChatFormatting.GRAY));
             default -> {
             }
         }
@@ -143,6 +145,8 @@ final class TableChoiceButton extends Button {
         int right = getX() + width - GAP;
         if (choice.status() == Status.CONFLICTING) {
             right = drawCost(graphics, font, right, "!", null, SHORT_COLOR);
+        } else if (choice.status() == Status.FEEDS) {
+            right = drawCost(graphics, font, right, "+" + BookFeeding.percent(choice.enchantment()) + "%", null, LEVELS_COLOR);
         } else if (choice.status() != Status.LOCKED) {
             boolean dimmed = isOnItem(choice);
             if (choice.levels() > 0) {

@@ -179,6 +179,23 @@ public class VanillaPlusGameTests {
         }));
     }
 
+    @GameTest
+    public void aJoinedElytraStaysThroughTheGildedUpgrade(GameTestHelper helper) {
+        run(helper, bench -> {
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.SMITHING_TABLE);
+            ItemStack chestplate = bench.item(Items.GOLDEN_CHESTPLATE, Enchantments.PROTECTION, 3, Enchantments.UNBREAKING, 2);
+            ItemStack elytra = usedElytra(bench);
+            ItemStack joined = join(bench, chestplate, elytra);
+            helper.setBlock(new BlockPos(2, 1, 3), Blocks.SMITHING_TABLE);
+            ItemStack upgraded = bench.pickUp(GildedUpgradeGameTests.smithing(bench, joined), 3);
+            bench.isTrue(upgraded.is(Items.NETHERITE_CHESTPLATE) && upgraded.has(DataComponents.GLIDER), "still joined: " + upgraded);
+            bench.equal(bench.level(upgraded, Enchantments.PROTECTION), 3, "Protection on the joined netherite chestplate");
+            ItemStack back = separate(bench, upgraded);
+            bench.isTrue(back.is(Items.NETHERITE_CHESTPLATE) && !back.has(DataComponents.GLIDER), "a plain netherite chestplate comes off: " + back);
+            bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra as it was");
+        });
+    }
+
     static void fly(Bench bench, ItemStack worn, int seconds) {
         bench.player.setItemSlot(EquipmentSlot.CHEST, worn);
         bench.player.setOnGround(false);

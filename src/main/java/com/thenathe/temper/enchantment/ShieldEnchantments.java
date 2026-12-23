@@ -1,10 +1,9 @@
 package com.thenathe.temper.enchantment;
 
-import com.thenathe.temper.leveling.ProgressEvents;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.Deeds;
 import com.thenathe.temper.mixin.ProjectileAccessor;
-import java.util.List;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -16,9 +15,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Reflect, Spikes and Brace on shields, and Cleaving's side of a fight against one. */
 public final class ShieldEnchantments {
-    private static final List<CustomEnchantment> ON_SHIELDS =
-            List.of(CustomEnchantments.REFLECT, CustomEnchantments.SPIKES, CustomEnchantments.BRACE);
-
     private static final float SPIKES_DAMAGE_PER_LEVEL = 1.0F;
     private static final float BRACE_SHARE_PER_LEVEL = 0.2F;
     private static final float CLEAVING_SECONDS_PER_LEVEL = 1.0F;
@@ -44,8 +40,7 @@ public final class ShieldEnchantments {
                 && source.getDirectEntity() instanceof LivingEntity attacker && attacker != defender) {
             attacker.hurtServer(level, level.damageSources().thorns(defender), spikes * SPIKES_DAMAGE_PER_LEVEL);
         }
-        ServerPlayer player = defender instanceof ServerPlayer serverPlayer ? serverPlayer : null;
-        ON_SHIELDS.forEach(enchantment -> ProgressEvents.onDeed(shield, enchantment, 1, player));
+        Deeds.report(Deed.BLOCK, shield, 1, defender);
     }
 
     /** How long an attack that disables shields does so with this weapon. One that doesn't, still doesn't. */

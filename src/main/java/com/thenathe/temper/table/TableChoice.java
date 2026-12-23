@@ -28,10 +28,12 @@ public record TableChoice(Holder<Enchantment> enchantment, int levels, int books
         /** The other item is cursed. */
         CURSED_TARGET,
         /** Not known yet: its book has to stand in a chiseled bookshelf nearby. */
-        LOCKED
+        LOCKED,
+        /** The book beside the item has it too, and can be used up to bring it on. */
+        FEEDS
     }
 
     public boolean isReady() {
-        return status == Status.READY;
+        return status == Status.READY || status == Status.FEEDS;
     }
 }

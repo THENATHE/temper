@@ -196,6 +196,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
 
     private boolean isIngredient(ItemStack stack) {
         return stack.is(TemperTags.TABLE_PAYMENT) || TableChoices.isBook(stack) && canMove() && hasSomethingToMove()
+                || BookFeeding.isFood(table.getItem(ITEM_SLOT), stack)
                 || EnchantmentTransfer.canReceive(stack) && canMove() && EnchantmentTransfer.canGive(table.getItem(ITEM_SLOT));
     }
 
@@ -219,7 +220,9 @@ public final class TemperTableMenu extends AbstractContainerMenu {
             Temper.LOGGER.debug("{} asked an enchanting table for something it doesn't offer", player.getPlainTextName());
             return;
         }
-        if (isMoving()) {
+        if (choice.get().status() == TableChoice.Status.FEEDS) {
+            feed(player, enchantment);
+        } else if (isMoving()) {
             move(player, enchantment);
         } else if (isTransferring()) {
             transfer(player, choice.get());
@@ -284,6 +287,13 @@ public final class TemperTableMenu extends AbstractContainerMenu {
         table.setItem(INGREDIENT_SLOT, to);
         TemperTriggers.MOVED_ENCHANTMENT.trigger(player, 1);
         playSound(SoundEvents.GRINDSTONE_USE, 1.0F);
+    }
+
+    private void feed(ServerPlayer player, Holder<Enchantment> enchantment) {
+        ItemStack item = table.getItem(ITEM_SLOT);
+        table.setItem(INGREDIENT_SLOT, BookFeeding.feed(player, item, table.getItem(INGREDIENT_SLOT), enchantment));
+        table.setItem(ITEM_SLOT, item);
+        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.2F + player.getRandom().nextFloat() * 0.1F);
     }
 
     private static ItemStack asEnchantable(ItemStack stack) {

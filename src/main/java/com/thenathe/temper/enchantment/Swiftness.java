@@ -1,14 +1,15 @@
 package com.thenathe.temper.enchantment;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.compat.SwiftFlight;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
-import com.thenathe.temper.leveling.ProgressEvents;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.Deeds;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -80,7 +81,7 @@ public final class Swiftness {
         }
         journey.ticks = 0;
         if (creature.isFallFlying()) {
-            ElytraEnchantments.learn(creature, CustomEnchantments.SWIFTNESS, journey.pointsAt(creature.position()));
+            ElytraEnchantments.learn(creature, CustomEnchantments.SWIFTNESS, Deed.TRAVEL, journey.pointsAt(creature.position()));
         } else if (creature instanceof Mob animal) {
             lookAtAnimal(animal, journey);
         } else {
@@ -98,8 +99,7 @@ public final class Swiftness {
         speedUp(animal, Attributes.MOVEMENT_SPEED, level * WALKING_PER_LEVEL);
         speedUp(animal, Attributes.FLYING_SPEED, level == 0 ? 0 : FLYING_AT_FIRST_LEVEL + (level - 1) * FLYING_PER_FURTHER_LEVEL);
         if (level > 0 && !animal.isPassenger()) {
-            ServerPlayer rider = animal.getControllingPassenger() instanceof ServerPlayer player ? player : null;
-            ProgressEvents.onDeed(worn, CustomEnchantments.SWIFTNESS, journey.pointsAt(animal.position()), rider);
+            Deeds.report(Deed.TRAVEL, worn, journey.pointsAt(animal.position()), animal);
         } else {
             journey.pointsAt(null);
         }

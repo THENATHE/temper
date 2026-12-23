@@ -51,6 +51,11 @@ public final class Curses {
         return CustomEnchantments.isEnabled(CustomEnchantments.REFUSAL) && hasAny(stack, enchantment -> enchantment.is(CustomEnchantments.REFUSAL.key()));
     }
 
+    /** Whether every use wears the item, whatever its Unbreaking. */
+    public static boolean isBrittle(ItemStack stack) {
+        return CustomEnchantments.isEnabled(CustomEnchantments.BRITTLE) && hasAny(stack, enchantment -> enchantment.is(CustomEnchantments.BRITTLE.key()));
+    }
+
     public static boolean hasRedName(ItemStack stack) {
         return areBargains() && TemperConfig.get(Settings.CURSED_NAMES_RED)
                 && hasAny(stack, enchantment -> enchantment.is(EnchantmentTags.CURSE) && !CustomEnchantments.isSwitchedOff(enchantment));

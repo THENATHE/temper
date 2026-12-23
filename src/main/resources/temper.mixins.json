@@ -100,7 +100,16 @@
         "ThrownTridentMixin",
         "TridentItemMixin",
         "WolfMixin",
-        "AbstractNautilusMixin"
+        "AbstractNautilusMixin",
+        "DurabilityEnchantmentHelperMixin",
+        "DurabilityItemStackMixin",
+        "DurabilityLivingEntityMixin",
+        "HistoryPacketListenerMixin",
+        "DeedFishingHookMixin",
+        "DeedPiercingWeaponMixin",
+        "DeedPlayerMixin",
+        "DeedThrownTridentMixin",
+        "ServerPlayerGameModeAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

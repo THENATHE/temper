@@ -6,8 +6,11 @@ import com.thenathe.temper.compat.SwiftFlight;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.config.UnknownNames;
 import com.thenathe.temper.curse.WornCurses;
+import com.thenathe.temper.deeds.Deeds;
 import com.thenathe.temper.durability.EnchantmentDefinitions;
 import com.thenathe.temper.enchantment.FreezeEffect;
+import com.thenathe.temper.gilded.GildedUpgrade;
+import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.AddedRolls;
 import com.thenathe.temper.network.TemperNetworking;
@@ -60,6 +63,9 @@ public final class Temper implements ModInitializer {
         AnvilBlockRepair.register();
         ClickToMend.register();
         MendingFromMaterial.register();
+        Deeds.register();
+        HistoryKeeper.register();
+        GildedUpgrade.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> TemperCommand.register(dispatcher));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)

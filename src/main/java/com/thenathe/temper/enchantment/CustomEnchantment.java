@@ -14,17 +14,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
  * @param setting its switch, {@code enchantment.<name>}
  * @param purpose what it makes of an axe or a trident that has it, for pinnacle upgrades
  */
-public record CustomEnchantment(ResourceKey<Enchantment> key, Setting<Boolean> setting, Purpose purpose, Earns earns) {
-    /** What brings an enchantment its progress. */
-    public enum Earns {
-        /** The wear on the item, as with the game's own enchantments. */
-        FROM_WEAR,
-        /** Only what its own code reports to {@link com.thenathe.temper.leveling.ProgressEvents#onDeed}. */
-        FROM_DEEDS
-    }
-
-    static CustomEnchantment of(String name, Purpose purpose, Earns earns) {
+public record CustomEnchantment(ResourceKey<Enchantment> key, Setting<Boolean> setting, Purpose purpose) {
+    static CustomEnchantment of(String name, Purpose purpose) {
         return new CustomEnchantment(ResourceKey.create(Registries.ENCHANTMENT, Temper.id(name)),
-                Setting.flag("enchantment." + name, true), purpose, earns);
+                Setting.flag("enchantment." + name, true), purpose);
     }
 }

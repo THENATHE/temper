@@ -4,7 +4,9 @@ import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
-import com.thenathe.temper.durability.UnbreakingRule;
+import com.thenathe.temper.curse.Curses;
+import com.thenathe.temper.durability.NeverWears;
+import com.thenathe.temper.durability.PvpArmorWear;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
@@ -64,9 +66,9 @@ public final class EnchantmentTooltips {
         }
         EnchantmentNames.ownDescription(stack, enchantment)
                 .ifPresent(text -> lines.accept(INDENT.copy().append(text.copy().withStyle(ChatFormatting.DARK_GRAY))));
-        if (enchantment.is(Enchantments.UNBREAKING) && level >= UnbreakingRule.MAX_LEVEL
-                && TemperConfig.get(Settings.DURABILITY_REWORK) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS)) {
-            lines.accept(INDENT.copy().append(Component.translatable("temper.tooltip.never_wears").withStyle(ChatFormatting.BLUE)));
+        if (enchantment.is(Enchantments.UNBREAKING) && NeverWears.isLevel(level) && !Curses.isBrittle(stack)) {
+            String key = PvpArmorWear.concerns(stack) ? "temper.tooltip.wears_by_players" : "temper.tooltip.never_wears";
+            lines.accept(INDENT.copy().append(Component.translatable(key).withStyle(ChatFormatting.BLUE)));
         }
         int maximum = enchantment.value().getMaxLevel();
         if (!isShowingProgress() || maximum <= 1 || !ItemProgress.holdsProgress(stack, enchantment)) {

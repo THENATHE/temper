@@ -32,6 +32,12 @@ PALETTE = {
     "r": (178, 62, 62, 255),
     "R": (120, 36, 44, 255),
     "p": (228, 214, 178, 255),
+    "K": (66, 38, 12, 255),
+    "o": (168, 104, 24, 255),
+    "O": (222, 160, 44, 255),
+    "Y": (254, 226, 112, 255),
+    "n": (50, 44, 48, 255),
+    "N": (104, 92, 98, 255),
 }
 
 
@@ -65,6 +71,25 @@ TEMPLATE = [
     "...kllmmmmddk...",
     "....kdmmmddk....",
     ".....kkkkkk.....",
+    "................",
+]
+
+GILDED_TEMPLATE = [
+    "................",
+    ".......KK.......",
+    "......KYOK......",
+    ".....KYOOoK.....",
+    "....KYYOOooK....",
+    "...KYYOnnOooK...",
+    "...KYOnNnnOoK...",
+    "..KYYnNNnnnooK..",
+    "..KYOOOnnOOOoK..",
+    "..KYOOnNnnOOoK..",
+    "..KYYnNNnnnooK..",
+    "...KYOOnnOOoK...",
+    "...KYYOnnOooK...",
+    "....KoOOOooK....",
+    ".....KKKKKK.....",
     "................",
 ]
 
@@ -248,6 +273,7 @@ def draw_row(name, face, light, shade):
 def main():
     save(from_rows(TEMPLATE), "item/pinnacle_smithing_template.png")
     save(from_rows(FIELD_REPAIR_KIT), "item/field_repair_kit.png")
+    save(from_rows(GILDED_TEMPLATE), "item/gilded_upgrade_smithing_template.png")
     save(from_rows(ECHO_SHARD_SLOT), "gui/sprites/container/slot/shard_outline.png")
     save(from_rows(BOOKS), "gui/sprites/enchanting_table/books.png")
     save(from_rows(LEVELS), "gui/sprites/enchanting_table/levels.png")

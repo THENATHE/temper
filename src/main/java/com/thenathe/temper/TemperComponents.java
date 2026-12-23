@@ -1,6 +1,7 @@
 package com.thenathe.temper;
 
 import com.mojang.serialization.Codec;
+import com.thenathe.temper.history.ItemHistory;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.swapping.RestingEnchantments;
@@ -42,6 +43,10 @@ public final class TemperComponents {
     /** On an item whose curse was taken for a lower price at the table. Lifting it doesn't give an echo shard, or they would be all but free. */
     public static final DataComponentType<Unit> BARGAINED_CURSE = register("bargained_curse", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
+    // Written while the item is in use, like the progress.
+    public static final DataComponentType<ItemHistory> HISTORY = register("history", builder -> builder
+            .persistent(ItemHistory.CODEC).networkSynchronized(ItemHistory.STREAM_CODEC).ignoreSwapAnimation());
 
     private TemperComponents() {
     }

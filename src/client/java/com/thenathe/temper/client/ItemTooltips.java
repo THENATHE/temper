@@ -47,6 +47,7 @@ final class ItemTooltips {
                 lines.add(repairLine(stack, option));
             }
         }
+        HistoryTooltip.add(stack, lines);
     }
 
     private static int afterName(List<Component> lines) {

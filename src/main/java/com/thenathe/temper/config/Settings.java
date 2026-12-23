@@ -3,6 +3,7 @@ package com.thenathe.temper.config;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
+import com.thenathe.temper.leveling.ProgressSource;
 import com.thenathe.temper.repair.RepairOverride;
 import java.util.List;
 import java.util.stream.Stream;
@@ -140,6 +141,24 @@ public final class Settings {
     /** The share of its material that an item without a scratch gives back. */
     public static final Setting<Integer> SALVAGE_PERCENT = Setting.number("salvage_percent", 50, 0, 100);
 
+    /** Every item stays when it runs out of durability, with or without Mending. Only beside Mending modes that leave it to the item. */
+    public static final Setting<Boolean> BROKEN_FOR_ALL = Setting.flag("broken_for_all", false);
+    /** Hits from other players still wear armour that otherwise never wears out, and can break it. */
+    public static final Setting<Boolean> PVP_ARMOR_WEAR = Setting.flag("pvp_armor_wear", false);
+
+    /** Whether the enchanting table takes books of what an item already has as progress. */
+    public static final Setting<Boolean> FEED_BOOKS = Setting.flag("feed_books", true);
+    /** What such a book is worth, in percent of the way to the next level. */
+    public static final Setting<Integer> FEED_BOOKS_PERCENT = Setting.number("feed_books_percent", 25, 1, 100);
+    /** The same for enchantments any table sells, whose books cost next to nothing. */
+    public static final Setting<Integer> FEED_BOOKS_COMMON_PERCENT = Setting.number("feed_books_common_percent", 10, 1, 100);
+    public static final Setting<ProgressSource> PROGRESS_SOURCE = Setting.choice("progress_source", ProgressSource.class, ProgressSource.WEAR);
+    public static final Setting<Boolean> GOLD_LEVELS_FASTER = Setting.flag("gold_levels_faster", true);
+    /** How many times as fast as other gear. */
+    public static final Setting<Integer> GOLD_LEVELING_SPEED = Setting.number("gold_leveling_speed", 2, 1, 100);
+    public static final Setting<Boolean> GILDED_UPGRADE = Setting.flag("gilded_upgrade", true).onWorldLoad();
+    public static final Setting<Boolean> ITEM_HISTORY = Setting.flag("item_history", true);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -160,7 +179,9 @@ public final class Settings {
             FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS,
             WOLF_ARMOR_NEVER_WEARS,
             TOO_EXPENSIVE, PRICE_BY_RESULT, ANVIL_BLOCK_REPAIR, FIELD_REPAIR_KIT, FIELD_REPAIR_PERCENT, MENDING_FROM_MATERIAL, CLICK_TO_MEND,
-            TRANSFER_ENCHANTMENTS, TRANSFER_PRICE_PERCENT, SALVAGE, SALVAGE_PERCENT);
+            TRANSFER_ENCHANTMENTS, TRANSFER_PRICE_PERCENT, SALVAGE, SALVAGE_PERCENT,
+            BROKEN_FOR_ALL, PVP_ARMOR_WEAR, FEED_BOOKS, FEED_BOOKS_PERCENT, FEED_BOOKS_COMMON_PERCENT, PROGRESS_SOURCE,
+            GOLD_LEVELS_FASTER, GOLD_LEVELING_SPEED, GILDED_UPGRADE, ITEM_HISTORY);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

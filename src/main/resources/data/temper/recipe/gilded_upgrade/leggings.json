@@ -1,0 +1,9 @@
+{
+  "type": "temper:gilded_upgrade",
+  "template": "temper:gilded_upgrade_smithing_template",
+  "base": "minecraft:golden_leggings",
+  "addition": "#minecraft:netherite_tool_materials",
+  "result": {
+    "id": "minecraft:netherite_leggings"
+  }
+}

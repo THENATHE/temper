@@ -153,9 +153,12 @@ public class TransferGameTests {
     @GameTest
     public void unearnedLevelsStartOver(GameTestHelper helper) {
         run(helper, false, bench -> {
-            TemperTableMenu menu = table(bench, bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.PROTECTION, 4), new ItemStack(Items.DIAMOND_CHESTPLATE));
+            TemperTableMenu menu = table(bench, bench.item(Items.HARNESS.white(), Enchantments.PROTECTION, 4), new ItemStack(Items.DIAMOND_CHESTPLATE));
             choose(bench, menu, Enchantments.PROTECTION);
-            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 1, "Protection from horse armour, which never earns it");
+            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 1, "Protection from a harness, which never earns it");
+            menu = table(bench, bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.PROTECTION, 3), new ItemStack(Items.DIAMOND_CHESTPLATE));
+            choose(bench, menu, Enchantments.PROTECTION);
+            bench.equal(bench.level(menu.getSlot(1).getItem(), Enchantments.PROTECTION), 3, "Protection from horse armour, which earns it");
         });
     }
 

@@ -44,7 +44,10 @@ public final class BrokenItems {
 
     /** Whether the item stays when it runs out of durability, rather than disappearing as in vanilla. */
     public static boolean staysWhenBroken(ItemStack stack) {
-        return TemperConfig.get(Settings.MENDING).keepsBroken() && MendingRepair.levelOn(stack) > 0;
+        boolean mendingKeepsIt = TemperConfig.get(Settings.MENDING).keepsBroken();
+        // Until a new Mending mode has been taken up, the world may still run on one that doesn't go with it.
+        return mendingKeepsIt ? MendingRepair.levelOn(stack) > 0 || PvpArmorWear.isWearing(stack)
+                : TemperConfig.get(Settings.BROKEN_FOR_ALL) || PvpArmorWear.isWearing(stack);
     }
 
     /**

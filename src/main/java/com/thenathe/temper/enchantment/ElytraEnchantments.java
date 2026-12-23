@@ -1,9 +1,9 @@
 package com.thenathe.temper.enchantment;
 
 import com.thenathe.temper.compat.AttachedElytra;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.Deeds;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.leveling.ProgressEvents;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,7 +63,7 @@ public final class ElytraEnchantments {
         if (level == 0) {
             return damage;
         }
-        learn(glider, CustomEnchantments.CUSHION, Mth.ceil(damage));
+        learn(glider, CustomEnchantments.CUSHION, Deed.FLIGHT_CRASH, Mth.ceil(damage));
         return damage * cushioned(level);
     }
 
@@ -72,23 +72,22 @@ public final class ElytraEnchantments {
     }
 
     /** Gives points to the enchantment on whatever keeps the wearer in the air. */
-    static void learn(LivingEntity glider, CustomEnchantment enchantment, int points) {
+    static void learn(LivingEntity glider, CustomEnchantment enchantment, Deed deed, int times) {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
             ItemStack worn = glider.getItemBySlot(slot);
-            if (points > 0 && LivingEntity.canGlideUsing(worn, slot)) {
-                learn(glider, worn, enchantment, points);
+            if (times > 0 && LivingEntity.canGlideUsing(worn, slot)) {
+                learn(glider, worn, enchantment, deed, times);
             }
         }
     }
 
-    private static void learn(LivingEntity wearer, ItemStack wings, CustomEnchantment enchantment, int points) {
+    private static void learn(LivingEntity wearer, ItemStack wings, CustomEnchantment enchantment, Deed deed, int times) {
         if (level(wings, enchantment) == 0) {
             return;
         }
-        ServerPlayer player = wearer instanceof ServerPlayer serverPlayer ? serverPlayer : null;
-        ProgressEvents.onDeed(wings, enchantment, points, player);
+        Deeds.report(deed, wings, times, wearer);
         if (AttachedElytra.level(wings, enchantment.key()) > 0) {
-            AttachedElytra.update(wings, wearer.registryAccess(), elytra -> ProgressEvents.onDeed(elytra, enchantment, points, player));
+            AttachedElytra.update(wings, wearer.registryAccess(), elytra -> Deeds.report(deed, elytra, times, wearer));
         }
     }
 }

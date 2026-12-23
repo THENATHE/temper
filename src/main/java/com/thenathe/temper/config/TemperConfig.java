@@ -70,8 +70,14 @@ public final class TemperConfig {
         return problems;
     }
 
+    /** @throws JsonParseException with the reason, and nothing changed, if the value doesn't go with the other settings */
     public static <T> void change(Setting<T> setting, T value) {
-        saved = saved.with(setting, value);
+        SettingValues changed = saved.with(setting, value);
+        String contradiction = SettingRules.contradiction(changed);
+        if (contradiction != null) {
+            throw new JsonParseException(contradiction);
+        }
+        saved = changed;
         running = saved.keepingLoadedFrom(running);
         save(setting);
     }

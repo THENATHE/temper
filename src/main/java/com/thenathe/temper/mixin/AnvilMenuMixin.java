@@ -9,6 +9,7 @@ import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.repair.AnvilPrices;
@@ -143,6 +144,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         if (!addition.isEmpty()) {
             temper$grown = ItemProgress.addRepair(result, input.getDamageValue() - result.getDamageValue());
         }
+        HistoryKeeper.noteAnvil(input, result, player);
     }
 
     /** A new name goes on as well, like with any other job. The game takes the levels and one scrap when the item is taken. */
@@ -164,6 +166,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         temper$free = cost.get() == 0;
         repairItemCountCost = 1;
         onlyRenaming = false;
+        HistoryKeeper.noteAnvil(input, result, player);
         resultSlots.setItem(0, result);
         broadcastChanges();
     }

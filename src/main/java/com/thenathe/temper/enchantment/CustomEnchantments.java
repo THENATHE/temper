@@ -4,7 +4,6 @@ import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
-import com.thenathe.temper.enchantment.CustomEnchantment.Earns;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.HashSet;
@@ -26,18 +25,18 @@ public final class CustomEnchantments {
     /** Those that {@code cursed_bargains} switches off as well. */
     private static final Set<CustomEnchantment> CURSES = new HashSet<>();
 
-    public static final CustomEnchantment REPLANTING = add("replanting", Purpose.OTHER, Earns.FROM_DEEDS);
-    public static final CustomEnchantment AUTO_SMELT = add("auto_smelt", Purpose.UTILITY, Earns.FROM_WEAR);
-    public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT, Earns.FROM_WEAR);
-    public static final CustomEnchantment CLEAVING = add("cleaving", Purpose.COMBAT, Earns.FROM_WEAR);
-    public static final CustomEnchantment REFLECT = add("reflect", Purpose.OTHER, Earns.FROM_DEEDS);
-    public static final CustomEnchantment SPIKES = add("spikes", Purpose.OTHER, Earns.FROM_DEEDS);
-    public static final CustomEnchantment BRACE = add("brace", Purpose.OTHER, Earns.FROM_DEEDS);
-    public static final CustomEnchantment DOUBLE_CATCH = add("double_catch", Purpose.OTHER, Earns.FROM_WEAR);
-    public static final CustomEnchantment LONG_CAST = add("long_cast", Purpose.OTHER, Earns.FROM_WEAR);
-    public static final CustomEnchantment SEAR = add("sear", Purpose.OTHER, Earns.FROM_WEAR);
-    public static final CustomEnchantment SWIFTNESS = add("swiftness", Purpose.OTHER, Earns.FROM_DEEDS);
-    public static final CustomEnchantment CUSHION = add("cushion", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment REPLANTING = add("replanting", Purpose.OTHER);
+    public static final CustomEnchantment AUTO_SMELT = add("auto_smelt", Purpose.UTILITY);
+    public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT);
+    public static final CustomEnchantment CLEAVING = add("cleaving", Purpose.COMBAT);
+    public static final CustomEnchantment REFLECT = add("reflect", Purpose.OTHER);
+    public static final CustomEnchantment SPIKES = add("spikes", Purpose.OTHER);
+    public static final CustomEnchantment BRACE = add("brace", Purpose.OTHER);
+    public static final CustomEnchantment DOUBLE_CATCH = add("double_catch", Purpose.OTHER);
+    public static final CustomEnchantment LONG_CAST = add("long_cast", Purpose.OTHER);
+    public static final CustomEnchantment SEAR = add("sear", Purpose.OTHER);
+    public static final CustomEnchantment SWIFTNESS = add("swiftness", Purpose.OTHER);
+    public static final CustomEnchantment CUSHION = add("cushion", Purpose.OTHER);
 
     public static final CustomEnchantment BRITTLE = addCurse("brittle");
     public static final CustomEnchantment WEIGHT = addCurse("weight");
@@ -49,14 +48,14 @@ public final class CustomEnchantments {
     private CustomEnchantments() {
     }
 
-    private static CustomEnchantment add(String name, Purpose purpose, Earns earns) {
-        CustomEnchantment enchantment = CustomEnchantment.of(name, purpose, earns);
+    private static CustomEnchantment add(String name, Purpose purpose) {
+        CustomEnchantment enchantment = CustomEnchantment.of(name, purpose);
         BY_KEY.put(enchantment.key(), enchantment);
         return enchantment;
     }
 
     private static CustomEnchantment addCurse(String name) {
-        CustomEnchantment curse = add(name, Purpose.OTHER, Earns.FROM_WEAR);
+        CustomEnchantment curse = add(name, Purpose.OTHER);
         CURSES.add(curse);
         return curse;
     }
