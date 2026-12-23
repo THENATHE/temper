@@ -9,6 +9,8 @@
     "entrypoints": {
         "fabric-gametest": [
             "com.thenathe.temper.gametest.CurseCleanserGameTests",
+            "com.thenathe.temper.gametest.CustomEnchantmentGameTests",
+            "com.thenathe.temper.gametest.BehaviourPinnacleGameTests",
             "com.thenathe.temper.gametest.LevelingGameTests",
             "com.thenathe.temper.gametest.MendingGameTests",
             "com.thenathe.temper.gametest.PinnacleGameTests",
