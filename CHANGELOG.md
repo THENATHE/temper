@@ -6,8 +6,8 @@ Item types. Each has its own setting, on by default.
 
 - Maces take Sharpness (shown as Blunted), Looting and Knockback. Maces and spears take other mods' sword enchantments.
 - Crossbows take Power, Punch, Flame and Infinity, and bows take Piercing, Multishot and Quick Charge.
-- Horse, wolf and nautilus armour takes Protection of every kind, Feather Falling, Frost Walker, Soul Speed and Thorns, and
-  levels up. With all of them at their maximum it can have a pinnacle upgrade.
+- Horse, wolf and nautilus armour takes Protection of every kind, Feather Falling, Frost Walker, Soul Speed, Depth
+  Strider and Thorns, and levels up. With one Protection and Feather Falling at their maximum it can have a pinnacle upgrade.
 - Wolf armour never wears. It protects like horse armour instead of taking hits in the wolf's place, so the wolf takes less
   damage but does take some. Worn pieces count as new.
 - Feather Falling doesn't trample farmland.

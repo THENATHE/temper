@@ -156,15 +156,18 @@ Item types
   `temper:on_animal_armor`, so data packs can add to it. `temper:animal_armor` lists the armour.
 - Quick Charge takes the same share off drawing a bow as off loading a crossbow. Only players draw faster; creatures keep
   their own rhythm.
-- Frost Walker and Soul Speed only work on feet in the game's data. Their definitions get the body slot as a world loads,
+- Frost Walker, Soul Speed and Depth Strider only work on feet in the game's data. Their definitions get the body slot as a world loads,
   which is why that setting waits for the next load.
 - Animals' armour never wears, so a hit earns what it would wear a player's armour by. Falls count too, for Feather
   Falling. The rider hears of a level gained, or else the owner if they are within 32 blocks.
 - `wolf_armor_never_wears` makes the game see wolf armour as an item without durability. The wear stored on a piece stays there
   and is back with the setting off. The wolf then takes hits itself, behind the armour's 11 points; in the game the
   armour takes them whole, which without wear would make the wolf immortal.
-- Animals' armour qualifies for an upgrade although it doesn't wear. It needs all that `temper:on_animal_armor` allows it, as
-  the game's data has nothing for it. The extras on bows, crossbows, axes and the like stay a choice.
+- Animals' armour qualifies for an upgrade although it doesn't wear. It needs what is in `temper:needed_on_animal_armor`,
+  one of those that exclude each other. Anything else, other mods' enchantments included, is a choice. The extras on bows, crossbows, axes and the like stay a choice.
+- Depth Strider works on horses and wolves as on players. Nautiluses have their own way of swimming that ignores it, so there
+  Temper adds 10% speed for each level. Armour with it earns a point for about every 10 blocks swum, with a rider or with
+  the owner within 32 blocks.
 - Frost Walker makes no ice under animals if `mobGriefing` is off, as with any creature in the game.
 - A trident turns round 8 blocks below the world, if its owner is there and alive. The game removes it at 64.
 - Only a trident coming back by Loyalty goes to its old slot. One picked up from the ground goes where any item would.
