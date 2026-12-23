@@ -1,6 +1,7 @@
 package com.thenathe.temper.gametest;
 
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.repair.RepairOverride;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -13,6 +14,7 @@ import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -108,6 +110,58 @@ public class ScrapResetGameTests {
             menu = WorkshopGameTests.anvil(bench, scrap(3), sword.copy());
             bench.isTrue(menu.getSlot(2).getItem().isEmpty(), "scrap on the left should give nothing");
         }));
+    }
+
+    @GameTest
+    public void anAnvilGivesBackWhatItDidNotUse(GameTestHelper helper) {
+        run(helper, Blocks.ANVIL, bench -> {
+            ItemStack broken = worked(new ItemStack(Items.IRON_SWORD), 7);
+            broken.setDamageValue(broken.getMaxDamage());
+            bench.player.setExperienceLevels(1);
+            AnvilMenu menu = WorkshopGameTests.anvil(bench, broken.copy(), scrap(2));
+            for (int slot = 0; slot < 36; slot++) {
+                bench.player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
+            bench.shiftClick(menu, 2);
+            bench.equal(bench.player.experienceLevel, 1, "levels with a full inventory");
+            bench.equal(menu.getSlot(1).getItem().getCount(), 2, "scrap with a full inventory");
+            bench.player.getInventory().clearContent();
+            menu.removed(bench.player);
+            bench.isTrue(ItemStack.matches(bench.carried(Items.IRON_SWORD), broken), "closing the anvil should give the sword back as it was");
+            bench.equal(CurseCleanserGameTests.count(bench, Items.IRON_SWORD), 1, "swords after closing");
+            bench.equal(CurseCleanserGameTests.count(bench, Items.NETHERITE_SCRAP), 2, "scrap after closing");
+
+            bench.player.getInventory().clearContent();
+            bench.player.setGameMode(GameType.CREATIVE);
+            menu = WorkshopGameTests.anvil(bench, broken.copy(), scrap(2));
+            bench.isTrue(ItemStack.matches(bench.pickUp(menu, 2), cleared(broken)), "the sword in creative mode");
+            bench.equal(bench.player.experienceLevel, 1, "levels in creative mode");
+            bench.equal(menu.getSlot(1).getItem().getCount(), 1, "scrap left in creative mode");
+            menu.removed(bench.player);
+            bench.equal(CurseCleanserGameTests.count(bench, Items.IRON_SWORD), 0, "swords after taking the result and closing");
+        });
+    }
+
+    @GameTest
+    public void scrapThatRepairsAnItemRepairsItFirst(GameTestHelper helper) {
+        run(helper, Blocks.ANVIL, bench -> {
+            if (CurseCleanserGameTests.olderVanillaPlus()) {
+                return;
+            }
+            RepairOverride rule = new RepairOverride("minecraft:iron_sword", "minecraft:netherite_scrap", 1);
+            Bench.with(Settings.REPAIR_OVERRIDES, List.of(rule), () -> {
+                ItemStack damaged = worked(new ItemStack(Items.IRON_SWORD), 7);
+                damaged.setDamageValue(100);
+                bench.player.setExperienceLevels(1);
+                AnvilMenu menu = WorkshopGameTests.anvil(bench, damaged, scrap(3));
+                ItemStack repaired = bench.pickUp(menu, 2);
+                bench.isTrue(repaired.getDamageValue() == 0 && repaired.get(DataComponents.REPAIR_COST) == 7, "repaired with its cost: " + repaired.getComponentsPatch());
+                bench.equal(bench.player.experienceLevel, 1, "levels after the repair");
+                menu = WorkshopGameTests.anvil(bench, repaired, menu.getSlot(1).getItem().copy());
+                bench.equal(bench.pickUp(menu, 2).get(DataComponents.REPAIR_COST), 0, "cost once there is nothing to repair");
+                bench.equal(menu.getSlot(1).getItem().getCount(), 1, "scrap left after both");
+            });
+        });
     }
 
     @GameTest

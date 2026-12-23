@@ -271,7 +271,7 @@ later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Testing
 
-Tested on Minecraft 26.4: 56 unit tests; 91 tests on a running server, in each Mending mode and together with Tax Free
+Tested on Minecraft 26.4: 56 unit tests; 93 tests on a running server, in each Mending mode and together with Tax Free
 Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.2, including its graves and joined elytra; and one client on
 OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, lifting a curse in a smithing table, clearing a repair cost in an anvil, swapping and the progress bars, with
 Vanilla+ Features beside it.
