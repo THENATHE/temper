@@ -5,6 +5,7 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
+import com.thenathe.temper.repair.FieldRepairKit;
 import com.thenathe.temper.repair.RepairMath;
 import com.thenathe.temper.repair.RepairOption;
 import com.thenathe.temper.repair.RepairTable;
@@ -31,6 +32,9 @@ final class ItemTooltips {
     static void add(ItemStack stack, Item.TooltipContext context, List<Component> lines) {
         if (UnidentifiedBooks.isUnidentified(stack)) {
             lines.add(afterName(lines), Component.translatable("temper.tooltip.unidentified").withStyle(ChatFormatting.GRAY));
+        }
+        if (stack.is(FieldRepairKit.ITEM)) {
+            lines.add(afterName(lines), Component.translatable("temper.kit.usage").withStyle(ChatFormatting.GRAY));
         }
         HolderLookup.Provider registries = context.registries();
         if (Pinnacle.isPreview(stack)) {

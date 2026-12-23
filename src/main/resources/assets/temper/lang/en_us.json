@@ -79,5 +79,14 @@
   "advancements.temper.pinnacle_again.title": "Never Satisfied",
   "advancements.temper.pinnacle_again.description": "Upgrade the same item ten times",
   "advancements.temper.pinnacle_set.title": "Dressed for the Summit",
-  "advancements.temper.pinnacle_set.description": "Carry and wear eight pinnacle items at once"
+  "advancements.temper.pinnacle_set.description": "Carry and wear eight pinnacle items at once",
+  "item.temper.field_repair_kit": "Field Repair Kit",
+  "temper.kit.usage": "Use with damaged gear in the other hand",
+  "temper.kit.needs": "You need %s to repair this",
+  "temper.anvil.prior_work": "Prior work: %s",
+  "temper.table.can_transfer": "There's a grindstone nearby. Put a book or another item in the second slot to move enchantments onto it.",
+  "temper.table.raised": "It is above its maximum, so it stays on this item",
+  "temper.table.cursed_target": "The other item is cursed",
+  "temper.table.transfer_level": "Costs %s level",
+  "temper.table.transfer_levels": "Costs %s levels"
 }

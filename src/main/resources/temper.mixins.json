@@ -37,6 +37,7 @@
         "ServerPlayerGameModeMixin",
         "SkeletonTrapGoalMixin",
         "SmithingMenuMixin",
+        "StonecutterMenuMixin",
         "TagLoaderMixin",
         "TripWireBlockMixin",
         "VillagerTradeMixin",

@@ -1,6 +1,8 @@
 package com.thenathe.temper.client;
 
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.network.TemperNetworking.ChooseEnchantmentPayload;
 import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TemperTableMenu;
@@ -80,7 +82,7 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         }
         LinearLayout rows = LinearLayout.vertical();
         for (TableChoice choice : shown) {
-            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice)));
+            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), menu.isTransferring(), button -> choose(choice)));
         }
         list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,
                 ScrollableLayout.ReserveStrategy.RIGHT, null);
@@ -145,10 +147,17 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         if (isHovering(GRINDSTONE_X, GRINDSTONE_Y, ICON_SIZE, ICON_SIZE, graphics.mouseX(), graphics.mouseY())) {
-            tooltip(graphics, menu.canMove() ? "temper.table.can_move" : "temper.table.cannot_move");
+            tooltip(graphics, grindstoneHint());
         } else if (isHovering(TemperTableMenu.ITEM_X, COUNT_Y - 1, 32, 10, graphics.mouseX(), graphics.mouseY())) {
             tooltip(graphics, "temper.table.books_found");
         }
+    }
+
+    private String grindstoneHint() {
+        if (!menu.canMove()) {
+            return "temper.table.cannot_move";
+        }
+        return TemperConfig.get(Settings.TRANSFER_ENCHANTMENTS) ? "temper.table.can_transfer" : "temper.table.can_move";
     }
 
     private void tooltip(GuiGraphicsExtractor graphics, String key) {

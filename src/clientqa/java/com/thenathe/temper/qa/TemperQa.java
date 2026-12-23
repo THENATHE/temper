@@ -246,6 +246,7 @@ public final class TemperQa implements FabricClientGameTest {
         shot("12-upgraded");
         close();
         cleanse(smithing, anvil);
+        repairs(table, anvil);
         swap();
         showBars();
     }
@@ -279,6 +280,48 @@ public final class TemperQa implements FabricClientGameTest {
         check("for one level and one scrap", levels == before - 1 && inSlot(1).getCount() == 1, before + " to " + levels + ", " + inSlot(1));
         ItemStack cleared = inSlot(slotOf(6));
         check("the name stays as it was", !cleared.has(DataComponents.CUSTOM_NAME) && cleared.is(Items.DIAMOND_CHESTPLATE), cleared);
+        close();
+    }
+
+    /** Prices without a limit, an enchantment moving between items, salvage and the field repair kit. */
+    private void repairs(BlockPos table, BlockPos anvil) {
+        give("hotbar.6", "diamond_sword[enchantments={sharpness:3},repair_cost=31]");
+        give("hotbar.7", "diamond_sword[enchantments={looting:2},repair_cost=15]");
+        use(anvil);
+        move(6, 0);
+        move(7, 1);
+        context.getInput().setCursorPos(5, 5);
+        check("an anvil offers work above 39 levels", !inSlot(2).isEmpty(), inSlot(2));
+        shot("13-anvil-price");
+        close();
+
+        give("hotbar.6", "diamond_sword[enchantments={sharpness:6,looting:2,unbreaking:3}]");
+        give("hotbar.7", "iron_sword[enchantments={knockback:1}]");
+        command("setblock " + at(table.offset(2, 0, 0)) + " grindstone");
+        use(table);
+        move(6, 0);
+        move(7, 1);
+        shot("14-transfer");
+        press("Looting");
+        check("a click moves the enchantment", inSlot(0).getEnchantments().size() == 2 && inSlot(1).getEnchantments().size() == 2, inSlot(1));
+        shot("15-transferred");
+        close();
+
+        BlockPos stonecutter = table.offset(-2, 0, 0);
+        command("setblock " + at(stonecutter) + " stonecutter");
+        give("hotbar.6", "netherite_chestplate[damage=60]");
+        use(stonecutter);
+        move(6, 0);
+        context.runOnClient(client -> client.gameMode.handleInventoryButtonClick(client.player.containerMenu.containerId, 1));
+        context.waitTicks(5);
+        check("a stonecutter gives scrap for netherite", inSlot(1).is(Items.NETHERITE_SCRAP), inSlot(1));
+        shot("16-salvage");
+        close();
+
+        give("hotbar.6", "temper:field_repair_kit");
+        openInventory();
+        hover(slotOf(6), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("17-field-repair-kit");
         close();
     }
 

@@ -87,6 +87,25 @@ ECHO_SHARD_SLOT = [
     "................",
 ]
 
+FIELD_REPAIR_KIT = [
+    "................",
+    "...kk..kkkkk....",
+    "..ksSkksssssk...",
+    "..ksSkkSSSSSk...",
+    "..ksSk.kkbBkk...",
+    "..kpbkkkkbBkkk..",
+    "..kbbbbbbbbbBk..",
+    "..kbbbbbbbbbBk..",
+    "..kBBBBkkBBBBk..",
+    "..kppppywppppk..",
+    "..kbbbbyybbbBk..",
+    "..kbbbbbbbbbBk..",
+    "..kbbbbbbbbBBk..",
+    "..kBBBBBBBBBBk..",
+    "...kkkkkkkkkk...",
+    "................",
+]
+
 SWORD = [
     "........w..",
     ".......wyw.",
@@ -228,6 +247,7 @@ def draw_row(name, face, light, shade):
 
 def main():
     save(from_rows(TEMPLATE), "item/pinnacle_smithing_template.png")
+    save(from_rows(FIELD_REPAIR_KIT), "item/field_repair_kit.png")
     save(from_rows(ECHO_SHARD_SLOT), "gui/sprites/container/slot/shard_outline.png")
     save(from_rows(BOOKS), "gui/sprites/enchanting_table/books.png")
     save(from_rows(LEVELS), "gui/sprites/enchanting_table/levels.png")

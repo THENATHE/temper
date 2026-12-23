@@ -54,6 +54,9 @@ public final class TableChoices {
         if (isMoving(ingredient, surroundings, player)) {
             return movable(player, item, ingredient, surroundings);
         }
+        if (EnchantmentTransfer.isTransferring(item, ingredient, surroundings, player)) {
+            return EnchantmentTransfer.choices(player, item, ingredient, surroundings);
+        }
         return isBook(ingredient) ? List.of() : purchasable(player, item, ingredient, surroundings);
     }
 
@@ -136,7 +139,7 @@ public final class TableChoices {
     }
 
     /** Whether the enchantment can go on at rest, beside those that exclude it. A book never holds any at rest. */
-    private static boolean canRest(ItemStack item, Holder<Enchantment> enchantment, List<Holder<Enchantment>> conflicts) {
+    static boolean canRest(ItemStack item, Holder<Enchantment> enchantment, List<Holder<Enchantment>> conflicts) {
         return !isBook(item) && conflicts.stream().allMatch(other -> EnchantmentSwaps.canShareItem(enchantment, other));
     }
 
@@ -144,7 +147,7 @@ public final class TableChoices {
         return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
     }
 
-    private static List<Holder<Enchantment>> conflicts(ItemStack stack, Holder<Enchantment> enchantment) {
+    static List<Holder<Enchantment>> conflicts(ItemStack stack, Holder<Enchantment> enchantment) {
         ItemEnchantments present = EnchantmentHelper.getEnchantmentsForCrafting(stack);
         return present.keySet().stream()
                 .filter(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other))

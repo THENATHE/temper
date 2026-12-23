@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Anvils and repairs:
+
+- Anvils no longer call anything too expensive. `too_expensive` brings the limit back.
+- The anvil's screen says how much of a price comes from earlier work (`show_prior_work` in each player's own settings).
+- `price_by_result`, off by default: combining costs by the finished item.
+- `anvil_block_repair`: an iron ingot mends a chipped or damaged anvil by one stage.
+- `field_repair_kit`: a new item that repairs gear anywhere, with half of what an anvil makes of the material.
+- `mending_from_material`, off by default: items with Mending use material you carry.
+- `click_to_mend`: sneak and use an item to mend it with your own experience, where Mending repairs with experience.
+- `transfer_enchantments`: move an enchantment from item to item at an enchanting table with a grindstone nearby.
+- `salvage`: stonecutters cut gear back into part of its material.
+
 ## 0.3.0+26.4
 
 Items and settings from earlier versions carry over unchanged.
