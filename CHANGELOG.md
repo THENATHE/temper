@@ -71,7 +71,8 @@ Anvils and repairs:
 - `field_repair_kit`: a new item that repairs gear anywhere, with half of what an anvil makes of the material.
 - `mending_from_material`, off by default: items with Mending use material you carry.
 - `click_to_mend`: sneak and use an item to mend it with your own experience, where Mending repairs with experience.
-- `transfer_enchantments`: move an enchantment from item to item at an enchanting table with a grindstone nearby.
+- `transfer_enchantments`: move an enchantment from item to item at an enchanting table with a grindstone nearby. What horse
+  and nautilus armour got at its maximum for nothing in earlier versions, and harnesses still do, only moves at level I.
 - `salvage`: stonecutters cut gear back into part of its material.
 
 Screens and tooltips:
