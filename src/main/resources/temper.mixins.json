@@ -40,7 +40,16 @@
         "TagLoaderMixin",
         "TripWireBlockMixin",
         "VillagerTradeMixin",
-        "ZombieMixin"
+        "ZombieMixin",
+        "DurabilityEnchantmentHelperMixin",
+        "DurabilityItemStackMixin",
+        "DurabilityLivingEntityMixin",
+        "HistoryPacketListenerMixin",
+        "DeedFishingHookMixin",
+        "DeedPiercingWeaponMixin",
+        "DeedPlayerMixin",
+        "DeedThrownTridentMixin",
+        "ServerPlayerGameModeAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

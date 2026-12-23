@@ -54,7 +54,7 @@ public final class TableChoices {
         if (isMoving(ingredient, surroundings, player)) {
             return movable(player, item, ingredient, surroundings);
         }
-        return isBook(ingredient) ? List.of() : purchasable(player, item, ingredient, surroundings);
+        return isBook(ingredient) ? BookFeeding.choices(player, item, ingredient) : purchasable(player, item, ingredient, surroundings);
     }
 
     private static List<TableChoice> movable(Player player, ItemStack item, ItemStack book, TableSurroundings surroundings) {
@@ -62,6 +62,10 @@ public final class TableChoices {
         for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(player.registryAccess())) {
             // An enchantment that is switched off can't be put on anything, so moving it would only destroy it.
             if (levelOn(item, enchantment) == 0 || DisabledEnchantments.isDisabled(enchantment)) {
+                continue;
+            }
+            if (BookFeeding.feeds(item, book, enchantment)) {
+                choices.add(BookFeeding.choice(enchantment));
                 continue;
             }
             int books = booksNeeded(enchantment.value());

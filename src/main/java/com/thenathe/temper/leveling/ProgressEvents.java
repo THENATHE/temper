@@ -1,10 +1,16 @@
 package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.deeds.Deed;
+import com.thenathe.temper.deeds.DeedRules;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.network.TemperNetworking;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.equipment.Equippable;
 import org.jspecify.annotations.Nullable;
 
@@ -66,13 +73,20 @@ public final class ProgressEvents {
     }
 
     /** Armour counts where it is worn; a shield counts in the off hand. */
-    private static boolean belongsIn(ItemStack stack, EquipmentSlot slot) {
+    public static boolean belongsIn(ItemStack stack, EquipmentSlot slot) {
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
         return slot == (equippable != null ? equippable.slot() : EquipmentSlot.OFFHAND);
     }
 
+    /** Where only deeds count, wear is still what brings on some enchantments. */
     private static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
-        List<ItemProgress.LevelUp> levelUps = ItemProgress.add(stack, amount);
+        boolean onlyDeeds = TemperConfig.get(Settings.PROGRESS_SOURCE) == ProgressSource.DEEDS;
+        earn(stack, enchantment -> onlyDeeds ? amount * DeedRules.points(enchantment, Deed.WEAR) : amount, player);
+    }
+
+    /** Gives each enchantment on the item its points, and lets the player know about new levels. */
+    public static void earn(ItemStack stack, ToIntFunction<Holder<Enchantment>> points, @Nullable ServerPlayer player) {
+        List<ItemProgress.LevelUp> levelUps = ItemProgress.add(stack, points);
         if (player == null || levelUps.isEmpty()) {
             return;
         }

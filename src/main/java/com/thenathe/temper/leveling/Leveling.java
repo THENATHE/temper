@@ -24,6 +24,11 @@ public final class Leveling {
         return Math.max(1, itemFactor) * Math.max(1, costOfNextLevel);
     }
 
+    /** The points left to earn for something that levels {@code speed} times as fast. */
+    public static int sped(int points, int speed) {
+        return Math.ceilDiv(points, Math.max(1, speed));
+    }
+
     /**
      * Turns points into as many levels as they pay for, carrying the rest over. An enchantment at or above its
      * maximum keeps its level and holds no points.

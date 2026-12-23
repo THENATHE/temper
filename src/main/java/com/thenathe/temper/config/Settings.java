@@ -1,6 +1,7 @@
 package com.thenathe.temper.config;
 
 import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.leveling.ProgressSource;
 import com.thenathe.temper.repair.RepairOverride;
 import java.util.List;
 import net.minecraft.resources.Identifier;
@@ -66,6 +67,24 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** Every item stays when it runs out of durability, with or without Mending. Only beside Mending modes that leave it to the item. */
+    public static final Setting<Boolean> BROKEN_FOR_ALL = Setting.flag("broken_for_all", false);
+    /** Hits from other players still wear armour that otherwise never wears out, and can break it. */
+    public static final Setting<Boolean> PVP_ARMOR_WEAR = Setting.flag("pvp_armor_wear", false);
+
+    /** Whether the enchanting table takes books of what an item already has as progress. */
+    public static final Setting<Boolean> FEED_BOOKS = Setting.flag("feed_books", true);
+    /** What such a book is worth, in percent of the way to the next level. */
+    public static final Setting<Integer> FEED_BOOKS_PERCENT = Setting.number("feed_books_percent", 25, 1, 100);
+    /** The same for enchantments any table sells, whose books cost next to nothing. */
+    public static final Setting<Integer> FEED_BOOKS_COMMON_PERCENT = Setting.number("feed_books_common_percent", 10, 1, 100);
+    public static final Setting<ProgressSource> PROGRESS_SOURCE = Setting.choice("progress_source", ProgressSource.class, ProgressSource.WEAR);
+    public static final Setting<Boolean> GOLD_LEVELS_FASTER = Setting.flag("gold_levels_faster", true);
+    /** How many times as fast as other gear. */
+    public static final Setting<Integer> GOLD_LEVELING_SPEED = Setting.number("gold_leveling_speed", 2, 1, 100);
+    public static final Setting<Boolean> GILDED_UPGRADE = Setting.flag("gilded_upgrade", true).onWorldLoad();
+    public static final Setting<Boolean> ITEM_HISTORY = Setting.flag("item_history", true);
+
     public static final List<Setting<?>> ALL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -74,7 +93,9 @@ public final class Settings {
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
-            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+            SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
+            BROKEN_FOR_ALL, PVP_ARMOR_WEAR, FEED_BOOKS, FEED_BOOKS_PERCENT, FEED_BOOKS_COMMON_PERCENT, PROGRESS_SOURCE,
+            GOLD_LEVELS_FASTER, GOLD_LEVELING_SPEED, GILDED_UPGRADE, ITEM_HISTORY);
 
     private Settings() {
     }

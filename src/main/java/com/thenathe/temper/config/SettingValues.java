@@ -59,6 +59,11 @@ public final class SettingValues {
                 result = result.reading(setting, json, problems);
             }
         }
+        String contradiction = SettingRules.contradiction(result);
+        if (contradiction != null) {
+            problems.add(contradiction + "; using " + Settings.BROKEN_FOR_ALL.key() + " false");
+            result = result.with(Settings.BROKEN_FOR_ALL, false);
+        }
         return result;
     }
 

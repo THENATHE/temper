@@ -16,6 +16,8 @@ public final class TemperTags {
     public static final TagKey<Item> STARTS_AT_MAXIMUM = item("starts_at_maximum");
     /** Items whose pinnacle marker shows a sword; axes are judged by their enchantments instead. */
     public static final TagKey<Item> WEAPONS = item("weapons");
+    /** Gold gear, which levels faster. */
+    public static final TagKey<Item> LEVELS_AS_GOLD = item("levels_as_gold");
     /** What the enchanting table takes as payment beside levels. */
     public static final TagKey<Item> TABLE_PAYMENT = item("table_payment");
     /** Netherite gear, which diamonds repair. */

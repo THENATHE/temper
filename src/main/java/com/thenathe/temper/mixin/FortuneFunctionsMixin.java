@@ -3,6 +3,7 @@ package com.thenathe.temper.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.thenathe.temper.deeds.MiningDeeds;
 import com.thenathe.temper.durability.MendingPerks;
 import com.thenathe.temper.loot.PerkRoll;
 import net.minecraft.core.Holder;
@@ -21,6 +22,8 @@ public abstract class FortuneFunctionsMixin {
             target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemInstance;)I"))
     private int temper$raiseFortune(Holder<Enchantment> enchantment, ItemInstance tool, Operation<Integer> original,
             @Local(argsOnly = true) LootContext context) {
-        return MendingPerks.fortuneLevel(enchantment, original.call(enchantment, tool), tool, ((PerkRoll) context).temper$perkRoll());
+        int level = original.call(enchantment, tool);
+        MiningDeeds.noteFortune(enchantment, level);
+        return MendingPerks.fortuneLevel(enchantment, level, tool, ((PerkRoll) context).temper$perkRoll());
     }
 }

@@ -1,6 +1,7 @@
 package com.thenathe.temper;
 
 import com.mojang.serialization.Codec;
+import com.thenathe.temper.history.ItemHistory;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.swapping.RestingEnchantments;
@@ -38,6 +39,10 @@ public final class TemperComponents {
      */
     public static final DataComponentType<Unit> PINNACLE_PREVIEW = register("pinnacle_preview", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+
+    // Written while the item is in use, like the progress.
+    public static final DataComponentType<ItemHistory> HISTORY = register("history", builder -> builder
+            .persistent(ItemHistory.CODEC).networkSynchronized(ItemHistory.STREAM_CODEC).ignoreSwapAnimation());
 
     private TemperComponents() {
     }

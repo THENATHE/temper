@@ -49,6 +49,17 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Rea
         return new Setting<>(key, defaultValue, false, (json, problems) -> readMending(json), mode -> new JsonPrimitive(mode.key()), names);
     }
 
+    /** One of a few named choices, written in lower case. */
+    static <E extends Enum<E>> Setting<E> choice(String key, Class<E> choices, E defaultValue) {
+        List<String> names = Arrays.stream(choices.getEnumConstants()).map(Setting::nameOf).toList();
+        return new Setting<>(key, defaultValue, false, (json, problems) -> readChoice(json, choices, names),
+                choice -> new JsonPrimitive(nameOf(choice)), names);
+    }
+
+    private static String nameOf(Enum<?> choice) {
+        return choice.name().toLowerCase(Locale.ROOT);
+    }
+
     static Setting<List<Identifier>> identifiers(String key, List<Identifier> defaultValue) {
         return new Setting<>(key, defaultValue, false, (json, problems) -> readIdentifiers(json), Setting::writeIdentifiers, List.of("[]"));
     }
@@ -125,6 +136,16 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Rea
             }
         }
         throw new JsonParseException("expected one of " + Arrays.stream(MendingMode.values()).map(MendingMode::key).toList());
+    }
+
+    private static <E extends Enum<E>> E readChoice(JsonElement json, Class<E> choices, List<String> names) {
+        if (json instanceof JsonPrimitive primitive && primitive.isString()) {
+            int index = names.indexOf(primitive.getAsString().toLowerCase(Locale.ROOT));
+            if (index >= 0) {
+                return choices.getEnumConstants()[index];
+            }
+        }
+        throw new JsonParseException("expected one of " + names);
     }
 
     private static List<Identifier> readIdentifiers(JsonElement json) {

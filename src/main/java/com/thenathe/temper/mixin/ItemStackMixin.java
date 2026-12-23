@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.thenathe.temper.ItemNames;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.LootEnchantments;
 import net.minecraft.core.BlockPos;
@@ -58,6 +59,8 @@ public abstract class ItemStackMixin {
     private void temper$stayWhenBroken(ItemStack stack, int amount, Operation<Void> original) {
         if (!BrokenItems.staysWhenBroken(stack)) {
             original.call(stack, amount);
+        } else {
+            HistoryKeeper.noteBreak(stack);
         }
     }
 

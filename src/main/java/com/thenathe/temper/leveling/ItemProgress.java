@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -53,8 +53,27 @@ public final class ItemProgress {
         if (enchantment.is(Enchantments.MENDING)) {
             return MendingRepair.pointsToGrow(stack.getMaxDamage(), TemperConfig.get(Settings.MENDING_GROWTH_REPAIRS));
         }
-        int factor = stack.is(TemperTags.LEVELS_AT_BASIC_RATE) ? 1 : Leveling.itemFactor(stack.getMaxDamage());
-        return Leveling.pointsNeeded(factor, enchantment.value().getMaxCost(level));
+        return Leveling.sped(Leveling.pointsNeeded(factor(stack), enchantment.value().getMaxCost(level)), speed(stack));
+    }
+
+    private static int factor(ItemStack stack) {
+        return stack.is(TemperTags.LEVELS_AT_BASIC_RATE) ? 1 : Leveling.itemFactor(stack.getMaxDamage());
+    }
+
+    private static int speed(ItemStack stack) {
+        return TemperConfig.get(Settings.GOLD_LEVELS_FASTER) && stack.is(TemperTags.LEVELS_AS_GOLD) ? TemperConfig.get(Settings.GOLD_LEVELING_SPEED) : 1;
+    }
+
+    /**
+     * Fits the progress on {@code after} to what that item needs, once {@code before} has been turned into it. Each
+     * enchantment stays as far along as it was, whatever the two items need for a level.
+     */
+    public static void refit(ItemStack before, ItemStack after) {
+        double share = (double) (factor(after) * speed(before)) / (factor(before) * speed(after));
+        double mendingShare = (double) after.getMaxDamage() / Math.max(1, before.getMaxDamage());
+        Map<ResourceKey<Enchantment>, Integer> points = new HashMap<>(get(after).points());
+        points.replaceAll((key, value) -> (int) (value * (key.equals(Enchantments.MENDING) ? mendingShare : share)));
+        set(after, points);
     }
 
     /** False for enchantments that data packs exempt, and for items that never earn anything. */
@@ -63,13 +82,18 @@ public final class ItemProgress {
     }
 
     /** Mending is the exception: where it has levels, it earns them from repairs. */
-    private static boolean levelsThroughUse(ItemStack stack, Holder<Enchantment> enchantment) {
+    public static boolean levelsThroughUse(ItemStack stack, Holder<Enchantment> enchantment) {
         return holdsProgress(stack, enchantment) && !enchantment.is(Enchantments.MENDING);
     }
 
     /** Gives every active enchantment on the item the same number of points, and says which of them went up. */
     public static List<LevelUp> add(ItemStack stack, int amount) {
-        return add(stack, amount, enchantment -> levelsThroughUse(stack, enchantment));
+        return add(stack, enchantment -> amount);
+    }
+
+    /** Gives each active enchantment on the item the points that {@code points} says, and says which of them went up. */
+    public static List<LevelUp> add(ItemStack stack, ToIntFunction<Holder<Enchantment>> points) {
+        return addTo(stack, enchantment -> levelsThroughUse(stack, enchantment) ? points.applyAsInt(enchantment) : 0);
     }
 
     /** Gives Mending a point for each point of durability an anvil restored, in the mode where it grows. */
@@ -77,12 +101,12 @@ public final class ItemProgress {
         if (TemperConfig.get(Settings.MENDING) != MendingMode.GROWS) {
             return List.of();
         }
-        return add(stack, restored, enchantment -> enchantment.is(Enchantments.MENDING) && holdsProgress(stack, enchantment));
+        return addTo(stack, enchantment -> enchantment.is(Enchantments.MENDING) && holdsProgress(stack, enchantment) ? restored : 0);
     }
 
-    private static List<LevelUp> add(ItemStack stack, int amount, Predicate<Holder<Enchantment>> earns) {
+    private static List<LevelUp> addTo(ItemStack stack, ToIntFunction<Holder<Enchantment>> earned) {
         ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (amount <= 0 || enchantments.isEmpty()) {
+        if (enchantments.isEmpty()) {
             return List.of();
         }
         UseProgress before = get(stack);
@@ -91,7 +115,8 @@ public final class ItemProgress {
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
             Holder<Enchantment> enchantment = entry.getKey();
             ResourceKey<Enchantment> key = enchantment.unwrapKey().orElse(null);
-            if (key == null || !earns.test(enchantment)) {
+            int amount = earned.applyAsInt(enchantment);
+            if (key == null || amount <= 0) {
                 continue;
             }
             Leveling.Standing standing = settle(stack, enchantment, entry.getIntValue(), (long) before.of(key) + amount);
@@ -100,7 +125,9 @@ public final class ItemProgress {
                 levelUps.add(new LevelUp(enchantment, standing.level()));
             }
         }
-        set(stack, points);
+        if (!points.equals(before.points())) {
+            set(stack, points);
+        }
         if (!levelUps.isEmpty()) {
             EnchantmentHelper.updateEnchantments(stack, levels -> levelUps.forEach(up -> levels.set(up.enchantment(), up.level())));
         }
