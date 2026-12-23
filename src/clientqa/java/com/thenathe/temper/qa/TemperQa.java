@@ -245,8 +245,41 @@ public final class TemperQa implements FabricClientGameTest {
                 tooltip(slotOf(4)));
         shot("12-upgraded");
         close();
+        cleanse(smithing, anvil);
         swap();
         showBars();
+    }
+
+    private void cleanse(BlockPos smithing, BlockPos anvil) {
+        give("hotbar.6", "diamond_chestplate[enchantments={protection:3,binding_curse:1},repair_cost=7]");
+        give("hotbar.7", "amethyst_shard 2");
+        give("hotbar.8", "netherite_scrap 2");
+        use(smithing);
+        move(6, 1);
+        move(7, 2);
+        context.getInput().setCursorPos(5, 5);
+        check("the smithing table shows the item without its curse", inSlot(3).getEnchantments().size() == 1, tooltip(3));
+        shot("12-cleanser-smithing");
+        click(3, ContainerInput.PICKUP);
+        click(slotOf(6), ContainerInput.PICKUP);
+        check("one shard is used up", inSlot(2).getCount() == 1 && inSlot(1).isEmpty(), inSlot(2));
+        check("and an echo shard comes back", context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD)) == 1, "");
+        close();
+
+        use(anvil);
+        int before = context.computeOnClient(client -> client.player.experienceLevel);
+        move(6, 0);
+        move(8, 1);
+        context.getInput().setCursorPos(5, 5);
+        check("netherite scrap clears the cost in an anvil", inSlot(2).getOrDefault(DataComponents.REPAIR_COST, -1) == 0, inSlot(2));
+        shot("12-scrap-anvil");
+        click(2, ContainerInput.PICKUP);
+        click(slotOf(6), ContainerInput.PICKUP);
+        int levels = context.computeOnClient(client -> client.player.experienceLevel);
+        check("for one level and one scrap", levels == before - 1 && inSlot(1).getCount() == 1, before + " to " + levels + ", " + inSlot(1));
+        ItemStack cleared = inSlot(slotOf(6));
+        check("the name stays as it was", !cleared.has(DataComponents.CUSTOM_NAME) && cleared.is(Items.DIAMOND_CHESTPLATE), cleared);
+        close();
     }
 
     private void openInventory() {

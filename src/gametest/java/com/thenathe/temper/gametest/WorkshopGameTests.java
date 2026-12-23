@@ -303,7 +303,7 @@ public class WorkshopGameTests {
     }
 
     /** Takes a result with a number key, the drop key and a bundle, which each move it in their own way. */
-    private static ItemStack takeAnotherWay(Bench bench, AbstractContainerMenu menu, int slot, int way) {
+    static ItemStack takeAnotherWay(Bench bench, AbstractContainerMenu menu, int slot, int way) {
         Item item = menu.getSlot(slot).getItem().getItem();
         bench.player.getInventory().clearContent();
         switch (way) {

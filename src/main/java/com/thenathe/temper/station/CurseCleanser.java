@@ -1,4 +1,4 @@
-package com.thenathe.temper.curses;
+package com.thenathe.temper.station;
 
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
@@ -6,7 +6,6 @@ import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -21,14 +20,10 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
- * An amethyst shard in a grindstone lifts the curses from an item, leaves the rest of it as it was and turns into an
- * echo shard. Carried over from the Amethyst Curse Cleanser.
+ * An amethyst shard in a grindstone or a smithing table lifts the curses from an item, leaves the rest of it as it was
+ * and turns into an echo shard. Carried over from the Amethyst Curse Cleanser.
  */
 public final class CurseCleanser {
-    /** Which grindstone slot holds the cursed item and which the shard. */
-    public record Match(int itemSlot, int shardSlot) {
-    }
-
     private CurseCleanser() {
     }
 
@@ -40,19 +35,13 @@ public final class CurseCleanser {
         return stack.is(Items.AMETHYST_SHARD);
     }
 
-    /** What lies in the grindstone, whatever the setting says. No other use of a grindstone has both of these in it. */
-    public static Optional<Match> find(ItemStack top, ItemStack bottom, HolderLookup.Provider registries) {
-        if (isShard(bottom) && isCursed(top, registries)) {
-            return Optional.of(new Match(0, 1));
-        }
-        if (isShard(top) && isCursed(bottom, registries)) {
-            return Optional.of(new Match(1, 0));
-        }
-        return Optional.empty();
+    /** Whether these two make a job for the cleanser, whatever the setting says. */
+    public static boolean applies(ItemStack item, ItemStack shard, HolderLookup.Provider registries) {
+        return isShard(shard) && isCursed(item, registries);
     }
 
     /** The enchantments in a book aren't the book's own, so a book of curses doesn't count. */
-    private static boolean isCursed(ItemStack stack, HolderLookup.Provider registries) {
+    public static boolean isCursed(ItemStack stack, HolderLookup.Provider registries) {
         ItemEnchantments active = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         return !stack.is(Items.ENCHANTED_BOOK) && (active.keySet().stream().anyMatch(enchantment -> enchantment.is(EnchantmentTags.CURSE))
                 || EnchantmentSwaps.resting(stack, registries).keySet().stream().anyMatch(enchantment -> enchantment.is(EnchantmentTags.CURSE)));
@@ -72,9 +61,9 @@ public final class CurseCleanser {
     }
 
     /** Uses up one item and one shard and gives the echo shard, which drops at the player's feet if there is no room. */
-    static void payFor(Match match, Container inputs, Player player) {
-        inputs.removeItem(match.itemSlot(), 1);
-        inputs.removeItem(match.shardSlot(), 1);
+    public static void payFor(Container inputs, int itemSlot, int shardSlot, Player player) {
+        inputs.removeItem(itemSlot, 1);
+        inputs.removeItem(shardSlot, 1);
         player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
     }
 }

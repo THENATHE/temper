@@ -42,7 +42,10 @@ public final class Settings {
     public static final Setting<Boolean> FREE_RENAMES = Setting.flag("free_renames", true);
     public static final Setting<List<RepairOverride>> REPAIR_OVERRIDES = Setting.repairs("repair_overrides");
 
-    /** A cursed item and an amethyst shard in a grindstone. */
+    /** An item and netherite scrap, for free in a grindstone and for levels in an anvil. */
+    public static final Setting<Boolean> SCRAP_CLEARS_COST = Setting.flag("scrap_clears_cost", true);
+    public static final Setting<Integer> SCRAP_ANVIL_COST = Setting.number("scrap_anvil_cost", 1, 0, 39);
+    /** A cursed item and an amethyst shard in a grindstone or a smithing table. */
     public static final Setting<Boolean> CURSE_CLEANSER = Setting.flag("curse_cleanser", true);
 
     public static final Setting<Boolean> PINNACLE = Setting.flag("pinnacle", true).onWorldLoad();
@@ -69,7 +72,7 @@ public final class Settings {
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
             SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
-            MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, CURSE_CLEANSER,
+            MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
 

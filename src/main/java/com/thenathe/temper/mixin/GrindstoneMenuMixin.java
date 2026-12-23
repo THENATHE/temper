@@ -1,8 +1,8 @@
 package com.thenathe.temper.mixin;
 
 import com.thenathe.temper.TemperComponents;
-import com.thenathe.temper.curses.CleanserSlots;
-import com.thenathe.temper.curses.CurseCleanser;
+import com.thenathe.temper.station.GrindstoneJob;
+import com.thenathe.temper.station.StationSlots;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The curse cleanser, and resting enchantments coming off with the active ones. */
+/** The jobs in {@link GrindstoneJob}, and resting enchantments coming off with the active ones. */
 @Mixin(GrindstoneMenu.class)
 public abstract class GrindstoneMenuMixin extends AbstractContainerMenu {
     @Shadow
@@ -36,21 +36,19 @@ public abstract class GrindstoneMenuMixin extends AbstractContainerMenu {
     }
 
     @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V", at = @At("TAIL"))
-    private void temper$acceptShards(int containerId, Inventory inventory, ContainerLevelAccess access, CallbackInfo callback) {
+    private void temper$installSlots(int containerId, Inventory inventory, ContainerLevelAccess access, CallbackInfo callback) {
         temper$player = inventory.player;
         for (int slot : new int[] {GrindstoneMenu.INPUT_SLOT, GrindstoneMenu.ADDITIONAL_SLOT}) {
-            slots.set(slot, CleanserSlots.input(slots.get(slot)));
+            slots.set(slot, StationSlots.grindstoneInput(slots.get(slot)));
         }
-        slots.set(GrindstoneMenu.RESULT_SLOT, CleanserSlots.result(slots.get(GrindstoneMenu.RESULT_SLOT), repairSlots, access));
+        slots.set(GrindstoneMenu.RESULT_SLOT, StationSlots.grindstoneResult(slots.get(GrindstoneMenu.RESULT_SLOT), repairSlots, access));
     }
 
     /** After the head of the method, where Vanilla+ Features decides first and has to see every change of the inputs. */
     @Inject(method = "computeResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z", ordinal = 0), cancellable = true)
-    private void temper$cleanse(ItemStack top, ItemStack bottom, CallbackInfoReturnable<ItemStack> callback) {
-        if (CurseCleanser.isOn()) {
-            CurseCleanser.find(top, bottom, temper$player.registryAccess()).ifPresent(match ->
-                    callback.setReturnValue(CurseCleanser.cleanse(match.itemSlot() == 0 ? top : bottom, temper$player.registryAccess())));
-        }
+    private void temper$showJob(ItemStack top, ItemStack bottom, CallbackInfoReturnable<ItemStack> callback) {
+        GrindstoneJob.find(top, bottom, temper$player.registryAccess()).filter(GrindstoneJob::isOn)
+                .ifPresent(job -> callback.setReturnValue(job.result(top, bottom, temper$player.registryAccess())));
     }
 
     /** Curses are the only enchantments that survive a grindstone, and they are never at rest. */

@@ -13,6 +13,7 @@ import com.thenathe.temper.pinnacle.PinnacleHistory;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
+import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -351,6 +353,83 @@ public class VanillaPlusGameTests {
             ItemStack combined = bench.pickUp(anvil(bench, firstJoined, first.copy()), 2);
             bench.equal(Bench.points(combined, Enchantments.PROTECTION), 10, "progress of a joined item combined with a chestplate");
             bench.isTrue(combined.has(DataComponents.GLIDER), "the combined item should keep its wings");
+        });
+    }
+
+    @GameTest
+    public void aJoinedElytraSurvivesEveryWorkplace(GameTestHelper helper) {
+        run(helper, bench -> {
+            ItemStack chestplate = CurseCleanserGameTests.cursed(bench, usedChestplate(bench));
+            chestplate.set(DataComponents.REPAIR_COST, 7);
+            ItemStack elytra = usedElytra(bench);
+            ItemStack joined = join(bench, chestplate, elytra);
+            joined.set(DataComponents.REPAIR_COST, 7);
+
+            ItemStack scrapped = bench.pickUp(CurseCleanserGameTests.grindstone(bench, joined.copy(), ScrapResetGameTests.scrap(1)), 2);
+            ItemStack scrappedBelow = bench.pickUp(CurseCleanserGameTests.grindstone(bench, ScrapResetGameTests.scrap(1), joined.copy()), 2);
+            ItemStack scrappedInAnvil = bench.pickUp(anvil(bench, joined.copy(), ScrapResetGameTests.scrap(1)), 2);
+            ItemStack expected = joined.copy();
+            expected.set(DataComponents.REPAIR_COST, 0);
+            for (ItemStack stack : List.of(scrapped, scrappedBelow, scrappedInAnvil)) {
+                bench.isTrue(ItemStack.matches(stack, expected), "the joined item after scrap: " + stack.getComponentsPatch());
+            }
+
+            ItemStack cleansed = bench.pickUp(CurseCleanserGameTests.smithing(bench, scrapped, new ItemStack(Items.AMETHYST_SHARD)), SmithingMenu.RESULT_SLOT);
+            ItemStack cleansedInGrindstone = bench.pickUp(
+                    CurseCleanserGameTests.grindstone(bench, scrappedBelow, new ItemStack(Items.AMETHYST_SHARD)), 2);
+            bench.isTrue(ItemStack.matches(cleansed, cleansedInGrindstone), "both workplaces should lift curses alike: " + cleansed.getComponentsPatch());
+            bench.equal(bench.level(cleansed, Enchantments.BINDING_CURSE), 0, "Curse of Binding");
+
+            AnvilMenu menu = anvil(bench, cleansed, new ItemStack(Items.DIAMOND, 2));
+            bench.equal(menu.getCost(), 0, "price of the repair");
+            ItemStack repaired = bench.pickUp(menu, 2);
+            bench.equal(repaired.getDamageValue(), 0, "damage after the repair");
+            bench.isTrue(repaired.has(DataComponents.GLIDER), "it should still have its wings");
+
+            ItemStack back = separate(bench, repaired);
+            ItemStack plain = usedChestplate(bench);
+            plain.setDamageValue(0);
+            bench.isTrue(!back.has(DataComponents.GLIDER) && Objects.equals(back.get(DataComponents.ENCHANTMENTS), plain.get(DataComponents.ENCHANTMENTS)),
+                    "the chestplate on its own: " + back.getComponentsPatch());
+            bench.isTrue(ItemStack.matches(bench.carried(Items.ELYTRA), elytra), "the elytra should come back as it was");
+        });
+    }
+
+    /** What both mods could do goes by Temper's settings. Before 1.3.2 Vanilla+ Features still does its own part. */
+    @GameTest
+    public void vanillaPlusStandsAside(GameTestHelper helper) {
+        run(helper, bench -> {
+            if (CurseCleanserGameTests.olderVanillaPlus()) {
+                return;
+            }
+            ItemStack worked = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 2);
+            worked.set(DataComponents.REPAIR_COST, 7);
+            Bench.with(Settings.SCRAP_ANVIL_COST, 6, () ->
+                    bench.equal(anvil(bench, worked.copy(), ScrapResetGameTests.scrap(1)).getCost(), 6, "price of clearing the cost"));
+
+            for (Item other : List.of(Items.BOOK, Items.IRON_AXE)) {
+                bench.isTrue(CurseCleanserGameTests.grindstone(bench, worked.copy(), new ItemStack(other)).getSlot(2).getItem().isEmpty(),
+                        "a grindstone shouldn't move enchantments onto " + other);
+                bench.isTrue(CurseCleanserGameTests.grindstone(bench, new ItemStack(other), worked.copy()).getSlot(2).getItem().isEmpty(),
+                        "a grindstone shouldn't move enchantments onto " + other + " above");
+            }
+
+            ItemStack combined = bench.pickUp(anvil(bench, worked.copy(), worked.copy()), 2);
+            bench.equal(combined.get(DataComponents.REPAIR_COST), 15, "repair cost after combining two swords");
+
+            ItemStack chestplate = new ItemStack(Items.NETHERITE_CHESTPLATE);
+            chestplate.setDamageValue(500);
+            chestplate.set(DataComponents.REPAIR_COST, 1);
+            bench.equal(anvil(bench, chestplate.copy(), new ItemStack(Items.DIAMOND, 4)).getCost(), 0, "price of diamonds by Temper's rules");
+            bench.isTrue(anvil(bench, chestplate.copy(), new ItemStack(Items.NETHERITE_INGOT)).getSlot(2).getItem().isEmpty(),
+                    "ingots shouldn't repair netherite by Temper's rules");
+            Bench.with(Settings.MATERIAL_REPAIR, false, () -> {
+                bench.isTrue(anvil(bench, chestplate.copy(), new ItemStack(Items.DIAMOND, 4)).getSlot(2).getItem().isEmpty(),
+                        "diamonds shouldn't repair netherite by the game's rules");
+                AnvilMenu menu = anvil(bench, chestplate.copy(), new ItemStack(Items.NETHERITE_INGOT, 4));
+                bench.equal(menu.getCost(), 5, "price of four ingots by the game's rules");
+                bench.equal(bench.pickUp(menu, 2).get(DataComponents.REPAIR_COST), 3, "repair cost by the game's rules");
+            });
         });
     }
 }

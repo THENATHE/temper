@@ -12,7 +12,7 @@ For whoever works on the code next. The README describes what players see.
 | `loot`, `trading` | Enchantment categories, added chest rolls, unidentified books |
 | `durability` | Mending modes and perks, broken items, the definitions of Unbreaking and Mending |
 | `repair` | What repairs what, and how many units |
-| `curses` | The curse cleanser and the grindstone slots that know it |
+| `station` | The curse cleanser, netherite scrap, and the grindstone and smithing table slots that know them |
 | `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
 | `silktouch` | What Silk Touch II picks up, and the seal on spawner data |
 | `pinnacle` | `PinnacleRules` is the whole rule set without game objects, `Pinnacle` connects it to items |
@@ -112,14 +112,24 @@ Anvil
 - Free repairs still wear the anvil down as in vanilla. A rename alone doesn't.
 - `no_anvil_books` also stops two books being combined.
 
+Netherite scrap
+- Works on one item at a time that has a repair cost. The cost is set to 0, as an item's default, and not removed.
+- In an anvil it only goes in where neither the game nor another mod has a result. The game's own code takes the levels and the
+  one scrap, so Tax Free Levels applies.
+- A new name typed in at the same time goes on too. It adds a level if `free_renames` is off, up to the 39 an anvil can show.
+- With `scrap_anvil_cost` at 0 the anvil gives it for nothing, as with free repairs. The anvil still wears down.
+- Temper has nothing like Vanilla+ Features' Grind Enchantments, since the table already moves enchantments to books.
+
 Curse cleanser
 - It goes by the `minecraft:curse` tag, so other mods' curses go too, as they rule out an upgrade just the same. A curse at rest
   (only possible if a data pack makes a curse of something that rested before) goes as well.
 - Books of curses don't count, as in the Amethyst Curse Cleanser. Items that stack are cleansed one at a time.
-- Unlike in Vanilla+ Features it isn't at the smithing table.
+- At the smithing table it needs an empty template slot, which every recipe of the game and the pinnacle upgrade fill. It is
+  only shown where no recipe has a result, so a data pack's recipe comes first. Amethyst with a trim template stays a trim.
 - Taking the result goes by what lies in the slots, not by the setting, so a change in between can't cost a stack of shards.
 - Vanilla+ Features hooks the head of `computeResult` and has to see every change of the inputs. Temper comes in right after it.
-  Versions before 1.3.2 cleanse by themselves there, before Temper is asked.
+  Versions before 1.3.2 cleanse and take scrap by themselves, before Temper is asked. The same holds for the anvil and the
+  smithing table.
 
 Librarians
 - Existing offers aren't changed.

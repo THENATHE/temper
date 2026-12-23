@@ -99,10 +99,15 @@ Repairing with a material in an anvil costs no levels, however often you do it. 
 Anvils no longer take enchanted books. Two of the same item can still be combined: equal levels don't make the next level,
 their progress is added up instead.
 
+Netherite scrap clears what earlier anvil work added to an item's price. Put both in a grindstone, in either order, for free,
+or the item on the left and the scrap on the right of an anvil for one level. Everything else on the item stays. It costs one
+scrap.
+
 ### Lifting curses
 
 A cursed item and an amethyst shard in a grindstone, in either order, take the curses off the item and turn the shard into an
-echo shard. Everything else on the item stays, and there is no experience. Curses in a book stay where they are.
+echo shard. A smithing table does the same with the template slot left empty. Everything else on the item stays, and there is
+no experience. Curses in a book stay where they are.
 
 ### More enchantments on more items
 
@@ -200,7 +205,9 @@ are on. Those marked * take effect the next time the world is loaded.
 | `material_repair` | `true` | The free repairs and the table above. |
 | `free_renames` | `true` | |
 | `repair_overrides` | `[]` | Your own repair rules, see below. |
-| `curse_cleanser` | `true` | Amethyst in a grindstone lifts curses. |
+| `scrap_clears_cost` | `true` | Netherite scrap clears an item's repair cost. |
+| `scrap_anvil_cost` | `1` | Levels for that in an anvil, 0 to 39. A grindstone does it for free. |
+| `curse_cleanser` | `true` | Amethyst in a grindstone or a smithing table lifts curses. |
 | `pinnacle` * | `true` | Pinnacle upgrades. |
 | `pinnacle_base_cost` | `30` | Levels for the first upgrade. |
 | `pinnacle_cost_step` | `5` | Levels added for each further one. |
@@ -255,17 +262,18 @@ later upgrade in a smithing table moves one of them and leaves the others.
 - **Tax Free Levels** works alongside. Upgrades cost what the first 30 levels take, wherever you stand.
 - **Vanilla+ Features** works alongside. A chestplate keeps its enchantments, progress and upgrades when an elytra is
   joined to it and taken off again, and can level, swap and be upgraded while joined. With Unbreaking V, flying doesn't wear
-  it at all. Its graves give everything back as it was. Both mods can lift curses with amethyst: from 1.3.2 on it leaves that
-  to Temper, and `curse_cleanser` decides. Older versions still do it themselves, whatever `curse_cleanser` says; it uses one
-  shard either way.
+  it at all. Its graves give everything back as it was. From 1.3.2 on it leaves to Temper what both can do, so Temper's
+  settings decide: lifting curses, clearing the repair cost with netherite scrap, and what repairs cost and are made with. Its
+  Grind Enchantments is off beside Temper. Older versions still do these themselves, whatever Temper's settings say; each uses
+  one shard or one scrap either way.
 - Temper doesn't run beside Penchant or Menderman, because they change the same things. Fabric warns about Simple Smithing
   Overhaul for the same reason.
 
 ## Testing
 
-Tested on Minecraft 26.4: 56 unit tests; 77 tests on a running server, in each Mending mode and together with Tax Free
+Tested on Minecraft 26.4: 56 unit tests; 91 tests on a running server, in each Mending mode and together with Tax Free
 Levels 1.5.5 (its build for 26.1) and Vanilla+ Features 1.3.2, including its graves and joined elytra; and one client on
-OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, swapping and the progress bars, with
+OpenGL that went through the table, the tooltips, a broken item, a pinnacle upgrade, lifting a curse in a smithing table, clearing a repair cost in an anvil, swapping and the progress bars, with
 Vanilla+ Features beside it.
 
 Not tested: several players on one server, a separate client on a dedicated server, a Vulkan client, long play, balance,
@@ -292,7 +300,7 @@ Temper is written from scratch. The ideas behind these parts come from other mod
 No code, data, text or art from any of them is in Temper.
 
 Lifting curses comes from the author's own [Amethyst Curse Cleanser](https://github.com/THENATHE/amethyst-curse-cleanser) (MIT),
-fitted to Temper.
+and clearing the repair cost with netherite scrap from the author's own Vanilla+ Features (MIT), both fitted to Temper.
 
 ## Licence
 

@@ -14,6 +14,7 @@ import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.repair.RepairMath;
 import com.thenathe.temper.repair.RepairOption;
 import com.thenathe.temper.repair.RepairTable;
+import com.thenathe.temper.station.ScrapReset;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.HashMap;
@@ -24,8 +25,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -50,7 +53,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Free repairs with materials, free renames, no books, and the levelling rules for combining two items. */
+/** Free repairs with materials, free renames, netherite scrap, no books, and the levelling rules for combining two items. */
 @Mixin(AnvilMenu.class)
 public abstract class AnvilMenuMixin extends ItemCombinerMenu {
     @Shadow
@@ -58,6 +61,10 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
     private DataSlot cost;
     @Shadow
     private boolean onlyRenaming;
+    @Shadow
+    private int repairItemCountCost;
+    @Shadow
+    private @Nullable String itemName;
 
     /** Whether the game's own rules worked out the result, rather than another mod in their place. */
     @Unique
@@ -94,11 +101,15 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         original.call();
 
         ItemStack result = resultSlots.getItem(0);
+        ItemStack input = inputSlots.getItem(0);
+        ItemStack addition = inputSlots.getItem(1);
+        if (result.isEmpty() && ScrapReset.isOn() && ScrapReset.applies(input, addition)) {
+            temper$clearCost(input);
+            return;
+        }
         if (!temper$byGameRules || result.isEmpty()) {
             return;
         }
-        ItemStack input = inputSlots.getItem(0);
-        ItemStack addition = inputSlots.getItem(1);
         boolean freeRenames = TemperConfig.get(Settings.FREE_RENAMES);
         if (temper$repair != null) {
             boolean renamed = !input.getHoverName().equals(result.getHoverName());
@@ -120,6 +131,29 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         if (!addition.isEmpty()) {
             temper$grown = ItemProgress.addRepair(result, input.getDamageValue() - result.getDamageValue());
         }
+    }
+
+    /** A new name goes on as well, like with any other job. The game takes the levels and one scrap when the item is taken. */
+    @Unique
+    private void temper$clearCost(ItemStack input) {
+        ItemStack result = ScrapReset.clear(input);
+        if (StringUtil.isBlank(itemName)) {
+            // Null until the player's game has sent the name that its screen shows.
+            if (itemName != null) {
+                result.remove(DataComponents.CUSTOM_NAME);
+            }
+        } else if (!itemName.equals(input.getHoverName().getString())) {
+            result.set(DataComponents.CUSTOM_NAME, Component.literal(itemName));
+        }
+        boolean renamed = !input.getHoverName().equals(result.getHoverName());
+        int price = TemperConfig.get(Settings.SCRAP_ANVIL_COST) + (renamed && !TemperConfig.get(Settings.FREE_RENAMES) ? 1 : 0);
+        // The anvil's screen calls anything above 39 too expensive.
+        cost.set(Math.min(price, 39));
+        temper$free = cost.get() == 0;
+        repairItemCountCost = 1;
+        onlyRenaming = false;
+        resultSlots.setItem(0, result);
+        broadcastChanges();
     }
 
     @Inject(method = "createResult", at = @At(value = "INVOKE",

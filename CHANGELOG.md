@@ -4,9 +4,12 @@
 
 Items and settings from earlier versions carry over unchanged.
 
-- `curse_cleanser`, on by default: a cursed item and an amethyst shard in a grindstone lift the curses and give an echo shard.
-  Everything else on the item stays, so it can then qualify for a pinnacle upgrade.
-- Beside Vanilla+ Features 1.3.2 or newer, Temper lifts curses and Vanilla+ Features doesn't.
+- `curse_cleanser`, on by default: a cursed item and an amethyst shard in a grindstone, or in a smithing table without a
+  template, lift the curses and give an echo shard. Everything else on the item stays, so it can then qualify for a pinnacle upgrade.
+- `scrap_clears_cost`, on by default: netherite scrap clears an item's repair cost, for free in a grindstone and for
+  `scrap_anvil_cost` levels (1) in an anvil.
+- Beside Vanilla+ Features 1.3.2 or newer, Temper does these two and decides about repairs, and Vanilla+ Features doesn't. Its
+  Grind Enchantments is off beside Temper.
 
 ## 0.2.0+26.4
 
