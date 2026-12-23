@@ -29,6 +29,7 @@ public final class ProgressEvents {
 
     public static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register(ProgressEvents::onDeath);
+        AnimalArmorProgress.register();
     }
 
     /**
@@ -71,9 +72,15 @@ public final class ProgressEvents {
         return slot == (equippable != null ? equippable.slot() : EquipmentSlot.OFFHAND);
     }
 
-    private static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
+    static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
         List<ItemProgress.LevelUp> levelUps = ItemProgress.add(stack, amount);
-        if (player == null || levelUps.isEmpty()) {
+        if (player != null) {
+            announce(stack, levelUps, player);
+        }
+    }
+
+    static void announce(ItemStack stack, List<ItemProgress.LevelUp> levelUps, ServerPlayer player) {
+        if (levelUps.isEmpty()) {
             return;
         }
         float pitch = 0.9F + player.getRandom().nextFloat() * 0.1F;

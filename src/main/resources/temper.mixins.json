@@ -42,10 +42,13 @@
         "VillagerTradeMixin",
         "ZombieMixin",
         "BowItemMixin",
+        "ChangeItemDamageMixin",
         "EnchantedDamageMixin",
         "FarmlandBlockMixin",
+        "ReplaceDiskMixin",
         "ThrownTridentMixin",
-        "TridentItemMixin"
+        "TridentItemMixin",
+        "WolfMixin"
     ],
     "injectors": {
         "defaultRequire": 1
