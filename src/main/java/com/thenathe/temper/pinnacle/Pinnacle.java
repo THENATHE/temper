@@ -11,6 +11,7 @@ import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.enchantment.CustomEnchantments;
+import com.thenathe.temper.enchantment.ElytraEnchantments;
 import com.thenathe.temper.enchantment.Swiftness;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.leveling.ItemProgress.LevelUp;
@@ -64,7 +65,7 @@ public final class Pinnacle {
         @Override
         public boolean isExcluded(Holder<Enchantment> enchantment) {
             return DisabledEnchantments.isDisabled(enchantment)
-                    || isListed(enchantment) && !mendingHasLevels(enchantment) && !hasBehaviour(enchantment);
+                    || isListed(enchantment) && !mendingHasLevels(enchantment) && !isPickedAnyway(enchantment);
         }
 
         private boolean isListed(Holder<Enchantment> enchantment) {
@@ -81,7 +82,12 @@ public final class Pinnacle {
         @Override
         public boolean isOptional(Holder<Enchantment> enchantment) {
             return mendingHasLevels(enchantment) || CustomEnchantments.isCustom(enchantment)
-                    || isListed(enchantment) && hasBehaviour(enchantment);
+                    || isListed(enchantment) && isPickedAnyway(enchantment);
+        }
+
+        /** Thorns on the list only gains strength on an animal's armour, but its switch lets upgrades pick it there too. */
+        private boolean isPickedAnyway(Holder<Enchantment> enchantment) {
+            return hasBehaviour(enchantment) || item != null && item.is(TemperTags.ANIMAL_ARMOR) && BehaviourPinnacles.isOn(enchantment);
         }
 
         @Override
@@ -146,11 +152,13 @@ public final class Pinnacle {
         return new Levels<>(active(stack), resting);
     }
 
-    /** Without those of Temper's own that are switched off, which neither help nor hinder an upgrade. */
+    /** Without those of Temper's own that are switched off or have no use on the item, which neither help nor hinder an upgrade. */
     private static Map<Holder<Enchantment>, Integer> active(ItemStack stack) {
         Map<Holder<Enchantment>, Integer> levels = new LinkedHashMap<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
-            if (!CustomEnchantments.isSwitchedOff(entry.getKey()) && !Swiftness.isIdleOn(stack, entry.getKey())) {
+            boolean isIdle = CustomEnchantments.isSwitchedOff(entry.getKey()) || Swiftness.isIdleOn(stack, entry.getKey())
+                    || ElytraEnchantments.lackWings(stack, entry.getKey()) && entry.getIntValue() <= entry.getKey().value().getMaxLevel();
+            if (!isIdle) {
                 levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
             }
         }
@@ -177,7 +185,7 @@ public final class Pinnacle {
         return meaningful(enchantment, level) > enchantment.value().getMaxLevel();
     }
 
-    /** Only a single piece of gear that wears out, or of animals' armour, can be upgraded; for anything else this is empty. */
+    /** Only a single piece of gear that wears out, or that an animal wears, can be upgraded; for anything else this is empty. */
     public static Optional<Verdict<Holder<Enchantment>>> judge(ItemStack stack, HolderLookup.Provider registries) {
         if (!TemperConfig.get(Settings.PINNACLE) || !canBeFinished(stack)) {
             return Optional.empty();
@@ -186,8 +194,8 @@ public final class Pinnacle {
                 TemperConfig.get(Settings.PINNACLE_PER_ITEM), new Traits(stack)));
     }
 
-    private static boolean canBeFinished(ItemStack stack) {
-        return (stack.isDamageableItem() || stack.is(TemperTags.ANIMAL_ARMOR)) && stack.getMaxStackSize() == 1;
+    public static boolean canBeFinished(ItemStack stack) {
+        return (stack.isDamageableItem() || stack.is(TemperTags.ANIMAL_ARMOR) || stack.is(ItemTags.HARNESSES)) && stack.getMaxStackSize() == 1;
     }
 
     /** What Temper lets items take on top is a choice, except on animals' armour, where a tag says what is needed. */

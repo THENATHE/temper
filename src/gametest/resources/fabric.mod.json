@@ -18,6 +18,7 @@
             "com.thenathe.temper.gametest.FishingPinnacleGameTests",
             "com.thenathe.temper.gametest.LevelingGameTests",
             "com.thenathe.temper.gametest.MendingGameTests",
+            "com.thenathe.temper.gametest.PinnacleChoiceGameTests",
             "com.thenathe.temper.gametest.PinnacleGameTests",
             "com.thenathe.temper.gametest.RepairGameTests",
             "com.thenathe.temper.gametest.SalvageGameTests",

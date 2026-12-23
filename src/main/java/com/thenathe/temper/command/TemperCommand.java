@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
@@ -163,7 +164,7 @@ public final class TemperCommand {
     private static int maximize(CommandSourceStack source, Collection<? extends Entity> targets, boolean full) throws CommandSyntaxException {
         int items = 0;
         for (ItemStack stack : heldBy(targets)) {
-            if (full && stack.isDamageableItem()) {
+            if (full && Pinnacle.canBeFinished(stack)) {
                 Pinnacle.finish(stack, source.getLevel().registryAccess());
                 items++;
             } else if (isEnchanted(stack)) {
@@ -190,7 +191,7 @@ public final class TemperCommand {
             anyEnchanted = true;
             Optional<ItemProgress.LevelUp> result = Pinnacle.raise(stack, wanted, source.getLevel().registryAccess(), source.getLevel().getRandom());
             if (result.isPresent()) {
-                Component name = Enchantment.getFullname(result.get().enchantment(), result.get().level());
+                Component name = EnchantmentNames.full(stack, result.get().enchantment(), result.get().level());
                 source.sendSuccess(() -> Component.translatable("commands.temper.pinnacle", stack.getDisplayName(), name), true);
                 raised++;
             }
@@ -199,7 +200,7 @@ public final class TemperCommand {
             throw NOTHING_ENCHANTED.create();
         }
         if (raised == 0) {
-            throw wanted.isPresent() ? NOT_RAISED.create(wanted.get().value().description()) : NOTHING_TO_RAISE.create();
+            throw wanted.isPresent() ? NOT_RAISED.create(EnchantmentNames.of(heldBy(targets).getFirst(), wanted.get())) : NOTHING_TO_RAISE.create();
         }
         return raised;
     }

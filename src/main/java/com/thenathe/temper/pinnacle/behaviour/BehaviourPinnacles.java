@@ -1,6 +1,8 @@
 package com.thenathe.temper.pinnacle.behaviour;
 
+import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Setting;
+import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -17,6 +19,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -52,7 +55,7 @@ public final class BehaviourPinnacles {
         add(Enchantments.BANE_OF_ARTHROPODS);
         add(Enchantments.SWEEPING_EDGE);
         add(Enchantments.LOYALTY);
-        add(Enchantments.QUICK_CHARGE);
+        add(Enchantments.QUICK_CHARGE, item -> item.is(ItemTags.CROSSBOW_ENCHANTABLE));
         add(Enchantments.PIERCING);
         add(Enchantments.BREACH);
         add(Enchantments.KNOCKBACK);
@@ -66,12 +69,12 @@ public final class BehaviourPinnacles {
         add(Enchantments.AQUA_AFFINITY);
         add(Enchantments.FROST_WALKER);
         add(Enchantments.FIRE_PROTECTION);
-        add(Enchantments.THORNS);
-        add(Enchantments.SOUL_SPEED);
+        add(Enchantments.THORNS, BehaviourPinnacles::wears);
+        add(Enchantments.SOUL_SPEED, BehaviourPinnacles::wears);
         add(Enchantments.SWIFT_SNEAK);
         add(Enchantments.PROJECTILE_PROTECTION);
         add(Enchantments.BLAST_PROTECTION);
-        add(Enchantments.FEATHER_FALLING);
+        add(Enchantments.FEATHER_FALLING, item -> !item.is(TemperTags.ANIMAL_ARMOR));
         add(Enchantments.DEPTH_STRIDER);
         add(Enchantments.RESPIRATION);
         add(Enchantments.EFFICIENCY);
@@ -80,6 +83,11 @@ public final class BehaviourPinnacles {
     }
 
     private BehaviourPinnacles() {
+    }
+
+    /** Sparing an animal's armour the wear would be no gain where it doesn't wear anyway. */
+    private static boolean wears(ItemInstance item) {
+        return !item.is(TemperTags.ANIMAL_ARMOR) || item.is(Items.WOLF_ARMOR) && !TemperConfig.get(Settings.WOLF_ARMOR_NEVER_WEARS);
     }
 
     private static void add(ResourceKey<Enchantment> enchantment) {

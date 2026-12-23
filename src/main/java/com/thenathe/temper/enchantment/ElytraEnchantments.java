@@ -4,10 +4,13 @@ import com.thenathe.temper.compat.AttachedElytra;
 import com.thenathe.temper.deeds.Deed;
 import com.thenathe.temper.deeds.Deeds;
 import com.thenathe.temper.durability.BrokenItems;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -22,6 +25,12 @@ public final class ElytraEnchantments {
     private static final double GAME_VERTICAL_DRAG = 0.98F;
 
     private ElytraEnchantments() {
+    }
+
+    /** Whether this is on a chestplate from when it had an elytra joined to it, and has to wait for the next one. */
+    public static boolean lackWings(ItemStack stack, Holder<Enchantment> enchantment) {
+        return (enchantment.is(CustomEnchantments.CUSHION.key()) || enchantment.is(CustomEnchantments.SWIFTNESS.key()))
+                && !stack.has(DataComponents.GLIDER) && !enchantment.value().canEnchant(stack);
     }
 
     private static int level(ItemStack wings, CustomEnchantment enchantment) {
