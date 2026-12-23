@@ -100,10 +100,8 @@
   "temper.curse.binding_curse.desc": "Can't be taken off, even by dying, but wears half as fast",
   "temper.curse.vanishing_curse.desc": "Gone when you die, but its enchantments level faster",
   "temper.table.bargain": "Cursed",
-  "temper.table.bargain.offer": "Cursed bargain: %s%% of the price, but a random curse comes with it.",
-  "temper.table.bargain.on": "ON: what you buy next will be cursed.",
+  "temper.table.bargain.offer": "Cursed bargain: %s%% of the price, but the item gets one of these curses at random.",
   "temper.table.bargain.none": "Cheaper enchantments for a random curse. There is no bargain for what's in the table.",
-  "temper.table.bargain.possible": "It will be one of these:",
   "temper.table.bargain.curse": "%1$s: %2$s",
   "temper.table.bargain.lifting": "Amethyst in a grindstone lifts it, but a bargained curse leaves no echo shard.",
   "temper.table.bargain.warning": "This will curse the item! One of: %s"

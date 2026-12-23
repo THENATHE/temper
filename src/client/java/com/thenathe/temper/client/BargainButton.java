@@ -10,7 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
@@ -23,6 +24,7 @@ final class BargainButton extends Button {
     private static final int WIDTH = 40;
     private static final int HEIGHT = 12;
     private static final int TEXT_Y = 2;
+    private static final int EXPLANATION_WIDTH = 230;
 
     private static final int ON_FILL = 0xFF7A1C1C;
     private static final int ON_TEXT = 0xFFFFD0D0;
@@ -36,6 +38,7 @@ final class BargainButton extends Button {
 
     private boolean on;
     private @Nullable List<Holder<Enchantment>> curses;
+    private Component explanation = CommonComponents.EMPTY;
 
     BargainButton(int x, int y, OnPress onPress) {
         super(x, y, WIDTH, HEIGHT, Component.translatable("temper.table.bargain"), onPress, DEFAULT_NARRATION);
@@ -44,24 +47,20 @@ final class BargainButton extends Button {
     void update(TemperTableMenu menu) {
         visible = TemperConfig.get(Settings.CURSED_BARGAINS);
         List<Holder<Enchantment>> possible = menu.possibleCurses();
-        if (on != menu.isBargaining() || !possible.equals(curses)) {
-            on = menu.isBargaining();
+        on = menu.isBargaining();
+        if (!possible.equals(curses)) {
             curses = possible;
             active = !possible.isEmpty();
-            setTooltip(Tooltip.create(explain(possible)));
+            explanation = explain(possible);
         }
     }
 
-    private Component explain(List<Holder<Enchantment>> possible) {
+    private static Component explain(List<Holder<Enchantment>> possible) {
         if (possible.isEmpty()) {
             return Component.translatable("temper.table.bargain.none").withStyle(ChatFormatting.GRAY);
         }
         List<Component> lines = new ArrayList<>();
-        if (on) {
-            lines.add(Component.translatable("temper.table.bargain.on").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-        }
         lines.add(Component.translatable("temper.table.bargain.offer", TemperConfig.get(Settings.CURSED_PRICE_PERCENT)));
-        lines.add(Component.translatable("temper.table.bargain.possible").withStyle(ChatFormatting.GRAY));
         possible.forEach(curse -> lines.add(describe(curse)));
         lines.add(Component.translatable("temper.table.bargain.lifting").withStyle(ChatFormatting.GRAY));
         return CommonComponents.joinLines(lines);
@@ -84,5 +83,15 @@ final class BargainButton extends Button {
         graphics.outline(getX(), getY(), width, height, !active ? UNAVAILABLE_TEXT : on ? ON_BORDER : BORDER);
         int left = getX() + (width - font.width(getMessage())) / 2;
         graphics.text(font, getMessage(), left, getY() + TEXT_Y, !active ? UNAVAILABLE_TEXT : on ? ON_TEXT : OFF_TEXT, false);
+        if (isHovered() || isHighlighted()) {
+            // A widget's own tooltip is narrower and isn't kept on the screen, which this many lines need.
+            graphics.setTooltipForNextFrame(font, font.split(explanation, EXPLANATION_WIDTH),
+                    isHovered() ? graphics.mouseX() : getRight(), isHovered() ? graphics.mouseY() : getBottom());
+        }
+    }
+
+    @Override
+    protected void updateTooltipNarration(NarrationElementOutput output) {
+        output.add(NarratedElementType.HINT, explanation);
     }
 }
