@@ -1,6 +1,7 @@
 {
   "values": [
     "#minecraft:enchantable/armor",
+    "#temper:animal_armor",
     "minecraft:shield",
     {
       "id": "#c:tools/shield",

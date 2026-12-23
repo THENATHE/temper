@@ -109,6 +109,20 @@ public final class Settings {
     public static final Setting<Boolean> WANDERING_TRADER_BOOKS = Setting.flag("wandering_trader_books", true);
     public static final Setting<Boolean> MASTER_VILLAGER_BOOKS = Setting.flag("master_villager_books", true);
 
+    /** Item types: enchantments and behaviour that the game keeps to other items. */
+    public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_MACES = Setting.flag("sword_enchantments_on_maces", true);
+    public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_SPEARS = Setting.flag("sword_enchantments_on_spears", true);
+    /** Only the name shown to players changes; the enchantment stays Sharpness. */
+    public static final Setting<Boolean> BLUNTED_MACES = Setting.flag("blunted_maces", true);
+    public static final Setting<Boolean> SHARED_RANGED_ENCHANTMENTS = Setting.flag("shared_ranged_enchantments", true);
+    public static final Setting<Boolean> ANIMAL_ARMOR_ENCHANTMENTS = Setting.flag("animal_armor_enchantments", true).onWorldLoad();
+    /** Wolf armour then protects like horse armour, because armour that takes whole hits and never wears would make wolves immortal. */
+    public static final Setting<Boolean> WOLF_ARMOR_NEVER_WEARS = Setting.flag("wolf_armor_never_wears", true);
+    public static final Setting<Boolean> FEATHER_FALLING_SPARES_FARMLAND = Setting.flag("feather_falling_spares_farmland", true);
+    public static final Setting<Boolean> LOYALTY_RETURNS_FROM_VOID = Setting.flag("loyalty_returns_from_void", true);
+    public static final Setting<Boolean> LOYALTY_RETURNS_TO_SLOT = Setting.flag("loyalty_returns_to_slot", true);
+    public static final Setting<Boolean> IMPALING_HURTS_WET_TARGETS = Setting.flag("impaling_hurts_wet_targets", true);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -124,7 +138,10 @@ public final class Settings {
             CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_VANISHING_PROGRESS_PERCENT,
             CURSE_WEIGHT_SLOWDOWN_PERCENT, CURSE_WEIGHT_KNOCKBACK_PERCENT, CURSE_HUNGER_MINING_PERCENT, CURSE_HUNGER_EXHAUSTION,
             CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT,
-            STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS);
+            STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS,
+            SWORD_ENCHANTMENTS_ON_MACES, SWORD_ENCHANTMENTS_ON_SPEARS, BLUNTED_MACES, SHARED_RANGED_ENCHANTMENTS, ANIMAL_ARMOR_ENCHANTMENTS,
+            FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS,
+            WOLF_ARMOR_NEVER_WEARS);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

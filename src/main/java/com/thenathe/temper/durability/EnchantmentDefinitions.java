@@ -4,8 +4,10 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.mixin.EnchantmentBuilderAccessor;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.item.v1.EnchantmentEvents;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.ConditionalEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -15,7 +17,7 @@ import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
 import net.minecraft.world.item.enchantment.effects.RemoveBinomial;
 
 /**
- * Redefines Unbreaking and Mending as a world loads its enchantments. The changed definitions reach clients with the
+ * Redefines Unbreaking, Mending and what animals' armour needs as a world loads its enchantments. The changed definitions reach clients with the
  * rest of the world's data.
  */
 public final class EnchantmentDefinitions {
@@ -34,6 +36,11 @@ public final class EnchantmentDefinitions {
             }
             if (key.equals(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) == MendingMode.GROWS) {
                 letMendingGrow(builder);
+            }
+            boolean worksOnFeet = key.equals(Enchantments.FROST_WALKER) || key.equals(Enchantments.SOUL_SPEED)
+                    || key.equals(Enchantments.DEPTH_STRIDER);
+            if (worksOnFeet && TemperConfig.get(Settings.ANIMAL_ARMOR_ENCHANTMENTS)) {
+                letAnimalsUse(builder);
             }
         });
     }
@@ -58,6 +65,16 @@ public final class EnchantmentDefinitions {
         access.temper$setDefinition(new Enchantment.EnchantmentDefinition(old.supportedItems(), old.primaryItems(), old.weight(),
                 MendingMode.GROWN_LEVEL, old.minCost(), old.maxCost(), old.anvilCost(), old.slots()));
         // Fabric only takes the builder's outcome if one of the builder's own methods was called.
+        builder.exclusiveWith(access.temper$exclusiveSet());
+    }
+
+    /** These only work on feet, which animals' armour doesn't count as. The rest of what it takes works in any armour slot. */
+    private static void letAnimalsUse(Enchantment.Builder builder) {
+        EnchantmentBuilderAccessor access = (EnchantmentBuilderAccessor) builder;
+        Enchantment.EnchantmentDefinition old = access.temper$definition();
+        List<EquipmentSlotGroup> slots = Stream.concat(old.slots().stream(), Stream.of(EquipmentSlotGroup.BODY)).distinct().toList();
+        access.temper$setDefinition(new Enchantment.EnchantmentDefinition(old.supportedItems(), old.primaryItems(), old.weight(),
+                old.maxLevel(), old.minCost(), old.maxCost(), old.anvilCost(), slots));
         builder.exclusiveWith(access.temper$exclusiveSet());
     }
 

@@ -7,7 +7,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.enchantment.Enchantment;
 
 /** The message above the hotbar when something levels up. Level-ups in quick succession share one message. */
 final class LevelUpNotice {
@@ -30,8 +29,7 @@ final class LevelUpNotice {
             RECENT.clear();
         }
         lastTick = now;
-        Component enchantment = Enchantment.getFullname(levelUp.enchantment(), levelUp.level());
-        RECENT.add(Component.translatable("temper.level_up", levelUp.itemName(), enchantment));
+        RECENT.add(Component.translatable("temper.level_up", levelUp.itemName(), levelUp.enchantmentName()));
         while (RECENT.size() > MOST_AT_ONCE) {
             RECENT.removeFirst();
         }

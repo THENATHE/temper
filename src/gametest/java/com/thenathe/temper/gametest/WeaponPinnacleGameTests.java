@@ -746,10 +746,10 @@ public class WeaponPinnacleGameTests {
 
             bench.equal(EnchantmentNames.of(sharp(bench, Items.DIAMOND_AXE, 6), sharpness), Component.translatable("temper.pinnacle.beheading"), "name on an axe");
             for (ItemStack plain : List.of(sharp(bench, Items.DIAMOND_SWORD, 5), sharp(bench, Items.DIAMOND_SPEAR, 6), sharp(bench, Items.TRIDENT, 6))) {
-                bench.isTrue(EnchantmentNames.ownName(plain, sharpness).isEmpty(), "ordinary name on " + plain);
+                bench.equal(EnchantmentNames.of(plain, sharpness), sharpness.value().description(), "name on " + plain);
             }
             Bench.with(behaviour("butcher"), false,
-                    () -> bench.isTrue(EnchantmentNames.ownName(sword, sharpness).isEmpty(), "ordinary name with Butcher switched off"));
+                    () -> bench.equal(EnchantmentNames.of(sword, sharpness), sharpness.value().description(), "name with Butcher switched off"));
 
             ItemStack resting = bench.item(Items.DIAMOND_SWORD, Enchantments.SMITE, 5);
             EnchantmentSwaps.rest(resting, Enchantments.SHARPNESS, 6);

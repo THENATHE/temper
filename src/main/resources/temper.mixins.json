@@ -91,7 +91,15 @@
         "CursedMendingMixin",
         "CursedRepairRecipeMixin",
         "CursedWearerMixin",
-        "WanderingTraderMixin"
+        "WanderingTraderMixin",
+        "BowItemMixin",
+        "EnchantedDamageMixin",
+        "FarmlandBlockMixin",
+        "ReplaceDiskMixin",
+        "ThrownTridentMixin",
+        "TridentItemMixin",
+        "WolfMixin",
+        "AbstractNautilusMixin"
     ],
     "injectors": {
         "defaultRequire": 1

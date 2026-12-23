@@ -28,7 +28,8 @@
             "com.thenathe.temper.gametest.FishingEnchantmentGameTests",
             "com.thenathe.temper.gametest.ElytraEnchantmentGameTests",
             "com.thenathe.temper.gametest.SwiftnessGameTests",
-            "com.thenathe.temper.gametest.VanillaPlusGameTests"
+            "com.thenathe.temper.gametest.VanillaPlusGameTests",
+            "com.thenathe.temper.gametest.ItemTypeGameTests"
         ]
     },
     "depends": {

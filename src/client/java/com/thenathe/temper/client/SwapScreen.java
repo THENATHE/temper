@@ -78,7 +78,7 @@ final class SwapScreen extends Screen {
     private Button button(int index) {
         Holder<Enchantment> enchantment = choices.get(index);
         int level = EnchantmentSwaps.resting(stack, player.registryAccess()).getOrDefault(enchantment, 1);
-        String name = EnchantmentNames.ownName(stack, enchantment).orElseGet(() -> Enchantment.getFullname(enchantment, level)).getString();
+        String name = EnchantmentNames.full(stack, enchantment, level).getString();
         List<Holder<Enchantment>> excluded = EnchantmentSwaps.excludedBy(stack, enchantment, player.registryAccess());
         Button.Builder<?> button = Button.builder(Component.translatable("temper.swap.choice", index + 1, name), pressed -> choose(index))
                 .size(BUTTON_WIDTH, BUTTON_HEIGHT);

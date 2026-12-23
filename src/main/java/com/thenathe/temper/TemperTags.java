@@ -60,6 +60,15 @@ public final class TemperTags {
     /** Blocks that can turn into a chiseled bookshelf with such a book. */
     public static final TagKey<Block> SHELVES_FOR_BOOKS = block("shelves_for_books");
 
+    /** What horses, wolves and nautiluses wear. */
+    public static final TagKey<Item> ANIMAL_ARMOR = item("animal_armor");
+    /** What Temper lets each kind of item take although the game doesn't. */
+    public static final TagKey<Enchantment> ON_BOWS = enchantment("on_bows");
+    public static final TagKey<Enchantment> ON_CROSSBOWS = enchantment("on_crossbows");
+    public static final TagKey<Enchantment> ON_ANIMAL_ARMOR = enchantment("on_animal_armor");
+    /** What animals' armour needs for a pinnacle upgrade. Anything else it can take, from Temper or elsewhere, is a choice. */
+    public static final TagKey<Enchantment> NEEDED_ON_ANIMAL_ARMOR = enchantment("needed_on_animal_armor");
+
     private TemperTags() {
     }
 

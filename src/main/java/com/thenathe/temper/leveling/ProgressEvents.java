@@ -33,6 +33,7 @@ public final class ProgressEvents {
 
     public static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register(ProgressEvents::onDeath);
+        AnimalArmorProgress.register();
     }
 
     /**
@@ -79,15 +80,15 @@ public final class ProgressEvents {
     public static void onDeed(ItemStack stack, CustomEnchantment enchantment, int amount, @Nullable ServerPlayer player) {
         boolean creative = player != null && player.hasInfiniteMaterials();
         if (!creative && !BrokenItems.isBroken(stack)) {
-            announce(ItemProgress.addDeed(stack, enchantment.key(), Curses.progress(stack, amount, RANDOM.nextFloat())), stack, player);
+            announce(stack, ItemProgress.addDeed(stack, enchantment.key(), Curses.progress(stack, amount, RANDOM.nextFloat())), player);
         }
     }
 
-    private static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
-        announce(ItemProgress.addWear(stack, Curses.progress(stack, amount, RANDOM.nextFloat())), stack, player);
+    static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
+        announce(stack, ItemProgress.addWear(stack, Curses.progress(stack, amount, RANDOM.nextFloat())), player);
     }
 
-    private static void announce(List<ItemProgress.LevelUp> levelUps, ItemStack stack, @Nullable ServerPlayer player) {
+    static void announce(ItemStack stack, List<ItemProgress.LevelUp> levelUps, @Nullable ServerPlayer player) {
         if (player == null || levelUps.isEmpty()) {
             return;
         }

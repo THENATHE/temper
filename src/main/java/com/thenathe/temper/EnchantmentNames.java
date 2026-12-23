@@ -1,44 +1,73 @@
 package com.thenathe.temper;
 
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.enchantment.EffectiveLevels;
 import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
- * The names Temper's tooltips and screens draw for enchantments, which depend on the item: a pinnacle can give one a name
- * of its own. Nothing here is ever stored, so the item, commands and other mods only know the real enchantment.
+ * The names Temper's tooltips, screens and messages show for enchantments, which depend on the item. A mace has no edge, so
+ * its Sharpness is shown as Blunted, and a pinnacle can give an enchantment a name of its own. Nothing here is ever
+ * stored, so the item, commands and other mods only know the real enchantment.
  */
 public final class EnchantmentNames {
     private EnchantmentNames() {
     }
 
-    /** The name to draw for an enchantment on this item, without its level. */
+    /** The name without a level. */
     public static Component of(ItemStack stack, Holder<Enchantment> enchantment) {
-        return ownName(stack, enchantment).orElse(enchantment.value().description());
+        return pinnacleKey(stack, enchantment, levelOn(stack, enchantment)).<Component>map(Component::translatable)
+                .orElseGet(() -> withoutPinnacle(stack, enchantment));
     }
 
-    /** The name that replaces the enchantment's and its level, or empty if this item shows the ordinary one. */
-    public static Optional<Component> ownName(ItemStack stack, Holder<Enchantment> enchantment) {
-        return key(stack, enchantment).map(Component::translatable);
+    /** @param name what the game would call the enchantment, level included; kept unless the item calls for another */
+    public static Component rename(ItemStack stack, Holder<Enchantment> enchantment, int level, Component name) {
+        boolean renamed = isBlunted(stack, enchantment) || pinnacleKey(stack, enchantment, level).isPresent();
+        return renamed ? full(stack, enchantment, level) : name;
     }
 
-    /** What a renamed enchantment does, and which one it really is, at the level it works at. */
+    /** The name with its level, in the colour the game gives it. The name of a pinnacle says enough without a level. */
+    public static Component full(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        Optional<String> pinnacle = pinnacleKey(stack, enchantment, level);
+        if (pinnacle.isPresent()) {
+            return Component.translatable(pinnacle.get()).withStyle(ChatFormatting.GRAY);
+        }
+        if (!isBlunted(stack, enchantment)) {
+            return Enchantment.getFullname(enchantment, level);
+        }
+        return withoutPinnacle(stack, enchantment).copy().withStyle(ChatFormatting.GRAY)
+                .append(CommonComponents.SPACE).append(Component.translatable("enchantment.level." + level));
+    }
+
+    /** What an enchantment that a pinnacle renamed does, and which one it really is, at the level it works at. */
     public static Optional<Component> ownDescription(ItemStack stack, Holder<Enchantment> enchantment) {
-        return key(stack, enchantment).map(key -> {
-            int level = EffectiveLevels.of(enchantment, stack, levelOn(stack, enchantment));
-            return Component.translatable("temper.enchantment.really", Component.translatable(key + ".desc"),
-                    Enchantment.getFullname(enchantment, level).getString());
-        });
+        int level = levelOn(stack, enchantment);
+        return pinnacleKey(stack, enchantment, level).map(key ->
+                Component.translatable("temper.enchantment.really", Component.translatable(key + ".desc"),
+                        Enchantment.getFullname(enchantment, EffectiveLevels.of(enchantment, stack, level)).getString()));
     }
 
-    private static Optional<String> key(ItemStack stack, Holder<Enchantment> enchantment) {
-        return BehaviourPinnacles.shownName(enchantment, stack, levelOn(stack, enchantment)).map(name -> "temper.pinnacle." + name);
+    private static Component withoutPinnacle(ItemStack stack, Holder<Enchantment> enchantment) {
+        return isBlunted(stack, enchantment) ? Component.translatable("temper.enchantment.blunted") : enchantment.value().description();
+    }
+
+    private static boolean isBlunted(ItemStack stack, Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.SHARPNESS) && stack.is(ItemTags.MACE_ENCHANTABLE) && TemperConfig.get(Settings.BLUNTED_MACES);
+    }
+
+    private static Optional<String> pinnacleKey(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        return BehaviourPinnacles.shownName(enchantment, stack, level).map(name -> "temper.pinnacle." + name);
     }
 
     private static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {

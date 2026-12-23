@@ -36,6 +36,18 @@
 - `wandering_trader_books`, on by default: one in four wandering traders has a treasure enchantment at a high price.
 - `master_villager_books`, on by default: master fletchers sell a book for bows or crossbows, master fishermen one for fishing rods.
 
+Item types. Each has its own setting, on by default.
+
+- Maces take Sharpness (shown as Blunted), Looting and Knockback. Maces and spears take other mods' sword enchantments.
+- Crossbows take Power, Punch, Flame and Infinity, and bows take Piercing, Multishot and Quick Charge.
+- Horse, wolf and nautilus armour takes Protection of every kind, Feather Falling, Frost Walker, Soul Speed, Depth
+  Strider and Thorns, and levels up. With one Protection and Feather Falling at their maximum it can have a pinnacle upgrade.
+- Wolf armour never wears. It protects like horse armour instead of taking hits in the wolf's place, so the wolf takes less
+  damage but does take some. Worn pieces count as new.
+- Feather Falling doesn't trample farmland.
+- Tridents with Loyalty come back from the void, and to the slot or hand they were thrown from. Impaling hurts anything in
+  water or rain.
+
 ## 0.3.0+26.4
 
 Items and settings from earlier versions carry over unchanged.

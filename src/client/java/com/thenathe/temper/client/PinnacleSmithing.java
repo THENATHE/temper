@@ -1,5 +1,6 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRules.Verdict;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
@@ -49,25 +50,25 @@ public final class PinnacleSmithing {
         ItemStack base = menu.getSlot(SmithingMenu.BASE_SLOT).getItem();
         return Pinnacle.judge(base, Minecraft.getInstance().level.registryAccess())
                 .filter(verdict -> !verdict.isReady())
-                .map(PinnacleSmithing::explain)
+                .map(verdict -> explain(base, verdict))
                 .orElse(gameMessage);
     }
 
-    private static Component explain(Verdict<Holder<Enchantment>> verdict) {
+    private static Component explain(ItemStack base, Verdict<Holder<Enchantment>> verdict) {
         return switch (verdict.problem()) {
-            case BELOW_MAXIMUM -> Component.translatable("temper.pinnacle.below_maximum", names(verdict.about()));
+            case BELOW_MAXIMUM -> Component.translatable("temper.pinnacle.below_maximum", names(base, verdict.about()));
             case CURSED -> Component.translatable("temper.pinnacle.cursed");
             case NEEDS_COMBAT -> Component.translatable("temper.pinnacle.needs_combat");
             case NEEDS_COMBAT_OR_UTILITY -> Component.translatable("temper.pinnacle.needs_combat_or_utility");
-            case MISSING -> Component.translatable("temper.pinnacle.missing", names(verdict.about()));
+            case MISSING -> Component.translatable("temper.pinnacle.missing", names(base, verdict.about()));
             case NOTHING_TO_RAISE, NONE -> Component.translatable("temper.pinnacle.nothing_to_raise");
         };
     }
 
-    private static Component names(List<Holder<Enchantment>> enchantments) {
+    private static Component names(ItemStack base, List<Holder<Enchantment>> enchantments) {
         MutableComponent names = Component.empty();
         for (int i = 0; i < Math.min(enchantments.size(), MOST_NAMED); i++) {
-            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
+            names.append(i == 0 ? "" : ", ").append(EnchantmentNames.of(base, enchantments.get(i)));
         }
         return enchantments.size() > MOST_NAMED ? names.append(", ...") : names;
     }

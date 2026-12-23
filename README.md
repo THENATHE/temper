@@ -123,6 +123,24 @@ no experience. Curses in a book stay where they are.
 Axes and tridents can have sword enchantments, except Sweeping Edge, which stays with swords. Bows can have Mending and
 Infinity together.
 
+- Maces and spears take sword enchantments too, except Sweeping Edge. For a mace that adds Sharpness, Looting and Knockback.
+  Sharpness excludes Density, Breach and the others of that kind, and is called Blunted on a mace. It is still Sharpness.
+  Spears already have every sword enchantment of the game, so there it only matters for those from other mods.
+- Crossbows take Power, Punch, Flame and Infinity. Bows take Piercing, Multishot and Quick Charge, which draws a bow a fifth
+  faster per level.
+- Horse, wolf and nautilus armour takes the four Protections, Feather Falling, Frost Walker, Soul Speed and Thorns, at the
+  enchanting table. They work on the animal and level up when it is hit, and as Thorns, Soul Speed and Frost Walker do their work.
+  Wolf armour takes hits in the wolf's place, so there Protection makes it last longer.
+
+None of these are needed for a pinnacle upgrade, but one that is on the item has to be at its maximum and can go up.
+
+### Feather Falling and tridents
+
+- Landing on farmland with Feather Falling doesn't trample it.
+- A trident with Loyalty comes back out of the void, and returns to the slot or hand it was thrown from. If something else is
+  there by then, it goes to a free slot.
+- Impaling also hurts whatever is in water or rain.
+
 ### Enchantments you can swap
 
 Off by default (`swappable_enchantments`). One item can then have enchantments that exclude each other, such as Fortune and
@@ -255,6 +273,15 @@ are on. Those marked * take effect the next time the world is loaded.
 | `end_city_templates` * | `true` | Pinnacle templates in End city chests, while `pinnacle` is on. |
 | `wandering_trader_books` | `true` | Some wandering traders have a treasure enchantment. |
 | `master_villager_books` | `true` | Master fletchers and fishermen sell a book for their trade. |
+| `sword_enchantments_on_maces` | `true` | |
+| `sword_enchantments_on_spears` | `true` | |
+| `blunted_maces` | `true` | Sharpness is called Blunted on a mace. |
+| `shared_ranged_enchantments` | `true` | Bow enchantments on crossbows and the other way round. |
+| `animal_armor_enchantments` * | `true` | Enchantments on horse, wolf and nautilus armour. |
+| `feather_falling_spares_farmland` | `true` | |
+| `loyalty_returns_from_void` | `true` | |
+| `loyalty_returns_to_slot` | `true` | |
+| `impaling_hurts_wet_targets` | `true` | |
 
 A repair rule names an item, a material and how many make a full repair. Tags start with `#`:
 

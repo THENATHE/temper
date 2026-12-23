@@ -10,6 +10,7 @@
   "key.temper.swap_enchantment": "Swap Resting Enchantment",
   "temper.broken_name": "Broken %s",
   "temper.level_up": "%s: %s",
+  "temper.enchantment.blunted": "Blunted",
   "temper.progress.always": "Progress bars always show",
   "temper.progress.on_key": "Progress bars show while the key is held",
   "temper.swap.title": "Which one should be active?",

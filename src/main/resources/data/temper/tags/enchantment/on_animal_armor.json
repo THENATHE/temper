@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:protection",
+    "minecraft:fire_protection",
+    "minecraft:blast_protection",
+    "minecraft:projectile_protection",
+    "minecraft:feather_falling",
+    "minecraft:frost_walker",
+    "minecraft:soul_speed",
+    "minecraft:thorns",
+    "minecraft:depth_strider"
+  ]
+}

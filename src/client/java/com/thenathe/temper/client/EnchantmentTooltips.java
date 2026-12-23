@@ -44,9 +44,9 @@ public final class EnchantmentTooltips {
 
     /** @param name what the game would call the enchantment, level included */
     public static Component name(Component name, Holder<Enchantment> enchantment, int level) {
+        name = described == null ? name : EnchantmentNames.rename(described, enchantment, level, name);
         if (Pinnacle.isRaised(enchantment, level)) {
-            Component shown = described == null ? name : EnchantmentNames.ownName(described, enchantment).orElse(name);
-            return shown.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
+            return name.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
         }
         boolean onBook = described != null && TableChoices.isBook(described);
         if (onBook && level == 1 && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS)) {
@@ -94,7 +94,7 @@ public final class EnchantmentTooltips {
         }
         EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
-            String name = EnchantmentNames.ownName(stack, enchantment).orElseGet(() -> Enchantment.getFullname(enchantment, level)).getString();
+            String name = EnchantmentNames.full(stack, enchantment, level).getString();
             lines.accept(Component.translatable("temper.tooltip.resting", name).withStyle(color));
             addBelow(enchantment, level, lines);
         });
