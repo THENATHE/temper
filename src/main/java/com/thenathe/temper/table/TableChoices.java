@@ -75,6 +75,10 @@ public final class TableChoices {
             if (levelOn(item, enchantment) == 0 || DisabledEnchantments.isDisabled(enchantment)) {
                 continue;
             }
+            // Curses only come off gear by being lifted, or a cheap bargain at the table would cost nothing in the end.
+            if (enchantment.is(EnchantmentTags.CURSE) && !isBook(item)) {
+                continue;
+            }
             if (BookFeeding.feeds(item, book, enchantment)) {
                 choices.add(BookFeeding.choice(enchantment));
                 continue;

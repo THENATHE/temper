@@ -174,7 +174,7 @@ public final class TemperTableMenu extends AbstractContainerMenu {
 
     /** The curses one of which would come with a bargain; empty if the table makes none for this item. */
     public List<Holder<Enchantment>> possibleCurses() {
-        return isMoving() || isTransferring() ? List.of() : CurseBargain.possible(table.getItem(ITEM_SLOT), player.registryAccess());
+        return TableChoices.isBook(table.getItem(INGREDIENT_SLOT)) || isTransferring() ? List.of() : CurseBargain.possible(table.getItem(ITEM_SLOT), player.registryAccess());
     }
 
     public boolean isBargaining() {

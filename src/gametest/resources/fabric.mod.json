@@ -24,6 +24,7 @@
             "com.thenathe.temper.gametest.ScrapResetGameTests",
             "com.thenathe.temper.gametest.SilkTouchGameTests",
             "com.thenathe.temper.gametest.SwappingGameTests",
+            "com.thenathe.temper.gametest.TableInputGameTests",
             "com.thenathe.temper.gametest.TransferGameTests",
             "com.thenathe.temper.gametest.WorkshopGameTests",
             "com.thenathe.temper.gametest.WorldGameTests",
