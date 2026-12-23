@@ -248,6 +248,52 @@ public final class TemperQa implements FabricClientGameTest {
         cleanse(smithing, anvil);
         swap();
         showBars();
+        level(table, smithing);
+    }
+
+    private void level(BlockPos table, BlockPos smithing) {
+        command("temper settings always_show_progress false");
+        command("temper settings pvp_armor_wear true");
+        command("clear @p");
+        give("hotbar.0", "golden_pickaxe[enchantments={fortune:1,efficiency:2},custom_name=\"Old Friend\",damage=5,"
+                + "temper:progress={points:{\"minecraft:fortune\":10}},"
+                + "temper:history={blocks:12345,kills:7,repairs:3,breaks:1,named_by:\"Smith\"}]");
+        give("hotbar.1", "enchanted_book[stored_enchantments={fortune:1,efficiency:1,sharpness:1}]");
+        give("hotbar.2", "temper:gilded_upgrade_smithing_template");
+        give("hotbar.3", "netherite_ingot");
+        give("hotbar.4", "netherite_chestplate[enchantments={unbreaking:5}]");
+        use(table);
+        move(0, 0);
+        move(1, 1);
+        shot("21-feeding");
+        press("Fortune");
+        check("the book is used for Fortune and keeps the rest", inSlot(1).getOrDefault(DataComponents.STORED_ENCHANTMENTS,
+                net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY).size() == 2, inSlot(1));
+        shot("22-fed");
+        click(0, ContainerInput.PICKUP);
+        click(slotOf(0), ContainerInput.PICKUP);
+        close();
+
+        openInventory();
+        hover(slotOf(0), IMAGE_WIDTH, IMAGE_HEIGHT);
+        check("the tooltip has the history", tooltip(slotOf(0)).stream().anyMatch(line -> line.contains("12,345 mined")), tooltip(slotOf(0)));
+        shot("23-history");
+        hover(slotOf(2), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("24-gilded-template");
+        context.getInput().holdKey(InputConstants.KEY_LCONTROL);
+        hover(slotOf(4), IMAGE_WIDTH, IMAGE_HEIGHT);
+        shot("25-worn-by-players");
+        context.getInput().releaseKey(InputConstants.KEY_LCONTROL);
+        close();
+
+        use(smithing);
+        move(2, 0);
+        move(0, 1);
+        move(3, 2);
+        context.getInput().setCursorPos(5, 5);
+        check("the gilded template makes gold netherite", inSlot(3).is(Items.NETHERITE_PICKAXE), inSlot(3));
+        shot("26-gilded-smithing");
+        close();
     }
 
     private void cleanse(BlockPos smithing, BlockPos anvil) {
