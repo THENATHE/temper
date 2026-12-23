@@ -39,7 +39,9 @@
             "com.thenathe.temper.gametest.DeedGameTests",
             "com.thenathe.temper.gametest.BookFeedingGameTests",
             "com.thenathe.temper.gametest.GildedUpgradeGameTests",
-            "com.thenathe.temper.gametest.HistoryGameTests"
+            "com.thenathe.temper.gametest.HistoryGameTests",
+            "com.thenathe.temper.gametest.MilestoneGameTests",
+            "com.thenathe.temper.gametest.SettingChangeGameTests"
         ]
     },
     "depends": {

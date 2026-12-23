@@ -48,19 +48,30 @@ public final class TemperQa implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         this.context = context;
+        ScreensQa screens = new ScreensQa(this, context);
         context.runOnClient(client -> client.options.pauseOnLostFocus = false);
         context.getInput().resizeWindow(1000, 640);
-        try (TestSingleplayerContext opened = context.worldBuilder().create()) {
+        try (TestSingleplayerContext opened = context.worldBuilder().adjustSettings(world -> world.setAllowCommands(true)).create()) {
             world = opened;
             context.waitTicks(40);
-            look();
+            // TEMPER_QA_PART=screens leaves out everything but the newer screens and tooltips.
+            if (!"screens".equals(System.getenv("TEMPER_QA_PART"))) {
+                look();
+            }
+            screens.lookInWorld();
         } catch (Throwable failure) {
             check("finished without an exception", false, failure);
             failure.printStackTrace();
         }
+        try {
+            screens.lookOutsideAndOnServer();
+        } catch (Throwable failure) {
+            check("finished the server without an exception", false, failure);
+            failure.printStackTrace();
+        }
     }
 
-    private void check(String name, boolean ok, Object detail) {
+    void check(String name, boolean ok, Object detail) {
         JsonObject check = new JsonObject();
         check.addProperty("name", name);
         check.addProperty("passed", ok);
@@ -77,35 +88,35 @@ public final class TemperQa implements FabricClientGameTest {
         }
     }
 
-    private void command(String command) {
+    void command(String command) {
         world.getServer().runCommand(command);
         context.waitTicks(2);
     }
 
-    private void give(String slot, String item) {
+    void give(String slot, String item) {
         command("item replace entity @p " + slot + " with " + item);
     }
 
-    private static String at(BlockPos pos) {
+    static String at(BlockPos pos) {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
-    private void use(BlockPos pos) {
+    void use(BlockPos pos) {
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         context.runOnClient(client -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit));
         context.waitTicks(10);
     }
 
-    private String screenName() {
+    String screenName() {
         return context.computeOnClient(client -> client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName());
     }
 
-    private void close() {
+    void close() {
         context.runOnClient(client -> client.player.closeContainer());
         context.waitTicks(5);
     }
 
-    private int slotOf(int inventoryIndex) {
+    int slotOf(int inventoryIndex) {
         return context.computeOnClient(client -> {
             for (Slot slot : client.player.containerMenu.slots) {
                 if (slot.container == client.player.getInventory() && slot.getContainerSlot() == inventoryIndex) {
@@ -116,7 +127,7 @@ public final class TemperQa implements FabricClientGameTest {
         });
     }
 
-    private void click(int slot, ContainerInput input) {
+    void click(int slot, ContainerInput input) {
         context.runOnClient(client -> {
             AbstractContainerMenu menu = client.player.containerMenu;
             client.gameMode.handleContainerInput(menu.containerId, slot, 0, input, client.player);
@@ -124,23 +135,23 @@ public final class TemperQa implements FabricClientGameTest {
         context.waitTicks(4);
     }
 
-    private void move(int inventoryIndex, int into) {
+    void move(int inventoryIndex, int into) {
         click(slotOf(inventoryIndex), ContainerInput.PICKUP);
         click(into, ContainerInput.PICKUP);
     }
 
-    private ItemStack inSlot(int slot) {
+    ItemStack inSlot(int slot) {
         return context.computeOnClient(client -> client.player.containerMenu.getSlot(slot).getItem().copy());
     }
 
-    private void shot(String name) {
+    void shot(String name) {
         context.runOnClient(client -> client.gui.toastManager().clear());
         context.waitTicks(2);
         context.takeScreenshot(name);
     }
 
     /** Rests the pointer on a slot of the open screen; the slot positions are those of a screen of the given size. */
-    private void hover(int slot, int width, int height) {
+    void hover(int slot, int width, int height) {
         double[] position = context.computeOnClient(client -> {
             Slot target = client.player.containerMenu.getSlot(slot);
             double scale = client.getWindow().getGuiScale();
@@ -152,7 +163,7 @@ public final class TemperQa implements FabricClientGameTest {
         context.waitTicks(3);
     }
 
-    private List<String> tooltip(int slot) {
+    List<String> tooltip(int slot) {
         return context.computeOnClient(client -> net.minecraft.client.gui.screens.Screen
                 .getTooltipFromItem(client, client.player.containerMenu.getSlot(slot).getItem()).stream()
                 .map(net.minecraft.network.chat.Component::getString).toList());
@@ -291,7 +302,7 @@ public final class TemperQa implements FabricClientGameTest {
         command("clear @p");
     }
 
-    private void pointAt(String label) {
+    void pointAt(String label) {
         double[] position = context.computeOnClient(client -> {
             Button button = find(client.gui.screen(), label);
             double scale = client.getWindow().getGuiScale();
@@ -589,7 +600,7 @@ public final class TemperQa implements FabricClientGameTest {
         return null;
     }
 
-    private void press(String label) {
+    void press(String label) {
         boolean pressed = context.computeOnClient(client -> {
             Button button = find(client.gui.screen(), label);
             if (button != null) {

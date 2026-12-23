@@ -66,6 +66,8 @@ options = ("guiScale:2\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDist
            "onboardAccessibility:false\nrenderClouds:\"false\"\nfov:0.0\nskipMultiplayerWarning:true\n"
            "joinedFirstServer:true\ntutorialStep:none\n")
 (game / "options.txt").write_text(options)
+# The QA driver starts a dedicated server in here for a moment.
+(game / "eula.txt").write_text("eula=true\n")
 for stale in ("qa-result.json", "run-summary.json", "stop", "display.txt"):
     (game / stale).unlink(missing_ok=True)
 
