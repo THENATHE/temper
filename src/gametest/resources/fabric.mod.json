@@ -17,7 +17,12 @@
             "com.thenathe.temper.gametest.SwappingGameTests",
             "com.thenathe.temper.gametest.WorkshopGameTests",
             "com.thenathe.temper.gametest.WorldGameTests",
-            "com.thenathe.temper.gametest.VanillaPlusGameTests"
+            "com.thenathe.temper.gametest.VanillaPlusGameTests",
+            "com.thenathe.temper.gametest.DurabilityGameTests",
+            "com.thenathe.temper.gametest.DeedGameTests",
+            "com.thenathe.temper.gametest.BookFeedingGameTests",
+            "com.thenathe.temper.gametest.GildedUpgradeGameTests",
+            "com.thenathe.temper.gametest.HistoryGameTests"
         ]
     },
     "depends": {

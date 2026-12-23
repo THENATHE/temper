@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.leveling.ProgressSource;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,28 @@ class SettingValuesTest {
         assertEquals(MendingMode.KEEPS, values.get(Settings.MENDING));
         assertEquals(12, values.get(Settings.PINNACLE_BASE_COST));
         assertTrue(values.get(Settings.LOOT_REWORK));
+    }
+
+    @Test
+    void brokenForAllNeedsAMendingModeThatLeavesItRoom() {
+        for (MendingMode mode : MendingMode.values()) {
+            List<String> problems = new ArrayList<>();
+            SettingValues values = SettingValues.read(json("{\"broken_for_all\": true, \"mending\": \"" + mode.key() + "\"}"), problems);
+            boolean fits = mode == MendingMode.VANILLA || mode == MendingMode.OFF;
+            assertEquals(fits, values.get(Settings.BROKEN_FOR_ALL), mode.key());
+            assertEquals(fits ? 0 : 1, problems.size(), mode.key());
+            assertEquals(mode, values.get(Settings.MENDING));
+        }
+    }
+
+    @Test
+    void aChoiceIsReadByName() {
+        List<String> problems = new ArrayList<>();
+        assertEquals(ProgressSource.BOTH, SettingValues.read(json("{\"progress_source\": \"both\"}"), problems).get(Settings.PROGRESS_SOURCE));
+        assertTrue(problems.isEmpty());
+        assertEquals(ProgressSource.WEAR, SettingValues.read(json("{\"progress_source\": \"luck\"}"), problems).get(Settings.PROGRESS_SOURCE));
+        assertEquals(1, problems.size());
+        assertEquals("both", Settings.PROGRESS_SOURCE.describe(ProgressSource.BOTH));
     }
 
     @Test

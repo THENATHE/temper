@@ -59,7 +59,7 @@ public class WorldGameTests {
         }
         long recipes = server.getRecipeManager().getRecipes().stream()
                 .filter(recipe -> recipe.id().identifier().getNamespace().equals("temper")).count();
-        helper.assertValueEqual(recipes, 2L, "recipes");
+        helper.assertValueEqual(recipes, 14L, "recipes");
         helper.succeed();
     }
 

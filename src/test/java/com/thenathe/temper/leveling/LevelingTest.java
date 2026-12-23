@@ -21,6 +21,13 @@ class LevelingTest {
     }
 
     @Test
+    void fasterGearNeedsFewerPoints() {
+        assertEquals(15, Leveling.sped(29, 2));
+        assertEquals(29, Leveling.sped(29, 1));
+        assertEquals(1, Leveling.sped(1, 100));
+    }
+
+    @Test
     void pointsBelowTheCostAreKept() {
         assertEquals(new Standing(1, 19), Leveling.settle(1, 19, 5, TEN_PER_LEVEL));
     }
