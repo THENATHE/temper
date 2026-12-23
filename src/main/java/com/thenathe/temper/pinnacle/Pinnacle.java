@@ -2,6 +2,7 @@ package com.thenathe.temper.pinnacle;
 
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
+import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.compat.TaxFreeLevels;
@@ -145,7 +146,7 @@ public final class Pinnacle {
         return meaningful(enchantment, level) > enchantment.value().getMaxLevel();
     }
 
-    /** Only a single piece of gear that wears out can be upgraded; for anything else this is empty. */
+    /** Only a single piece of gear that wears out, or of animals' armour, can be upgraded; for anything else this is empty. */
     public static Optional<Verdict<Holder<Enchantment>>> judge(ItemStack stack, HolderLookup.Provider registries) {
         if (!TemperConfig.get(Settings.PINNACLE) || !canBeFinished(stack)) {
             return Optional.empty();
@@ -155,12 +156,18 @@ public final class Pinnacle {
     }
 
     private static boolean canBeFinished(ItemStack stack) {
-        return stack.isDamageableItem() && stack.getMaxStackSize() == 1;
+        return (stack.isDamageableItem() || stack.is(TemperTags.ANIMAL_ARMOR)) && stack.getMaxStackSize() == 1;
+    }
+
+    /** Animals' armour has only what Temper lets it take; on other items those extras are a choice. */
+    private static boolean isApplicable(ItemStack stack, Holder<Enchantment> enchantment) {
+        return enchantment.value().canEnchant(stack)
+                || stack.is(TemperTags.ANIMAL_ARMOR) && WiderEnchantments.isOnlyAcceptedHere(stack, enchantment);
     }
 
     private static List<Holder<Enchantment>> applicable(ItemStack stack, HolderLookup.Provider registries) {
         return registries.lookupOrThrow(Registries.ENCHANTMENT).listElements()
-                .filter(enchantment -> enchantment.value().canEnchant(stack))
+                .filter(enchantment -> isApplicable(stack, enchantment))
                 .<Holder<Enchantment>>map(enchantment -> enchantment)
                 .toList();
     }
