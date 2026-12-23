@@ -74,6 +74,6 @@ public final class LootEnchantments {
         if (stack.is(Items.BOOK) || stack.is(Items.ENCHANTED_BOOK)) {
             return Math.min(level, 1);
         }
-        return stack.is(TemperTags.STARTS_AT_MAXIMUM) ? enchantment.value().getMaxLevel() : level;
+        return ItemProgress.holdsProgress(stack, enchantment) ? level : enchantment.value().getMaxLevel();
     }
 }

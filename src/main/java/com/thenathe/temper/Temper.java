@@ -2,9 +2,11 @@ package com.thenathe.temper;
 
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.command.TemperCommand;
+import com.thenathe.temper.compat.SwiftFlight;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.config.UnknownNames;
 import com.thenathe.temper.durability.EnchantmentDefinitions;
+import com.thenathe.temper.enchantment.FreezeEffect;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.AddedRolls;
 import com.thenathe.temper.network.TemperNetworking;
@@ -28,6 +30,7 @@ public final class Temper implements ModInitializer {
     public static final String ID = "temper";
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
     private static final int TICKS_BETWEEN_COUNTS = 100;
+    private static final int TICKS_BETWEEN_CONVERSIONS = 20;
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(ID, path);
@@ -46,6 +49,7 @@ public final class Temper implements ModInitializer {
         EnchantmentDefinitions.register();
         AddedRolls.register();
         WornPinnacles.register();
+        FreezeEffect.register();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> TemperCommand.register(dispatcher));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
@@ -56,6 +60,9 @@ public final class Temper implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % TICKS_BETWEEN_COUNTS == 0) {
                 server.getPlayerList().getPlayers().forEach(Pinnacle::countCarried);
+            }
+            if (server.getTickCount() % TICKS_BETWEEN_CONVERSIONS == 0) {
+                server.getPlayerList().getPlayers().forEach(SwiftFlight::convertWithin);
             }
         });
     }

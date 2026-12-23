@@ -13,6 +13,9 @@
     "minecraft:thorns",
     "minecraft:infinity",
     "minecraft:multishot",
-    "temper:auto_smelt"
+    "temper:auto_smelt",
+    "temper:frost",
+    "temper:reflect",
+    "temper:swiftness"
   ]
 }

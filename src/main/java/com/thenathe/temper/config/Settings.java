@@ -80,6 +80,10 @@ public final class Settings {
     /** Frost Walker III: how long the crust on lava stays solid behind its wearer. */
     public static final Setting<Integer> FROST_WALKER_CRUST_SECONDS = Setting.number("frost_walker_crust_seconds", 4, 1, 60);
 
+    public static final Setting<Boolean> SWIFTNESS_ON_ELYTRA = Setting.flag("swiftness_on_elytra", true);
+    /** Harnesses count as armour. */
+    public static final Setting<Boolean> SWIFTNESS_ON_ANIMAL_ARMOR = Setting.flag("swiftness_on_animal_armor", true);
+
     private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
@@ -90,7 +94,8 @@ public final class Settings {
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
             PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
-            FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS);
+            FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS,
+            SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

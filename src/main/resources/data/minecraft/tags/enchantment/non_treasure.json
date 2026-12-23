@@ -1,6 +1,16 @@
 {
   "values": [
     "temper:replanting",
-    "temper:auto_smelt"
+    "temper:auto_smelt",
+    "temper:frost",
+    "temper:cleaving",
+    "temper:reflect",
+    "temper:spikes",
+    "temper:brace",
+    "temper:double_catch",
+    "temper:long_cast",
+    "temper:sear",
+    "temper:swiftness",
+    "temper:cushion"
   ]
 }

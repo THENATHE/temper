@@ -12,6 +12,11 @@
     "minecraft:punch",
     "minecraft:looting",
     "minecraft:luck_of_the_sea",
-    "temper:replanting"
+    "temper:replanting",
+    "temper:cleaving",
+    "temper:spikes",
+    "temper:double_catch",
+    "temper:sear",
+    "temper:cushion"
   ]
 }

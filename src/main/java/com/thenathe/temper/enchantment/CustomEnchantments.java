@@ -23,6 +23,16 @@ public final class CustomEnchantments {
 
     public static final CustomEnchantment REPLANTING = add("replanting", Purpose.OTHER, Earns.FROM_DEEDS);
     public static final CustomEnchantment AUTO_SMELT = add("auto_smelt", Purpose.UTILITY, Earns.FROM_WEAR);
+    public static final CustomEnchantment FROST = add("frost", Purpose.COMBAT, Earns.FROM_WEAR);
+    public static final CustomEnchantment CLEAVING = add("cleaving", Purpose.COMBAT, Earns.FROM_WEAR);
+    public static final CustomEnchantment REFLECT = add("reflect", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment SPIKES = add("spikes", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment BRACE = add("brace", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment DOUBLE_CATCH = add("double_catch", Purpose.OTHER, Earns.FROM_WEAR);
+    public static final CustomEnchantment LONG_CAST = add("long_cast", Purpose.OTHER, Earns.FROM_WEAR);
+    public static final CustomEnchantment SEAR = add("sear", Purpose.OTHER, Earns.FROM_WEAR);
+    public static final CustomEnchantment SWIFTNESS = add("swiftness", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment CUSHION = add("cushion", Purpose.OTHER, Earns.FROM_DEEDS);
 
     private CustomEnchantments() {
     }
@@ -47,7 +57,7 @@ public final class CustomEnchantments {
     }
 
     public static boolean isEnabled(CustomEnchantment enchantment) {
-        return TemperConfig.get(enchantment.setting());
+        return TemperConfig.get(enchantment.setting()) && (enchantment != SWIFTNESS || Swiftness.hasUse());
     }
 
     /** True for one of Temper's own that is switched off. Nothing gives it then, and it does nothing where it already is. */

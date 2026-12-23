@@ -3,7 +3,9 @@ package com.thenathe.temper.table;
 import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
+import com.thenathe.temper.compat.AttachedElytra;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import com.thenathe.temper.table.TableChoice.Status;
@@ -83,7 +85,7 @@ public final class TableChoices {
         List<TableChoice> choices = new ArrayList<>();
         for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(player.registryAccess())) {
             boolean resting = enchantment.unwrapKey().filter(RestingEnchantments.on(item)::has).isPresent();
-            boolean applied = resting || levelOn(item, enchantment) > 0;
+            boolean applied = resting || levelOn(item, enchantment) > 0 || isOnAttachedElytra(item, enchantment);
             if (!applied && (DisabledEnchantments.isDisabled(enchantment) || !isBook(item) && !WiderEnchantments.accepts(item, enchantment))) {
                 continue;
             }
@@ -97,6 +99,12 @@ public final class TableChoices {
         }
         choices.sort(Comparator.comparingInt(TableChoices::group));
         return choices;
+    }
+
+    /** The elytra joined to a chestplate counts as well, so nobody pays for the same thing twice. */
+    private static boolean isOnAttachedElytra(ItemStack item, Holder<Enchantment> enchantment) {
+        return CustomEnchantments.isCustom(enchantment)
+                && enchantment.unwrapKey().filter(key -> AttachedElytra.level(item, key) > 0).isPresent();
     }
 
     private static TableChoice price(Player player, ItemStack item, ItemStack payment, TableSurroundings surroundings,

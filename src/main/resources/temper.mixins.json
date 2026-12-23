@@ -74,7 +74,14 @@
         "SculkSensorBlockMixin",
         "ServerExplosionMixin",
         "WearlessEnchantmentMixin",
-        "WornPinnaclesMixin"
+        "WornPinnaclesMixin",
+        "ProjectileAccessor",
+        "BlockingMixin",
+        "BraceMixin",
+        "ReflectMixin",
+        "LongCastMixin",
+        "GlidingMixin",
+        "SwiftnessMixin"
     ],
     "injectors": {
         "defaultRequire": 1
