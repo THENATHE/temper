@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -181,6 +182,7 @@ public final class TemperQa implements FabricClientGameTest {
         check("a click buys the enchantment", inSlot(0).isEnchanted(), inSlot(0));
         shot("02-table-bought");
         close();
+        bargain(table);
 
         String progress = "temper:progress={points:{\"minecraft:sharpness\":300,\"minecraft:looting\":90,\"minecraft:unbreaking\":500}}";
         give("hotbar.0", "diamond_sword[enchantments={sharpness:3,looting:2,unbreaking:2,mending:1}," + progress + "]");
@@ -248,6 +250,50 @@ public final class TemperQa implements FabricClientGameTest {
         cleanse(smithing, anvil);
         swap();
         showBars();
+    }
+
+    private void bargain(BlockPos table) {
+        give("hotbar.0", "diamond_chestplate");
+        give("hotbar.1", "lapis_lazuli 12");
+        use(table);
+        shot("02-bargain-empty-table");
+        move(0, 0);
+        move(1, 1);
+        shot("02-bargain-off");
+        press("Cursed");
+        shot("02-bargain-on");
+        pointAt("Cursed");
+        shot("02-bargain-button");
+        pointAt("Protection");
+        shot("02-bargain-row");
+        press("Protection");
+        check("a bargain brings a curse", inSlot(0).getEnchantments().size() == 2, inSlot(0));
+        hover(0, 210, 186);
+        shot("02-bargain-bought");
+        close();
+
+        BlockPos grindstone = table.offset(3, 0, 0);
+        command("setblock " + at(grindstone) + " grindstone[face=floor]");
+        give("armor.chest", "iron_chestplate[enchantments={protection:2,binding_curse:1}]");
+        give("hotbar.0", "amethyst_shard 2");
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(3);
+        use(grindstone);
+        check("amethyst on a grindstone frees the wearer without opening it", screenName().equals("none")
+                && context.computeOnClient(client -> client.player.getItemBySlot(EquipmentSlot.CHEST).getEnchantments().size()) == 1, screenName());
+        give("armor.chest", "air");
+        command("setblock " + at(grindstone) + " air");
+        command("clear @p");
+    }
+
+    private void pointAt(String label) {
+        double[] position = context.computeOnClient(client -> {
+            Button button = find(client.gui.screen(), label);
+            double scale = client.getWindow().getGuiScale();
+            return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.waitTicks(20);
     }
 
     private void cleanse(BlockPos smithing, BlockPos anvil) {
