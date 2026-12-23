@@ -40,7 +40,11 @@
         "TagLoaderMixin",
         "TripWireBlockMixin",
         "VillagerTradeMixin",
-        "ZombieMixin"
+        "ZombieMixin",
+        "EffectiveLevelsMixin",
+        "AutoSmeltMixin",
+        "ReplantingMixin",
+        "InfinityPinnacleMixin"
     ],
     "injectors": {
         "defaultRequire": 1

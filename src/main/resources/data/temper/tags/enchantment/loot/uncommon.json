@@ -11,6 +11,7 @@
     "minecraft:knockback",
     "minecraft:punch",
     "minecraft:looting",
-    "minecraft:luck_of_the_sea"
+    "minecraft:luck_of_the_sea",
+    "temper:replanting"
   ]
 }

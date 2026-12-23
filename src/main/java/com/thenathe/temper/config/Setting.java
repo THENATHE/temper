@@ -30,7 +30,7 @@ public record Setting<T>(String key, T defaultValue, boolean whenWorldLoads, Rea
         T read(JsonElement json, List<String> problems);
     }
 
-    static Setting<Boolean> flag(String key, boolean defaultValue) {
+    public static Setting<Boolean> flag(String key, boolean defaultValue) {
         return new Setting<>(key, defaultValue, false, (json, problems) -> readBoolean(json), JsonPrimitive::new, List.of("true", "false"));
     }
 

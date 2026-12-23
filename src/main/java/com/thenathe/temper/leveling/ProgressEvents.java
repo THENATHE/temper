@@ -2,6 +2,7 @@ package com.thenathe.temper.leveling;
 
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.network.TemperNetworking;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -71,8 +72,19 @@ public final class ProgressEvents {
         return slot == (equippable != null ? equippable.slot() : EquipmentSlot.OFFHAND);
     }
 
+    /** One of Temper's own enchantments did what it is there for, and earns {@code amount} points for it. */
+    public static void onDeed(ItemStack stack, CustomEnchantment enchantment, int amount, @Nullable ServerPlayer player) {
+        boolean creative = player != null && player.hasInfiniteMaterials();
+        if (!creative && !BrokenItems.isBroken(stack)) {
+            announce(ItemProgress.addDeed(stack, enchantment.key(), amount), stack, player);
+        }
+    }
+
     private static void earn(ItemStack stack, int amount, @Nullable ServerPlayer player) {
-        List<ItemProgress.LevelUp> levelUps = ItemProgress.add(stack, amount);
+        announce(ItemProgress.addWear(stack, amount), stack, player);
+    }
+
+    private static void announce(List<ItemProgress.LevelUp> levelUps, ItemStack stack, @Nullable ServerPlayer player) {
         if (player == null || levelUps.isEmpty()) {
             return;
         }

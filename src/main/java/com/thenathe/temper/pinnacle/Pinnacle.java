@@ -8,12 +8,15 @@ import com.thenathe.temper.compat.TaxFreeLevels;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.enchantment.CustomEnchantment;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.leveling.ItemProgress.LevelUp;
 import com.thenathe.temper.pinnacle.PinnacleRules.Kind;
 import com.thenathe.temper.pinnacle.PinnacleRules.Levels;
 import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
 import com.thenathe.temper.pinnacle.PinnacleRules.Verdict;
+import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -56,23 +59,31 @@ public final class Pinnacle {
 
         @Override
         public boolean isExcluded(Holder<Enchantment> enchantment) {
-            List<Identifier> excluded = TemperConfig.get(Settings.PINNACLE_EXCLUDED);
-            if (isOptional(enchantment)) {
-                return false;
-            }
             return DisabledEnchantments.isDisabled(enchantment)
-                    || enchantment.unwrapKey().filter(key -> excluded.contains(key.identifier())).isPresent();
+                    || isListed(enchantment) && !mendingHasLevels(enchantment) && !BehaviourPinnacles.isOn(enchantment);
         }
 
-        /** Mending, in the modes where an upgrade makes it repair with experience. */
+        private boolean isListed(Holder<Enchantment> enchantment) {
+            List<Identifier> excluded = TemperConfig.get(Settings.PINNACLE_EXCLUDED);
+            return enchantment.unwrapKey().filter(key -> excluded.contains(key.identifier())).isPresent();
+        }
+
+        /** In the modes where an upgrade makes Mending repair with experience. */
+        private boolean mendingHasLevels(Holder<Enchantment> enchantment) {
+            return enchantment.is(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING).hasLevels();
+        }
+
+        /** Temper's own enchantments, and those on the list of exclusions that an upgrade gives something worth having. */
         @Override
         public boolean isOptional(Holder<Enchantment> enchantment) {
-            return enchantment.is(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING).hasLevels();
+            return mendingHasLevels(enchantment) || CustomEnchantments.isCustom(enchantment)
+                    || isListed(enchantment) && BehaviourPinnacles.isOn(enchantment);
         }
 
         @Override
         public boolean isWorthRaisingFromOne(Holder<Enchantment> enchantment) {
-            return isOptional(enchantment) || enchantment.is(Enchantments.SILK_TOUCH) && TemperConfig.get(Settings.SILK_TOUCH_PINNACLE);
+            return mendingHasLevels(enchantment) || BehaviourPinnacles.isOn(enchantment)
+                    || enchantment.is(Enchantments.SILK_TOUCH) && TemperConfig.get(Settings.SILK_TOUCH_PINNACLE);
         }
 
         /** Another level of Unbreaking is wasted on an item that already never wears out. */
@@ -89,6 +100,10 @@ public final class Pinnacle {
 
         @Override
         public Purpose purpose(Holder<Enchantment> enchantment) {
+            CustomEnchantment custom = CustomEnchantments.get(enchantment);
+            if (custom != null) {
+                return custom.purpose();
+            }
             if (enchantment.is(Enchantments.UNBREAKING)) {
                 return Purpose.DURABILITY;
             }
@@ -116,28 +131,35 @@ public final class Pinnacle {
     /** While swapping is off, what an item has at rest is out of the game's sight altogether. */
     private static Levels<Holder<Enchantment>> levels(ItemStack stack, HolderLookup.Provider registries) {
         Map<Holder<Enchantment>, Integer> resting = EnchantmentSwaps.areOn() ? EnchantmentSwaps.resting(stack, registries) : new HashMap<>();
+        resting.keySet().removeIf(CustomEnchantments::isSwitchedOff);
         resting.replaceAll(Pinnacle::meaningful);
         return new Levels<>(active(stack), resting);
     }
 
+    /** Without those of Temper's own that are switched off, which neither help nor hinder an upgrade. */
     private static Map<Holder<Enchantment>, Integer> active(ItemStack stack) {
         Map<Holder<Enchantment>, Integer> levels = new LinkedHashMap<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
-            levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
+            if (!CustomEnchantments.isSwitchedOff(entry.getKey())) {
+                levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
+            }
         }
         return levels;
     }
 
     /**
-     * Levels of Mending and Silk Touch that the settings give no meaning at the moment don't count as raised, and so
-     * aren't put back either. The item keeps them for when the settings change again.
+     * Levels of Mending, Silk Touch and a single-level enchantment with a behaviour that the settings give no meaning at
+     * the moment don't count as raised, and so aren't put back either. The item keeps them for when the settings change
+     * again.
      */
     private static int meaningful(Holder<Enchantment> enchantment, int level) {
         return canPassMaximum(enchantment) ? level : Math.min(level, enchantment.value().getMaxLevel());
     }
 
     private static boolean canPassMaximum(Holder<Enchantment> enchantment) {
-        return !enchantment.is(Enchantments.MENDING) && !enchantment.is(Enchantments.SILK_TOUCH) || TRAITS.isWorthRaisingFromOne(enchantment);
+        boolean needsMeaning = enchantment.is(Enchantments.MENDING) || enchantment.is(Enchantments.SILK_TOUCH)
+                || TRAITS.maxLevel(enchantment) == 1 && BehaviourPinnacles.exists(enchantment);
+        return !needsMeaning || TRAITS.isWorthRaisingFromOne(enchantment);
     }
 
     /** Whether this level counts as raised by an upgrade. */

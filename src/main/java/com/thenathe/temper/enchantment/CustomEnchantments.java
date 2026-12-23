@@ -1,0 +1,71 @@
+package com.thenathe.temper.enchantment;
+
+import com.thenathe.temper.config.Setting;
+import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.enchantment.CustomEnchantment.Earns;
+import com.thenathe.temper.pinnacle.PinnacleRules.Purpose;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import org.jspecify.annotations.Nullable;
+
+/** Every enchantment that comes with Temper, and whether it is switched on. See docs/ADDING-ENCHANTMENTS.md. */
+public final class CustomEnchantments {
+    private static final Map<ResourceKey<Enchantment>, CustomEnchantment> BY_KEY = new LinkedHashMap<>();
+
+    public static final CustomEnchantment REPLANTING = add("replanting", Purpose.OTHER, Earns.FROM_DEEDS);
+    public static final CustomEnchantment AUTO_SMELT = add("auto_smelt", Purpose.UTILITY, Earns.FROM_WEAR);
+
+    private CustomEnchantments() {
+    }
+
+    private static CustomEnchantment add(String name, Purpose purpose, Earns earns) {
+        CustomEnchantment enchantment = CustomEnchantment.of(name, purpose, earns);
+        BY_KEY.put(enchantment.key(), enchantment);
+        return enchantment;
+    }
+
+    public static List<Setting<?>> settings() {
+        return BY_KEY.values().stream().<Setting<?>>map(CustomEnchantment::setting).toList();
+    }
+
+    /** The entry for one of Temper's own, or null for any other enchantment. */
+    public static @Nullable CustomEnchantment get(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey().map(BY_KEY::get).orElse(null);
+    }
+
+    public static boolean isCustom(Holder<Enchantment> enchantment) {
+        return get(enchantment) != null;
+    }
+
+    public static boolean isEnabled(CustomEnchantment enchantment) {
+        return TemperConfig.get(enchantment.setting());
+    }
+
+    /** True for one of Temper's own that is switched off. Nothing gives it then, and it does nothing where it already is. */
+    public static boolean isSwitchedOff(Holder<Enchantment> enchantment) {
+        CustomEnchantment custom = get(enchantment);
+        return custom != null && !isEnabled(custom);
+    }
+
+    /** The level at which it works on the item: 0 if it isn't active there, is switched off, or the item is broken. */
+    public static int level(ItemStack stack, CustomEnchantment enchantment) {
+        if (!isEnabled(enchantment) || BrokenItems.isBroken(stack)) {
+            return 0;
+        }
+        for (Object2IntMap.Entry<Holder<Enchantment>> entry : stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
+            if (entry.getKey().is(enchantment.key())) {
+                return entry.getIntValue();
+            }
+        }
+        return 0;
+    }
+}

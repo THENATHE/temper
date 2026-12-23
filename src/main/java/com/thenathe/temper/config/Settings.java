@@ -1,8 +1,11 @@
 package com.thenathe.temper.config;
 
 import com.thenathe.temper.durability.MendingMode;
+import com.thenathe.temper.enchantment.CustomEnchantments;
+import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import com.thenathe.temper.repair.RepairOverride;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
 
 /** Every setting Temper has, in the order the file lists them. The README describes each one for players. */
@@ -66,7 +69,7 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
-    public static final List<Setting<?>> ALL = List.of(
+    private static final List<Setting<?>> GENERAL = List.of(
             TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
@@ -75,6 +78,10 @@ public final class Settings {
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS);
+
+    /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
+    public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())
+            .flatMap(List::stream).toList();
 
     private Settings() {
     }

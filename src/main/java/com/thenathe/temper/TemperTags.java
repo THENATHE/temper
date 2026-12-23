@@ -28,6 +28,9 @@ public final class TemperTags {
     /** Blocks that take a tool's work without asking the tool, such as TNT and pumpkins. */
     public static final TagKey<Block> WORKED_BY_TOOLS = block("worked_by_tools");
 
+    /** Crops that Replanting harvests. They need a property called {@code age}, and are ripe at its highest value. */
+    public static final TagKey<Block> REPLANTED_CROPS = block("replanted_crops");
+
     /** Creatures whose defeat counts for worn armour although they aren't monsters. */
     public static final TagKey<EntityType<?>> COUNTS_AS_HOSTILE = TagKey.create(Registries.ENTITY_TYPE, Temper.id("counts_as_hostile"));
 

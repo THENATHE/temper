@@ -6,6 +6,9 @@ import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.durability.MendingRepair;
+import com.thenathe.temper.enchantment.CustomEnchantment;
+import com.thenathe.temper.enchantment.CustomEnchantment.Earns;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
@@ -62,14 +65,29 @@ public final class ItemProgress {
         return !stack.is(TemperTags.STARTS_AT_MAXIMUM) && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS);
     }
 
-    /** Mending is the exception: where it has levels, it earns them from repairs. */
+    /** Mending is the exception: where it has levels, it earns them from repairs. What is switched off earns nothing. */
     private static boolean levelsThroughUse(ItemStack stack, Holder<Enchantment> enchantment) {
-        return holdsProgress(stack, enchantment) && !enchantment.is(Enchantments.MENDING);
+        return holdsProgress(stack, enchantment) && !enchantment.is(Enchantments.MENDING) && !CustomEnchantments.isSwitchedOff(enchantment);
+    }
+
+    private static boolean levelsFromWear(Holder<Enchantment> enchantment) {
+        CustomEnchantment custom = CustomEnchantments.get(enchantment);
+        return custom == null || custom.earns() == Earns.FROM_WEAR;
     }
 
     /** Gives every active enchantment on the item the same number of points, and says which of them went up. */
     public static List<LevelUp> add(ItemStack stack, int amount) {
         return add(stack, amount, enchantment -> levelsThroughUse(stack, enchantment));
+    }
+
+    /** As {@link #add(ItemStack, int)}, but only for those that earn from the item's wear. */
+    static List<LevelUp> addWear(ItemStack stack, int amount) {
+        return add(stack, amount, enchantment -> levelsThroughUse(stack, enchantment) && levelsFromWear(enchantment));
+    }
+
+    /** Gives points to a single active enchantment, for something it did itself. */
+    static List<LevelUp> addDeed(ItemStack stack, ResourceKey<Enchantment> key, int amount) {
+        return add(stack, amount, enchantment -> enchantment.is(key) && levelsThroughUse(stack, enchantment));
     }
 
     /** Gives Mending a point for each point of durability an anvil restored, in the mode where it grows. */

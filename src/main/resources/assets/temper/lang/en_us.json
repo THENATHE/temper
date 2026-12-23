@@ -79,5 +79,10 @@
   "advancements.temper.pinnacle_again.title": "Never Satisfied",
   "advancements.temper.pinnacle_again.description": "Upgrade the same item ten times",
   "advancements.temper.pinnacle_set.title": "Dressed for the Summit",
-  "advancements.temper.pinnacle_set.description": "Carry and wear eight pinnacle items at once"
+  "advancements.temper.pinnacle_set.description": "Carry and wear eight pinnacle items at once",
+  "enchantment.temper.replanting": "Replanting",
+  "enchantment.temper.replanting.desc": "Use it on a ripe crop to harvest and replant all around it",
+  "enchantment.temper.auto_smelt": "Auto-Smelt",
+  "enchantment.temper.auto_smelt.desc": "Blocks drop what a furnace would make of them",
+  "temper.pinnacle.infinity.desc": "Tipped and spectral arrows are never used up either"
 }

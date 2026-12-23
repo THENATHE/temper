@@ -12,6 +12,7 @@
     "minecraft:riptide",
     "minecraft:thorns",
     "minecraft:infinity",
-    "minecraft:multishot"
+    "minecraft:multishot",
+    "temper:auto_smelt"
   ]
 }
