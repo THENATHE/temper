@@ -13,6 +13,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -31,7 +32,8 @@ public final class CursedLoot {
             return options;
         }
         List<Holder<Enchantment>> curses = options.get().stream()
-                .filter(enchantment -> enchantment.is(EnchantmentTags.CURSE) && enchantment.value().canEnchant(stack)).toList();
+                .filter(enchantment -> enchantment.is(EnchantmentTags.CURSE))
+                .filter(curse -> stack.is(Items.BOOK) || curse.value().canEnchant(stack)).toList();
         if (curses.size() < 2) {
             return options;
         }
