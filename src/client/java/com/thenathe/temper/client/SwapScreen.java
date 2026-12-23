@@ -1,6 +1,7 @@
 package com.thenathe.temper.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import java.util.List;
 import java.util.function.Consumer;
@@ -77,12 +78,12 @@ final class SwapScreen extends Screen {
     private Button button(int index) {
         Holder<Enchantment> enchantment = choices.get(index);
         int level = EnchantmentSwaps.resting(stack, player.registryAccess()).getOrDefault(enchantment, 1);
-        String name = Enchantment.getFullname(enchantment, level).getString();
+        String name = EnchantmentNames.ownName(stack, enchantment).orElseGet(() -> Enchantment.getFullname(enchantment, level)).getString();
         List<Holder<Enchantment>> excluded = EnchantmentSwaps.excludedBy(stack, enchantment, player.registryAccess());
         Button.Builder<?> button = Button.builder(Component.translatable("temper.swap.choice", index + 1, name), pressed -> choose(index))
                 .size(BUTTON_WIDTH, BUTTON_HEIGHT);
         if (!excluded.isEmpty()) {
-            button.tooltip(Component.translatable("temper.swap.rests", EnchantmentTooltips.names(excluded)));
+            button.tooltip(Component.translatable("temper.swap.rests", EnchantmentTooltips.names(stack, excluded)));
         }
         return button.build();
     }

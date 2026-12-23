@@ -6,6 +6,11 @@
   (`enchantment.auto_smelt`) for pickaxes, shovels and axes.
 - Upgrades that give an enchantment something new, each with a switch: Infinity II (`pinnacle.infinity`) keeps tipped and
   spectral arrows.
+- The same for weapons: Flame, Multishot, Channeling, Riptide, Fire Aspect, Bane of Arthropods, Sweeping Edge, Loyalty, Quick
+  Charge, Piercing, Breach, Knockback, Punch, Looting and Density (`pinnacle.<enchantment>`). Sharpness becomes Butcher on
+  swords (`pinnacle.butcher`) and Beheading on axes (`pinnacle.beheading`), and stays a stronger Sharpness on anything else.
+  Fire Aspect, Knockback and Punch still aren't needed for an upgrade, but can now be picked.
+- `pinnacle_density_floor` (4) and `pinnacle_beheading_percent` (5).
 
 ## 0.3.0+26.4
 

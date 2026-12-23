@@ -70,7 +70,15 @@ As above, except:
    ```
 
    This makes the switch `pinnacle.<enchantment>`, on by default. The second form limits it to some items; on others the
-   level above the maximum is a stronger one, as before.
+   level above the maximum is a stronger one, as before. An enchantment that does different things on different items has one
+   line for each, with a name of its own:
+
+   ```java
+   addNamed("butcher", Enchantments.SHARPNESS, item -> item.is(ItemTags.SWORDS));
+   ```
+
+   Its switch is `pinnacle.butcher`, and Temper's tooltips and screens show the enchantment as `temper.pinnacle.butcher`.
+   They get every name from `EnchantmentNames`, which only looks at the item and never changes it.
 2. A class `pinnacle/behaviour/<Enchantment>Pinnacle` with the rule and a mixin that calls it. Ask
    `BehaviourPinnacles.has(stack, Enchantments.X)`, or `BehaviourPinnacles.equipped(entity, Enchantments.X)` for something
    held or worn, which gives the item or an empty stack.

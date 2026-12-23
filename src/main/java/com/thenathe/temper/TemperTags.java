@@ -31,6 +31,12 @@ public final class TemperTags {
     /** Crops that Replanting harvests. They need a property called {@code age}, and are ripe at its highest value. */
     public static final TagKey<Block> REPLANTED_CROPS = block("replanted_crops");
 
+    /** Meat that Butcher gets one more of. */
+    public static final TagKey<Item> BUTCHERED_MEATS = item("butchered_meats");
+    /** Creatures that only the Bane of Arthropods pinnacle works on, besides the game's own. */
+    public static final TagKey<EntityType<?>> BANE_PINNACLE_TARGETS =
+            TagKey.create(Registries.ENTITY_TYPE, Temper.id("bane_of_arthropods_pinnacle"));
+
     /** Creatures whose defeat counts for worn armour although they aren't monsters. */
     public static final TagKey<EntityType<?>> COUNTS_AS_HOSTILE = TagKey.create(Registries.ENTITY_TYPE, Temper.id("counts_as_hostile"));
 

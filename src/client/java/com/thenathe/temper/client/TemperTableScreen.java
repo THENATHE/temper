@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** The enchanting table: a list of what the item could have, with what each enchantment takes. */
@@ -49,6 +50,8 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
 
     private @Nullable ScrollableLayout list;
     private List<TableChoice> shown = List.of();
+    /** The item the list was made for, whose own names it shows. */
+    private ItemStack shownFor = ItemStack.EMPTY;
     private @Nullable BookModel bookModel;
     private final RandomSource random = RandomSource.create();
     private float open;
@@ -68,6 +71,7 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         super.init();
         bookModel = new BookModel(minecraft.getEntityModels().bakeLayer(ModelLayers.BOOK));
         shown = menu.choices();
+        shownFor = item().copy();
         list = null;
         buildList();
     }
@@ -80,7 +84,7 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         }
         LinearLayout rows = LinearLayout.vertical();
         for (TableChoice choice : shown) {
-            rows.addChild(new TableChoiceButton(choice, menu.surroundings().books(), button -> choose(choice)));
+            rows.addChild(new TableChoiceButton(shownFor, choice, menu.surroundings().books(), button -> choose(choice)));
         }
         list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,
                 ScrollableLayout.ReserveStrategy.RIGHT, null);
@@ -89,6 +93,10 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         list.setPosition(leftPos + LIST_X, topPos + LIST_Y);
         list.setScrollAmount(scrolled);
         list.visitWidgets(this::addRenderableWidget);
+    }
+
+    private ItemStack item() {
+        return menu.getSlot(TemperTableMenu.ITEM_SLOT).getItem();
     }
 
     private void choose(TableChoice choice) {
@@ -102,7 +110,11 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         List<TableChoice> current = menu.choices();
         if (!current.equals(shown)) {
             shown = current;
+            shownFor = item().copy();
             wantedPage += random.nextInt(4) - random.nextInt(4);
+            buildList();
+        } else if (!ItemStack.isSameItemSameComponents(shownFor, item())) {
+            shownFor = item().copy();
             buildList();
         }
         previousOpen = open;

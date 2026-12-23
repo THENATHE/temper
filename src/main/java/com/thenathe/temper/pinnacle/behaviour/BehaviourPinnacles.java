@@ -4,13 +4,16 @@ import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
@@ -20,18 +23,44 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
  * Enchantments whose level above the maximum does something new instead of being stronger. Each has a switch,
- * {@code pinnacle.<enchantment>}; without it, an upgrade treats the enchantment like any other. See
+ * {@code pinnacle.<enchantment>} or {@code pinnacle.<its own name>}; without it, an upgrade treats the enchantment like any other. See
  * docs/ADDING-ENCHANTMENTS.md.
  */
 public final class BehaviourPinnacles {
-    /** @param items the items it works on; on others a level above the maximum is just a stronger one */
-    private record Behaviour(Setting<Boolean> setting, Predicate<ItemInstance> items) {
+    /**
+     * @param items the items it works on; on others a level above the maximum is just a stronger one
+     * @param renames whether the enchantment is shown under the behaviour's own name
+     */
+    private record Behaviour(String name, Setting<Boolean> setting, Predicate<ItemInstance> items, boolean renames) {
+        private boolean worksOn(ItemInstance item) {
+            return TemperConfig.get(setting) && items.test(item);
+        }
     }
 
-    private static final Map<ResourceKey<Enchantment>, Behaviour> BY_ENCHANTMENT = new LinkedHashMap<>();
+    /** In the order they were added. An enchantment can have several, for different items. */
+    private static final Map<ResourceKey<Enchantment>, List<Behaviour>> BY_ENCHANTMENT = new LinkedHashMap<>();
 
     static {
         add(Enchantments.INFINITY);
+
+        // Weapons
+        add(Enchantments.FLAME);
+        add(Enchantments.MULTISHOT);
+        add(Enchantments.CHANNELING);
+        add(Enchantments.RIPTIDE);
+        add(Enchantments.FIRE_ASPECT);
+        add(Enchantments.BANE_OF_ARTHROPODS);
+        add(Enchantments.SWEEPING_EDGE);
+        add(Enchantments.LOYALTY);
+        add(Enchantments.QUICK_CHARGE);
+        add(Enchantments.PIERCING);
+        add(Enchantments.BREACH);
+        add(Enchantments.KNOCKBACK);
+        add(Enchantments.PUNCH);
+        add(Enchantments.LOOTING);
+        add(Enchantments.DENSITY);
+        addNamed("butcher", Enchantments.SHARPNESS, item -> item.is(ItemTags.SWORDS));
+        addNamed("beheading", Enchantments.SHARPNESS, item -> item.is(ItemTags.AXES));
     }
 
     private BehaviourPinnacles() {
@@ -42,27 +71,54 @@ public final class BehaviourPinnacles {
     }
 
     private static void add(ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items) {
-        BY_ENCHANTMENT.put(enchantment, new Behaviour(Setting.flag("pinnacle." + enchantment.identifier().getPath(), true), items));
+        add(enchantment.identifier().getPath(), enchantment, items, false);
+    }
+
+    /** One with a name and a switch of its own, {@code pinnacle.<name>}, which the enchantment is then shown under. */
+    private static void addNamed(String name, ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items) {
+        add(name, enchantment, items, true);
+    }
+
+    private static void add(String name, ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items, boolean renames) {
+        BY_ENCHANTMENT.computeIfAbsent(enchantment, key -> new ArrayList<>())
+                .add(new Behaviour(name, Setting.flag("pinnacle." + name, true), items, renames));
+    }
+
+    private static List<Behaviour> of(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey().map(BY_ENCHANTMENT::get).orElse(List.of());
     }
 
     public static List<Setting<?>> settings() {
-        return BY_ENCHANTMENT.values().stream().<Setting<?>>map(Behaviour::setting).toList();
+        return BY_ENCHANTMENT.values().stream().flatMap(List::stream).<Setting<?>>map(Behaviour::setting).toList();
     }
 
     /** Whether there is a behaviour for this enchantment, switched on or not. */
     public static boolean exists(Holder<Enchantment> enchantment) {
-        return enchantment.unwrapKey().filter(BY_ENCHANTMENT::containsKey).isPresent();
+        return !of(enchantment).isEmpty();
     }
 
-    /** Whether an upgrade gives this enchantment a behaviour, on the items it works on. */
+    /** Whether an upgrade gives this enchantment a behaviour on any item. */
     public static boolean isOn(Holder<Enchantment> enchantment) {
-        return enchantment.unwrapKey().map(BY_ENCHANTMENT::get).filter(behaviour -> TemperConfig.get(behaviour.setting())).isPresent();
+        return of(enchantment).stream().anyMatch(behaviour -> TemperConfig.get(behaviour.setting()));
     }
 
     /** Whether a level above the maximum gives this item the behaviour and not a stronger effect. */
     public static boolean replacesLevel(Holder<Enchantment> enchantment, ItemInstance item) {
-        Behaviour behaviour = enchantment.unwrapKey().map(BY_ENCHANTMENT::get).orElse(null);
-        return behaviour != null && TemperConfig.get(behaviour.setting()) && behaviour.items().test(item);
+        for (Behaviour behaviour : of(enchantment)) {
+            if (behaviour.worksOn(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The name of the behaviour that this level gives the item, if the enchantment is shown under it. */
+    public static Optional<String> shownName(Holder<Enchantment> enchantment, ItemInstance item, int level) {
+        if (level <= enchantment.value().getMaxLevel()) {
+            return Optional.empty();
+        }
+        return of(enchantment).stream().filter(behaviour -> behaviour.worksOn(item)).findFirst()
+                .filter(Behaviour::renames).map(Behaviour::name);
     }
 
     /** Whether the behaviour of this enchantment is at work on the item. */

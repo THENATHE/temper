@@ -43,10 +43,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import org.jspecify.annotations.Nullable;
 
 /** Pinnacle upgrades: a finished item gets one enchantment to one level above its maximum. */
 public final class Pinnacle {
-    private static final PinnacleRules.Traits<Holder<Enchantment>> TRAITS = new PinnacleRules.Traits<>() {
+    /** @param item what the enchantment is on, or null where that makes no difference */
+    private record Traits(@Nullable ItemStack item) implements PinnacleRules.Traits<Holder<Enchantment>> {
         @Override
         public int maxLevel(Holder<Enchantment> enchantment) {
             return enchantment.value().getMaxLevel();
@@ -60,7 +62,7 @@ public final class Pinnacle {
         @Override
         public boolean isExcluded(Holder<Enchantment> enchantment) {
             return DisabledEnchantments.isDisabled(enchantment)
-                    || isListed(enchantment) && !mendingHasLevels(enchantment) && !BehaviourPinnacles.isOn(enchantment);
+                    || isListed(enchantment) && !mendingHasLevels(enchantment) && !hasBehaviour(enchantment);
         }
 
         private boolean isListed(Holder<Enchantment> enchantment) {
@@ -77,12 +79,12 @@ public final class Pinnacle {
         @Override
         public boolean isOptional(Holder<Enchantment> enchantment) {
             return mendingHasLevels(enchantment) || CustomEnchantments.isCustom(enchantment)
-                    || isListed(enchantment) && BehaviourPinnacles.isOn(enchantment);
+                    || isListed(enchantment) && hasBehaviour(enchantment);
         }
 
         @Override
         public boolean isWorthRaisingFromOne(Holder<Enchantment> enchantment) {
-            return mendingHasLevels(enchantment) || BehaviourPinnacles.isOn(enchantment)
+            return mendingHasLevels(enchantment) || hasBehaviour(enchantment)
                     || enchantment.is(Enchantments.SILK_TOUCH) && TemperConfig.get(Settings.SILK_TOUCH_PINNACLE);
         }
 
@@ -116,7 +118,13 @@ public final class Pinnacle {
             boolean combat = enchantment.is(Enchantments.IMPALING) || WiderEnchantments.isSwordStat(enchantment);
             return combat ? Purpose.COMBAT : Purpose.OTHER;
         }
-    };
+
+        private boolean hasBehaviour(Holder<Enchantment> enchantment) {
+            return item == null ? BehaviourPinnacles.isOn(enchantment) : BehaviourPinnacles.replacesLevel(enchantment, item);
+        }
+    }
+
+    private static final Traits TRAITS = new Traits(null);
 
     private Pinnacle() {
     }
@@ -173,7 +181,7 @@ public final class Pinnacle {
             return Optional.empty();
         }
         return Optional.of(PinnacleRules.judge(kind(stack), levels(stack, registries), applicable(stack, registries),
-                TemperConfig.get(Settings.PINNACLE_PER_ITEM), TRAITS));
+                TemperConfig.get(Settings.PINNACLE_PER_ITEM), new Traits(stack)));
     }
 
     private static boolean canBeFinished(ItemStack stack) {
@@ -207,7 +215,7 @@ public final class Pinnacle {
         if (canBeFinished(stack)) {
             Map<Holder<Enchantment>, Integer> before = active(stack);
             Map<Holder<Enchantment>, Integer> after = PinnacleRules.finish(kind(stack), before, applicable(stack, registries),
-                    Comparator.comparing(Holder::getRegisteredName), TRAITS);
+                    Comparator.comparing(Holder::getRegisteredName), new Traits(stack));
             writeActive(stack, before, after);
         }
     }
@@ -223,7 +231,7 @@ public final class Pinnacle {
         Levels<Holder<Enchantment>> levels = levels(stack, registries);
         Optional<Holder<Enchantment>> picked = wanted.isPresent()
                 ? wanted.filter(enchantment -> canBeRaisedByName(levels, enchantment))
-                : Util.getRandomSafe(PinnacleRules.raisable(kind(stack), levels.active(), TRAITS), random);
+                : Util.getRandomSafe(PinnacleRules.raisable(kind(stack), levels.active(), new Traits(stack)), random);
         return picked.map(enchantment -> {
             int level = TRAITS.maxLevel(enchantment) + 1;
             if (levels.active().containsKey(enchantment)) {
@@ -297,7 +305,7 @@ public final class Pinnacle {
         stack.remove(TemperComponents.PINNACLE_PREVIEW);
         Levels<Holder<Enchantment>> before = levels(stack, player.registryAccess());
         Levels<Holder<Enchantment>> after = PinnacleRules.upgrade(kind(stack), before,
-                TemperConfig.get(Settings.PINNACLE_PER_ITEM), TRAITS, player.getRandom()::nextInt);
+                TemperConfig.get(Settings.PINNACLE_PER_ITEM), new Traits(stack), player.getRandom()::nextInt);
         writeActive(stack, before.active(), after.active());
         writeResting(stack, before.resting(), after.resting());
         PinnacleHistory history = history(stack).next();

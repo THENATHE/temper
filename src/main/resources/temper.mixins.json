@@ -44,7 +44,25 @@
         "EffectiveLevelsMixin",
         "AutoSmeltMixin",
         "ReplantingMixin",
-        "InfinityPinnacleMixin"
+        "InfinityPinnacleMixin",
+        "ArrowPinnaclesMixin",
+        "BanePinnacleMixin",
+        "BreachPinnacleMixin",
+        "ChannelingBoltMixin",
+        "ChannelingPinnacleMixin",
+        "CrossbowItemAccessor",
+        "DensityPinnacleMixin",
+        "FireAspectPinnacleMixin",
+        "KillDropsMixin",
+        "KnockbackPinnacleMixin",
+        "LootingPinnacleMixin",
+        "LoyaltyPinnacleMixin",
+        "MultishotPinnacleMixin",
+        "PunchPinnacleMixin",
+        "QuickChargePinnacleMixin",
+        "RiptidePinnacleMixin",
+        "SpawnedDropsMixin",
+        "SweepingEdgePinnacleMixin"
     ],
     "injectors": {
         "defaultRequire": 1
