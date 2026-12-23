@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1+26.4
+
+- A Gilded Upgrade template can be copied: a template, seven diamonds and one netherite scrap make two.
+
 ## 0.4.0+26.4
 
 Items and settings from 0.3.0 carry over unchanged. What is new is on by default, unless it says otherwise.

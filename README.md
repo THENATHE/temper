@@ -195,7 +195,8 @@ scrap.
 
 Gold gear needs half the points to level. One in four bastion treasure chests has a Gilded Upgrade smithing template. With
 it and a netherite ingot, a smithing table turns gold gear straight into netherite. Enchantments, resting ones, pinnacle
-levels, name and trim stay, and every progress bar stays as full as it was.
+levels, name and trim stay, and every progress bar stays as full as it was. A template, seven diamonds and one
+netherite scrap make two.
 
 ### Curses
 
@@ -580,7 +581,7 @@ later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Testing
 
-Tested on Minecraft 26.4:
+Tested on Minecraft 26.4. Everything but the first two lines was run on 0.4.0; 0.4.1 only adds a recipe:
 
 - 105 unit tests.
 - 288 tests on a running server, run alone and together with Vanilla+ Features 1.3.3, Tax Free Levels 1.5.5 (its build for
