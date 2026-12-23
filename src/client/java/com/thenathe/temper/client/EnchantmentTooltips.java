@@ -1,5 +1,6 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
@@ -44,7 +45,8 @@ public final class EnchantmentTooltips {
     /** @param name what the game would call the enchantment, level included */
     public static Component name(Component name, Holder<Enchantment> enchantment, int level) {
         if (Pinnacle.isRaised(enchantment, level)) {
-            return name.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
+            Component shown = described == null ? name : EnchantmentNames.ownName(described, enchantment).orElse(name);
+            return shown.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
         }
         boolean onBook = described != null && TableChoices.isBook(described);
         if (onBook && level == 1 && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS)) {
@@ -60,6 +62,8 @@ public final class EnchantmentTooltips {
         if (stack == null || TableChoices.isBook(stack) || level <= 0) {
             return;
         }
+        EnchantmentNames.ownDescription(stack, enchantment)
+                .ifPresent(text -> lines.accept(INDENT.copy().append(text.copy().withStyle(ChatFormatting.DARK_GRAY))));
         if (enchantment.is(Enchantments.UNBREAKING) && level >= UnbreakingRule.MAX_LEVEL
                 && TemperConfig.get(Settings.DURABILITY_REWORK) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS)) {
             lines.accept(INDENT.copy().append(Component.translatable("temper.tooltip.never_wears").withStyle(ChatFormatting.BLUE)));
@@ -90,7 +94,7 @@ public final class EnchantmentTooltips {
         }
         EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
-            String name = Enchantment.getFullname(enchantment, level).getString();
+            String name = EnchantmentNames.ownName(stack, enchantment).orElseGet(() -> Enchantment.getFullname(enchantment, level)).getString();
             lines.accept(Component.translatable("temper.tooltip.resting", name).withStyle(color));
             addBelow(enchantment, level, lines);
         });
@@ -99,10 +103,10 @@ public final class EnchantmentTooltips {
         }
     }
 
-    static Component names(List<Holder<Enchantment>> enchantments) {
+    static Component names(ItemStack stack, List<Holder<Enchantment>> enchantments) {
         MutableComponent names = Component.empty();
         for (int i = 0; i < enchantments.size(); i++) {
-            names.append(i == 0 ? "" : ", ").append(enchantments.get(i).value().description());
+            names.append(i == 0 ? "" : ", ").append(EnchantmentNames.of(stack, enchantments.get(i)));
         }
         return names;
     }

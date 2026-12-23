@@ -1,5 +1,6 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoice.Status;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** One enchantment in the table's list, with what it takes to get it. */
@@ -47,38 +49,39 @@ final class TableChoiceButton extends Button {
     private final TableChoice choice;
     private final int booksPresent;
 
-    TableChoiceButton(TableChoice choice, int booksPresent, OnPress onPress) {
-        super(0, 0, WIDTH, HEIGHT, name(choice), onPress, DEFAULT_NARRATION);
+    TableChoiceButton(ItemStack item, TableChoice choice, int booksPresent, OnPress onPress) {
+        super(0, 0, WIDTH, HEIGHT, name(item, choice), onPress, DEFAULT_NARRATION);
         this.choice = choice;
         this.booksPresent = booksPresent;
         this.active = choice.isReady();
-        setTooltip(Tooltip.create(explain(choice, booksPresent)));
+        setTooltip(Tooltip.create(explain(item, choice, booksPresent)));
     }
 
-    private static Component name(TableChoice choice) {
-        MutableComponent name = choice.enchantment().value().description().copy();
+    private static Component name(ItemStack item, TableChoice choice) {
+        MutableComponent name = EnchantmentNames.of(item, choice.enchantment()).copy();
         return choice.status() == Status.LOCKED ? name.withStyle(style -> style.withFont(UNREADABLE)) : name;
     }
 
-    private static Component explain(TableChoice choice, int booksPresent) {
+    private static Component explain(ItemStack item, TableChoice choice, int booksPresent) {
         List<Component> lines = new ArrayList<>();
-        Component name = choice.enchantment().value().description();
+        Component name = EnchantmentNames.of(item, choice.enchantment());
         if (choice.status() == Status.LOCKED) {
             lines.add(Component.literal(beginningOf(name.getString())).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("temper.table.locked").withStyle(ChatFormatting.RED));
             return CommonComponents.joinLines(lines);
         }
         lines.add(name.copy().withStyle(ChatFormatting.WHITE));
+        EnchantmentNames.ownDescription(item, choice.enchantment()).ifPresent(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
         switch (choice.status()) {
             case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
             case RESTING -> lines.add(Component.translatable("temper.table.resting").withStyle(ChatFormatting.GRAY));
-            case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", EnchantmentTooltips.names(choice.conflicts())).withStyle(ChatFormatting.RED));
+            case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", EnchantmentTooltips.names(item, choice.conflicts())).withStyle(ChatFormatting.RED));
             case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
             default -> {
             }
         }
         if (choice.status() != Status.CONFLICTING && !isOnItem(choice) && !choice.conflicts().isEmpty()) {
-            lines.add(Component.translatable("temper.table.will_rest", EnchantmentTooltips.names(choice.conflicts())).withStyle(ChatFormatting.YELLOW));
+            lines.add(Component.translatable("temper.table.will_rest", EnchantmentTooltips.names(item, choice.conflicts())).withStyle(ChatFormatting.YELLOW));
         }
         if (!isOnItem(choice)) {
             if (choice.books() > 0) {
