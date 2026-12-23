@@ -3,6 +3,7 @@ package com.thenathe.temper.qa;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.terraformersmc.modmenu.ModMenu;
 import com.thenathe.temper.client.TemperSettings;
+import com.thenathe.temper.client.settings.ValueSlider;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.network.TemperNetworking;
@@ -12,11 +13,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /** Descriptions, stars, the settings screen and the advancements. */
 final class ScreensQa {
@@ -54,6 +59,9 @@ final class ScreensQa {
         clearSight();
         advancements();
         settings();
+        settingsKey();
+        stars();
+        particles();
     }
 
     private void tooltips() {
@@ -200,10 +208,14 @@ final class ScreensQa {
 
     /** Searches for a setting, so that its row is the first one. */
     private AbstractWidget find(String setting) {
+        search(setting);
+        return widget(setting);
+    }
+
+    private void search(String setting) {
         context.runOnClient(client -> client.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
                 .findFirst().orElseThrow().setValue(setting));
         context.waitTicks(3);
-        return widget(setting);
     }
 
     private void toggle(String setting) {
@@ -236,7 +248,16 @@ final class ScreensQa {
         qa.shot("s5-waiting");
         toggle("Unbreaking up to V");
         size(640, 480, 2);
-        pages("s6-small", List.of("Enchanting Table", "Durability", "Pinnacle", "New Behaviors", "Curses", "Just for You", "Help"));
+        pages("s6-small", PAGES);
+        search("Loyalty Returns from the Void");
+        context.getInput().setCursorPos(260, 110);
+        context.waitTicks(3);
+        qa.shot("s6-small-long-name");
+        search("Fire Protection: Safe in Lava");
+        context.waitTicks(3);
+        qa.shot("s6-small-longest-name");
+        click("Enchanting Table");
+        qa.shot("s6-small-page-name");
         size(1000, 640, 1);
         pages("s6-scale1", List.of("Pinnacle", "Just for You"));
         size(1000, 640, 2);
@@ -248,6 +269,97 @@ final class ScreensQa {
         click("Look: Minecraft");
         click("Done");
         qa.command("temper settings salvage true");
+    }
+
+    private void bindSettingsKey() {
+        context.runOnClient(client -> {
+            for (KeyMapping key : client.options.keyMappings) {
+                if (key.getName().equals("key.temper.settings")) {
+                    key.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_SEMICOLON));
+                }
+            }
+            KeyMapping.resetMapping();
+        });
+    }
+
+    private void settingsKey() {
+        bindSettingsKey();
+        context.getInput().pressKey(InputConstants.KEY_SEMICOLON);
+        context.waitTicks(5);
+        qa.check("the key opens the settings in a world", qa.screenName().equals("KitSettingsScreen"), qa.screenName());
+        search("How Well It Repairs");
+        ValueSlider slider = context.computeOnClient(client -> client.gui.screen().children().stream().filter(ValueSlider.class::isInstance)
+                .map(ValueSlider.class::cast).findFirst().orElseThrow());
+        for (int percent : new int[] {0, 30, 45, 50, 55, 70, 100}) {
+            double scale = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+            context.getInput().setCursorPos((slider.getX() + 4 + (slider.getWidth() - 8) * percent / 100.0) * scale, (slider.getY() + 5) * scale);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(3);
+            qa.shot("s10-slider-" + percent);
+        }
+        context.runOnClient(client -> client.gui.screen().onClose());
+        context.waitTicks(5);
+        qa.command("temper settings field_repair_percent 50");
+    }
+
+    private void stars() {
+        qa.give("hotbar.0", "diamond_chestplate[enchantments={projectile_protection:4},"
+                + "temper:resting_enchantments={levels:{\"minecraft:blast_protection\":4,\"minecraft:fire_protection\":4}}]");
+        qa.give("hotbar.1", "diamond_sword[enchantments={bane_of_arthropods:5,sweeping_edge:3},"
+                + "temper:resting_enchantments={levels:{\"minecraft:smite\":5}}]");
+        qa.give("hotbar.2", "diamond_chestplate[enchantments={protection:4},temper:resting_enchantments={levels:{\"minecraft:projectile_protection\":4}}]");
+        qa.command("temper settings swappable_enchantments true");
+        openInventory();
+        for (int i = 0; i < 3; i++) {
+            qa.hover(qa.slotOf(i), 176, 166);
+            qa.shot("s11-stars-" + i);
+        }
+        qa.close();
+    }
+
+    private void particles() {
+        context.runOnClient(client -> {
+            client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            client.player.getInventory().setSelectedSlot(0);
+        });
+        qa.command("time set midnight");
+        qa.command("effect give @p night_vision 120 0 true");
+        qa.give("hotbar.0", "diamond_pickaxe[enchantments={fortune:1,efficiency:4},temper:progress={points:{\"minecraft:efficiency\":99999}}]");
+        wear("s12-particles-level-up");
+        qa.give("hotbar.0", "diamond_pickaxe[enchantments={efficiency:4,fortune:3,unbreaking:5},temper:progress={points:{\"minecraft:efficiency\":99999}}]");
+        wear("s12-particles-ready");
+        qa.give("hotbar.0", "diamond_pickaxe[damage=1000]");
+        qa.give("weapon.offhand", "temper:field_repair_kit");
+        qa.give("hotbar.5", "diamond 3");
+        context.waitTicks(40);
+        clearView();
+        context.runOnClient(client -> client.gameMode.useItem(client.player, InteractionHand.OFF_HAND));
+        context.waitTicks(3);
+        context.takeScreenshot("s12-particles-repair");
+        context.waitTicks(4);
+        context.takeScreenshot("s12-particles-repair-later");
+        qa.check("the kit repaired it", context.computeOnClient(client -> client.player.getMainHandItem().getDamageValue()) < 1000, "");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        qa.command("time set noon");
+        qa.command("clear @p");
+    }
+
+    private void clearView() {
+        context.runOnClient(client -> {
+            client.gui.hud.getChat().clearMessages(false);
+            client.gui.toastManager().clear();
+        });
+    }
+
+    /** Uses the held item up by one point. */
+    private void wear(String picture) {
+        context.waitTicks(40);
+        clearView();
+        qa.onServer(player -> player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND));
+        context.waitTicks(3);
+        context.takeScreenshot(picture);
+        context.waitTicks(4);
+        context.takeScreenshot(picture + "-later");
     }
 
     private void throughModMenu() {
@@ -262,8 +374,10 @@ final class ScreensQa {
         if (FabricLoader.getInstance().isModLoaded("modmenu")) {
             throughModMenu();
         }
-        context.runOnClient(client -> client.gui.setScreen(TemperSettings.create(client.gui.screen())));
+        bindSettingsKey();
+        context.getInput().pressKey(InputConstants.KEY_SEMICOLON);
         context.waitTicks(5);
+        qa.check("the key opens the settings on the title screen", qa.screenName().equals("KitSettingsScreen"), qa.screenName());
         pages("s8-title", List.of("Enchanting Table"));
         toggle("Enchantments Have Places");
         click("Done");
