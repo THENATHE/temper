@@ -2,6 +2,7 @@ package com.thenathe.temper.gametest;
 
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.loot.EnchantmentBooks;
 import com.thenathe.temper.loot.StructureShelves;
@@ -168,7 +169,9 @@ public class BookGameTests {
     @GameTest
     public void mastersSellABookForTheirTrade(GameTestHelper helper) {
         checkMaster(helper, VillagerProfession.FLETCHER, Set.of("minecraft:punch", "minecraft:flame", "minecraft:infinity", "minecraft:multishot"));
-        checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea"));
+        checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea", "temper:double_catch", "temper:sear"));
+        Bench.with(CustomEnchantments.DOUBLE_CATCH.setting(), false, () -> Bench.with(CustomEnchantments.SEAR.setting(), false,
+                () -> checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea"))));
         helper.assertTrue(bookOffers(helper, VillagerProfession.FLETCHER, 4).isEmpty(), "only masters should sell one");
         helper.assertTrue(bookOffers(helper, VillagerProfession.TOOLSMITH, 5).isEmpty(), "toolsmiths have none");
         Bench.with(Settings.MASTER_VILLAGER_BOOKS, false, () ->

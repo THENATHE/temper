@@ -1,6 +1,7 @@
 package com.thenathe.temper.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.thenathe.temper.pinnacle.behaviour.LoyaltyPinnacle;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,8 +35,9 @@ public abstract class LoyaltyPinnacleMixin implements LoyaltyPinnacle.Carrier {
     }
 
     /** They would fly on past whoever catches the trident. */
-    @ModifyReturnValue(method = "tryPickup", at = @At("RETURN"))
-    private boolean temper$handOver(boolean pickedUp, Player player) {
+    @WrapMethod(method = "tryPickup")
+    private boolean temper$handOver(Player player, Operation<Boolean> original) {
+        boolean pickedUp = original.call(player);
         if (pickedUp && !temper$carried.isEmpty()) {
             temper$moveDrops(player.position(), Vec3.ZERO);
             for (Entity drop : temper$carried) {

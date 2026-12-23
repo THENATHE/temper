@@ -113,9 +113,13 @@ public final class EnchantmentTooltips {
 
     public static void addHint(Consumer<Component> lines) {
         boolean wanted = ClientSettings.get().showKeyHint && TemperKeys.canShowProgress() && !isShowingProgress();
-        if (wanted && described != null && !TableChoices.isBook(described) && !described.is(TemperTags.STARTS_AT_MAXIMUM) && described.isEnchanted()) {
+        if (wanted && described != null && !TableChoices.isBook(described) && levelsUp(described)) {
             lines.accept(Component.translatable("temper.tooltip.hint", TemperKeys.progressKeyName()).withStyle(ChatFormatting.DARK_GRAY));
         }
+    }
+
+    private static boolean levelsUp(ItemStack stack) {
+        return stack.getEnchantments().keySet().stream().anyMatch(enchantment -> ItemProgress.holdsProgress(stack, enchantment));
     }
 
     static boolean isShowingProgress() {
