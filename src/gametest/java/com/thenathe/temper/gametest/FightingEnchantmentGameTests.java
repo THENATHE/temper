@@ -112,7 +112,7 @@ public class FightingEnchantmentGameTests {
     }
 
     /** Holds up a shield with these enchantments, facing south. */
-    private static ItemStack block(Bench bench, Object... enchantments) {
+    static ItemStack block(Bench bench, Object... enchantments) {
         ItemStack shield = bench.hold(bench.item(Items.SHIELD, enchantments));
         bench.player.setYHeadRot(0);
         bench.player.getCooldowns().removeCooldown(bench.player.getCooldowns().getCooldownGroup(shield));

@@ -2,6 +2,7 @@ package com.thenathe.temper.gametest;
 
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.deeds.MovementDeeds;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.leveling.ProgressSource;
 import java.util.function.Consumer;
@@ -133,6 +134,46 @@ public class DeedGameTests {
             var sharpness = bench.enchantment(Enchantments.SHARPNESS);
             int fast = ItemProgress.pointsNeeded(sword, sharpness, 2);
             Bench.with(Settings.GOLD_LEVELS_FASTER, false, () -> bench.equal(fast, Math.ceilDiv(ItemProgress.pointsNeeded(sword, sharpness, 2), 2), "points for gold"));
+        });
+    }
+
+    /** Shields don't need this setting to learn from what they block, and wear never counts twice. */
+    @GameTest
+    public void ownEnchantmentsLearnWhateverTheSource(GameTestHelper helper) {
+        run(helper, bench -> {
+            for (ProgressSource source : ProgressSource.values()) {
+                Bench.with(Settings.PROGRESS_SOURCE, source, () -> {
+                    LivingEntity husk = target(bench, EntityTypes.HUSK);
+                    husk.snapTo(bench.player.getX(), bench.player.getY(), bench.player.getZ() + 1, 180, 0);
+                    ItemStack shield = FightingEnchantmentGameTests.block(bench, CustomEnchantments.BRACE.key(), 1);
+                    ((Mob) husk).doHurtTarget(helper.getLevel(), bench.player);
+                    bench.equal(Bench.points(shield, CustomEnchantments.BRACE.key()), 1, "Brace after a block going by " + source);
+                    bench.player.stopUsingItem();
+
+                    ItemStack axe = bench.hold(bench.item(Items.IRON_AXE, CustomEnchantments.CLEAVING.key(), 1));
+                    husk.setHealth(1);
+                    strike(bench, husk, helper.getLevel().damageSources().playerAttack(bench.player), 100);
+                    axe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+                    int expected = switch (source) {
+                        case WEAR -> 1;
+                        case DEEDS -> 4;
+                        case BOTH -> 5;
+                    };
+                    bench.equal(Bench.points(axe, CustomEnchantments.CLEAVING.key()), expected, "Cleaving after a kill going by " + source);
+                });
+            }
+        });
+    }
+
+    @GameTest
+    public void animalArmorGoesByTheHarmToo(GameTestHelper helper) {
+        withSource(helper, ProgressSource.DEEDS, bench -> {
+            Mob horse = helper.spawnWithNoFreeWill(EntityTypes.HORSE, new BlockPos(3, 1, 3));
+            ItemStack armor = bench.item(Items.IRON_HORSE_ARMOR, Enchantments.PROTECTION, 1, Enchantments.FIRE_PROTECTION, 1);
+            horse.setItemSlot(EquipmentSlot.BODY, armor);
+            strike(bench, horse, helper.getLevel().damageSources().generic(), 4);
+            bench.isTrue(Bench.points(armor, Enchantments.PROTECTION) > 0, "Protection should learn from a hit");
+            bench.equal(Bench.points(armor, Enchantments.FIRE_PROTECTION), 0, "Fire Protection after a hit without fire");
         });
     }
 }
