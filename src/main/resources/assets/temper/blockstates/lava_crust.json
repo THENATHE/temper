@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "hot=false": { "model": "temper:block/lava_crust" },
+    "hot=true": { "model": "temper:block/lava_crust_hot" }
+  }
+}

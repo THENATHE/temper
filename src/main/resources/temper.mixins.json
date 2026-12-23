@@ -44,7 +44,19 @@
         "EffectiveLevelsMixin",
         "AutoSmeltMixin",
         "ReplantingMixin",
-        "InfinityPinnacleMixin"
+        "InfinityPinnacleMixin",
+        "ArrowPushMixin",
+        "ChangeItemDamageMixin",
+        "ClearSightMixin",
+        "EntityFluidInteractionMixin",
+        "EntityPinnaclesMixin",
+        "FishingHookMixin",
+        "FishingLootMixin",
+        "MiningPinnaclesMixin",
+        "SculkSensorBlockMixin",
+        "ServerExplosionMixin",
+        "WearlessEnchantmentMixin",
+        "WornPinnaclesMixin"
     ],
     "injectors": {
         "defaultRequire": 1
