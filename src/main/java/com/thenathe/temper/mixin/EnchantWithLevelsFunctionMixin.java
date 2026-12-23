@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.thenathe.temper.loot.LootEnchantments;
+import com.thenathe.temper.pinnacle.behaviour.FishingPinnacles;
 import java.util.Optional;
 import net.minecraft.core.HolderSet;
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +20,7 @@ public abstract class EnchantWithLevelsFunctionMixin {
             target = "Lnet/minecraft/world/level/storage/loot/functions/EnchantWithLevelsFunction;options:Ljava/util/Optional;"))
     private Optional<HolderSet<Enchantment>> temper$chooseFrom(Optional<HolderSet<Enchantment>> options,
             @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) LootContext context) {
-        return LootEnchantments.options(options, stack, context.getLevel().registryAccess());
+        return FishingPinnacles.options(LootEnchantments.options(options, stack, context.getLevel().registryAccess()), stack, context);
     }
 
     @ModifyReturnValue(method = "run", at = @At("RETURN"))
