@@ -73,6 +73,8 @@ public final class Settings {
     public static final Setting<Boolean> BLUNTED_MACES = Setting.flag("blunted_maces", true);
     public static final Setting<Boolean> SHARED_RANGED_ENCHANTMENTS = Setting.flag("shared_ranged_enchantments", true);
     public static final Setting<Boolean> ANIMAL_ARMOR_ENCHANTMENTS = Setting.flag("animal_armor_enchantments", true).onWorldLoad();
+    /** Wolf armour then protects like horse armour, because armour that takes whole hits and never wears would make wolves immortal. */
+    public static final Setting<Boolean> WOLF_ARMOR_NEVER_WEARS = Setting.flag("wolf_armor_never_wears", true);
     public static final Setting<Boolean> FEATHER_FALLING_SPARES_FARMLAND = Setting.flag("feather_falling_spares_farmland", true);
     public static final Setting<Boolean> LOYALTY_RETURNS_FROM_VOID = Setting.flag("loyalty_returns_from_void", true);
     public static final Setting<Boolean> LOYALTY_RETURNS_TO_SLOT = Setting.flag("loyalty_returns_to_slot", true);
@@ -88,7 +90,8 @@ public final class Settings {
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
             SWORD_ENCHANTMENTS_ON_MACES, SWORD_ENCHANTMENTS_ON_SPEARS, BLUNTED_MACES, SHARED_RANGED_ENCHANTMENTS, ANIMAL_ARMOR_ENCHANTMENTS,
-            FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS);
+            FEATHER_FALLING_SPARES_FARMLAND, LOYALTY_RETURNS_FROM_VOID, LOYALTY_RETURNS_TO_SLOT, IMPALING_HURTS_WET_TARGETS,
+            WOLF_ARMOR_NEVER_WEARS);
 
     private Settings() {
     }

@@ -1,10 +1,12 @@
 package com.thenathe.temper.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.durability.WolfArmor;
 import com.thenathe.temper.leveling.AnimalArmorProgress;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
@@ -19,9 +21,17 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Wolf armour takes a hit in the wolf's place, so what protects the wolf has to spare the armour. */
+/**
+ * In the game wolf armour takes a hit in the wolf's place, so what protects the wolf has to spare the armour. Armour that
+ * never wears doesn't do that: the wolf takes the hit itself, less what the armour's points and enchantments hold off.
+ */
 @Mixin(Wolf.class)
 public abstract class WolfMixin {
+    @ModifyReturnValue(method = "canArmorAbsorb", at = @At("RETURN"))
+    private boolean temper$leaveHitToWolf(boolean absorbs) {
+        return absorbs && !WolfArmor.neverWears(((Wolf) (Object) this).getBodyArmorItem());
+    }
+
     @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;ceil(F)I"))
     private int temper$protectArmor(float damage, Operation<Integer> original, @Local(argsOnly = true) ServerLevel level,
             @Local(argsOnly = true) DamageSource source) {

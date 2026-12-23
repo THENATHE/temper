@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.thenathe.temper.ItemNames;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.DisabledEnchantments;
+import com.thenathe.temper.durability.WolfArmor;
 import com.thenathe.temper.leveling.ProgressEvents;
 import com.thenathe.temper.loot.LootEnchantments;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,12 @@ public abstract class ItemStackMixin {
         if (amount > 0 && BrokenItems.isBroken(stack)) {
             callback.setReturnValue(0);
         }
+    }
+
+    /** Everything about durability asks this first: wear, the bar, cracks, repairs and whether the item is broken. */
+    @ModifyReturnValue(method = "isDamageableItem", at = @At("RETURN"))
+    private boolean temper$spareWolfArmor(boolean damageable) {
+        return damageable && !WolfArmor.neverWears(temper$self());
     }
 
     @WrapOperation(method = "applyDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"))
