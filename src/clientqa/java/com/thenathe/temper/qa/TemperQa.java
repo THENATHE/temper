@@ -4,6 +4,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.thenathe.temper.durability.MendingRepair;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +30,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -264,7 +266,9 @@ public final class TemperQa implements FabricClientGameTest {
         click(3, ContainerInput.PICKUP);
         click(slotOf(6), ContainerInput.PICKUP);
         check("one shard is used up", inSlot(2).getCount() == 1 && inSlot(1).isEmpty(), inSlot(2));
-        check("and an echo shard comes back", context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD)) == 1, "");
+        // It may have gone into the slot the chestplate was just put in, which leaves it on the pointer.
+        check("and an echo shard comes back", context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD) == 1
+                || client.player.containerMenu.getCarried().is(Items.ECHO_SHARD)), "");
         close();
 
         use(anvil);
@@ -323,6 +327,36 @@ public final class TemperQa implements FabricClientGameTest {
         hover(slotOf(6), IMAGE_WIDTH, IMAGE_HEIGHT);
         shot("17-field-repair-kit");
         close();
+        clicks(anvil);
+    }
+
+    /** What the player does by clicking in the world, sent the way a real click is. */
+    private void clicks(BlockPos anvil) {
+        command("setblock " + at(anvil) + " damaged_anvil");
+        give("hotbar.7", "iron_ingot 2");
+        select(7);
+        use(anvil);
+        check("iron mends an anvil instead of opening it", screenName().equals("none")
+                && context.computeOnClient(client -> client.level.getBlockState(anvil).is(Blocks.CHIPPED_ANVIL)), screenName());
+        command("setblock " + at(anvil) + " anvil");
+
+        give("hotbar.7", "diamond_sword[enchantments={mending:1},damage=200]");
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(5);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(10);
+        context.getInput().releaseKey(options -> options.keyShift);
+        int damage = context.computeOnClient(client -> client.player.getMainHandItem().getDamageValue());
+        boolean drawsExperience = MendingRepair.drawsExperience(1);
+        check("sneaking and using an item mends it only where Mending takes experience", damage < 200 == drawsExperience,
+                damage + ", takes experience: " + drawsExperience);
+        give("hotbar.7", "air");
+        select(0);
+    }
+
+    private void select(int hotbarSlot) {
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(hotbarSlot));
+        context.waitTicks(3);
     }
 
     private void openInventory() {
