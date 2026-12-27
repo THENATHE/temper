@@ -122,6 +122,8 @@ public class SwitchOffGameTests {
     }
 
     private static void fill(GameTestHelper helper, boolean lava) {
+        // Lava placed beside water that is still there would turn into obsidian.
+        BlockPos.betweenClosed(0, 0, 0, 7, 1, 7).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 7, 1, 7)) {
             boolean pool = pos.getY() == 1 && !pos.equals(MIDDLE) && pos.getX() > 0 && pos.getX() < 7 && pos.getZ() > 0 && pos.getZ() < 7;
             helper.setBlock(pos, !pool ? Blocks.STONE : lava ? Blocks.LAVA : Blocks.WATER);
@@ -175,6 +177,28 @@ public class SwitchOffGameTests {
         });
     }
 
+    /** Nautilus armour can only have it from before 0.5.0, or from a command that asks nobody. */
+    @GameTest
+    public void frostWalkerDoesNothingOnANautilus(GameTestHelper helper) {
+        fill(helper, false);
+        Mob nautilus = helper.spawnWithNoFreeWill(EntityTypes.NAUTILUS, MIDDLE.above());
+        run(helper, bench -> {
+            for (int level = 1; level <= 3; level++) {
+                String name = "Frost Walker " + level;
+                nautilus.setItemSlot(EquipmentSlot.BODY, bench.item(Items.DIAMOND_HORSE_ARMOR, Enchantments.FROST_WALKER, level));
+                bench.isTrue(freezes(helper, nautilus), name + " on horse armour should freeze water, whoever wears it");
+                bench.equal(crusts(helper, nautilus), level == 3, name + " on horse armour making a crust on lava");
+
+                ItemStack armor = bench.item(Items.DIAMOND_NAUTILUS_ARMOR, Enchantments.FROST_WALKER, level);
+                nautilus.setItemSlot(EquipmentSlot.BODY, armor);
+                bench.isTrue(!freezes(helper, nautilus), name + " on nautilus armour shouldn't freeze water");
+                bench.isTrue(!crusts(helper, nautilus), name + " on nautilus armour shouldn't make a crust on lava");
+                bench.equal(bench.level(armor, Enchantments.FROST_WALKER), level, "level the armour keeps");
+            }
+            fill(helper, false);
+        });
+    }
+
     @GameTest
     public void cursesAndClosedWorldsRefuse(GameTestHelper helper) {
         run(helper, bench -> {
@@ -187,7 +211,7 @@ public class SwitchOffGameTests {
             bench.isTrue(ItemStack.matches(sword, before), "the sword should be as it was");
 
             bench.isTrue(switchOff(bench, sword, Enchantments.KNOCKBACK), "Knockback should go off");
-            Bench.with(Settings.DISABLE_ENCHANTMENTS, false, () -> {
+            Bench.with(values -> values.with(Settings.DISABLE_ENCHANTMENTS, false).with(Settings.SWAPPABLE_ENCHANTMENTS, false), () -> {
                 bench.isTrue(!switchOn(bench, sword, Enchantments.KNOCKBACK), "with both settings off nothing should change");
                 Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () ->
                         bench.isTrue(switchOn(bench, sword, Enchantments.KNOCKBACK), "with swapping on it should come back"));
@@ -219,7 +243,7 @@ public class SwitchOffGameTests {
 
     @GameTest
     public void workplacesSeeWhatIsSwitchedOff(GameTestHelper helper) {
-        run(helper, bench -> {
+        run(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, false, () -> {
             bench.player.setGameMode(GameType.CREATIVE);
             ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 3, Enchantments.LOOTING, 1);
             switchOff(bench, sword, Enchantments.SHARPNESS);
@@ -249,7 +273,7 @@ public class SwitchOffGameTests {
             combined = bench.pickUp(WorkshopGameTests.anvil(bench, sword.copy(), bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 4)), 2);
             bench.equal(bench.resting(combined, Enchantments.SHARPNESS), 4, "Sharpness of both");
             bench.equal(state(bench, combined, Enchantments.SHARPNESS), State.OFF, "Sharpness of both, still off");
-        });
+        }));
     }
 
     @GameTest

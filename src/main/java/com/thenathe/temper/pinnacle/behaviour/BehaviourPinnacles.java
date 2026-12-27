@@ -1,6 +1,7 @@
 package com.thenathe.temper.pinnacle.behaviour;
 
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
@@ -169,7 +170,8 @@ public final class BehaviourPinnacles {
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
             Holder<Enchantment> present = entry.getKey();
             if (present.is(enchantment)) {
-                return entry.getIntValue() > present.value().getMaxLevel() && replacesLevel(present, stack);
+                return entry.getIntValue() > present.value().getMaxLevel() && replacesLevel(present, stack)
+                        && !WiderEnchantments.freezesTheWearersWater(stack, present);
             }
         }
         return false;
