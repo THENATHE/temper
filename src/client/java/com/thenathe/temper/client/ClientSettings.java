@@ -64,6 +64,12 @@ final class ClientSettings implements LookPreferences {
         return alwaysShowProgress;
     }
 
+    boolean toggleAlwaysShowDescriptions() {
+        alwaysShowDescriptions = !alwaysShowDescriptions;
+        save();
+        return alwaysShowDescriptions;
+    }
+
     int progressBarWidth() {
         return Math.clamp(progressBarWidth, NARROWEST_BAR, WIDEST_BAR);
     }

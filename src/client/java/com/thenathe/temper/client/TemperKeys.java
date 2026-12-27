@@ -2,6 +2,8 @@ package com.thenathe.temper.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
 import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -46,6 +48,12 @@ final class TemperKeys {
             while (TOGGLE_PROGRESS.consumeClick()) {
                 toggleProgress(client);
             }
+            if (isPressedByAnotherMod(SHOW_PROGRESS)) {
+                toggleProgress(client);
+            }
+            if (isPressedByAnotherMod(SHOW_DESCRIPTIONS)) {
+                toggleDescriptions(client);
+            }
             while (SETTINGS.consumeClick()) {
                 client.gui.setScreen(TemperSettings.create(null));
             }
@@ -89,9 +97,30 @@ final class TemperKeys {
         swapSpent = true;
     }
 
+    /**
+     * Whether another mod, such as a wheel of keys, has just pressed a key that is meant to be held. It lets go before a
+     * tooltip can show, so the press switches what holding the key would have shown. A real tap is over or still down by now.
+     */
+    private static boolean isPressedByAnotherMod(KeyMapping key) {
+        boolean pressed = false;
+        while (key.consumeClick()) {
+            pressed = true;
+        }
+        return pressed && key.isDown() && !isDown(key);
+    }
+
     private static void toggleProgress(Minecraft client) {
+        if (TemperConfig.get(Settings.ALWAYS_SHOW_PROGRESS)) {
+            client.gui.hud.setOverlayMessage(Component.translatable("temper.progress.for_everyone"), false);
+            return;
+        }
         boolean shown = ClientSettings.get().toggleAlwaysShowProgress();
         client.gui.hud.setOverlayMessage(Component.translatable(shown ? "temper.progress.always" : "temper.progress.on_key"), false);
+    }
+
+    private static void toggleDescriptions(Minecraft client) {
+        boolean shown = ClientSettings.get().toggleAlwaysShowDescriptions();
+        client.gui.hud.setOverlayMessage(Component.translatable(shown ? "temper.descriptions.always" : "temper.descriptions.on_key"), false);
     }
 
     /** The keyboard is asked directly, because key mappings are let go while a screen is open. */
