@@ -84,7 +84,7 @@ public final class WornCurses {
             ItemStack worn = player.getItemBySlot(bound.get());
             shard.consume(1, player);
             player.getInventory().setItem(inventoryIndex(bound.get()), CurseCleanser.cleanse(worn, level.registryAccess()));
-            CurseCleanser.giveEchoShard(worn, player);
+            CurseCleanser.giveEchoShard(player);
             level.levelEvent(LevelEvent.SOUND_GRINDSTONE_USED, hit.getBlockPos(), 0);
         }
         return InteractionResult.SUCCESS;

@@ -42,7 +42,7 @@ class CustomEnchantmentDataTest {
     }
 
     private static List<String> namesOf(List<Setting<?>> switches, String prefix) {
-        return switches.stream().map(Setting::key).peek(key -> assertTrue(key.startsWith(prefix), key))
+        return switches.stream().filter(setting -> setting != BehaviourPinnacles.AUTO_SMELT_FORTUNE).map(Setting::key).peek(key -> assertTrue(key.startsWith(prefix), key))
                 .map(key -> key.substring(prefix.length())).toList();
     }
 
@@ -68,14 +68,15 @@ class CustomEnchantmentDataTest {
         for (String name : namesOf(BehaviourPinnacles.settings(), "pinnacle.")) {
             assertTrue(language.has("temper.pinnacle." + name + ".desc"), name);
         }
+        assertTrue(language.has("temper.pinnacle.auto_smelt.desc"));
     }
 
     @Test
-    void theSwitchesAreSettingsAndStartOn() {
+    void theSwitchesAreSettingsAndStartOnButForAutoSmeltTwo() {
         for (List<Setting<?>> switches : List.of(CustomEnchantments.settings(), BehaviourPinnacles.settings())) {
             for (Setting<?> setting : switches) {
                 assertEquals(setting, Settings.byKey(setting.key()));
-                assertEquals(true, SettingValues.DEFAULTS.get(setting), setting.key());
+                assertEquals(setting != BehaviourPinnacles.AUTO_SMELT_FORTUNE, SettingValues.DEFAULTS.get(setting), setting.key());
             }
         }
         Set<String> keys = new HashSet<>();

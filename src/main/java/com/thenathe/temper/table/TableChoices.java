@@ -5,6 +5,7 @@ import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.compat.AttachedElytra;
 import com.thenathe.temper.curse.CurseBargain;
+import com.thenathe.temper.curse.CursePurchase;
 import com.thenathe.temper.durability.DisabledEnchantments;
 import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
@@ -108,9 +109,9 @@ public final class TableChoices {
             if (!applied && (DisabledEnchantments.isDisabled(enchantment) || !isBook(item) && !WiderEnchantments.accepts(item, enchantment))) {
                 continue;
             }
-            boolean unlocked = enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE)
+            boolean unlocked = enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE) || CursePurchase.sells(item, enchantment)
                     || enchantment.unwrapKey().filter(surroundings.shelved()::contains).isPresent();
-            // Nobody is told about a curse they haven't found.
+            // Nobody is told about a curse they haven't found, unless the table sells it anyway.
             if (enchantment.is(EnchantmentTags.CURSE) && !unlocked && !applied) {
                 continue;
             }
@@ -133,7 +134,10 @@ public final class TableChoices {
             Holder<Enchantment> enchantment, boolean applied, boolean resting, boolean unlocked, boolean cursed) {
         int levels = levelCost(enchantment.value());
         int books = booksNeeded(enchantment.value());
-        if (cursed) {
+        if (CursePurchase.sells(item, enchantment)) {
+            levels = CursePurchase.levels();
+            books = 0;
+        } else if (cursed) {
             levels = CurseBargain.price(levels);
             books = CurseBargain.price(books);
         }

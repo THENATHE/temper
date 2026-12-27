@@ -6,6 +6,7 @@ import java.util.function.IntUnaryOperator;
 public final class Leveling {
     /** Items with less than this much durability level at the basic rate. */
     private static final int DURABILITY_PER_FACTOR = 100;
+    private static final int BASE_COST_PERCENT = 150;
 
     /** @param points progress towards the level after {@code level}; always 0 at the maximum */
     public record Standing(int level, int points) {
@@ -22,6 +23,14 @@ public final class Leveling {
     /** Points needed for one level, given the enchantment's own cost of the level to be reached. */
     public static int pointsNeeded(int itemFactor, int costOfNextLevel) {
         return Math.max(1, itemFactor) * Math.max(1, costOfNextLevel);
+    }
+
+    /**
+     * The points a level really takes. Levels cost half as much again as the plain product since 0.5.0, and servers
+     * can scale that further.
+     */
+    public static int scaled(int points, int percent) {
+        return (int) Math.clamp(Math.ceilDiv((long) points * BASE_COST_PERCENT * percent, 100L * 100L), 1, Integer.MAX_VALUE);
     }
 
     /** The points left to earn for something that levels {@code speed} times as fast. */

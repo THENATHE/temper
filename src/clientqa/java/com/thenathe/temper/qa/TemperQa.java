@@ -28,9 +28,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -207,6 +209,7 @@ public final class TemperQa implements FabricClientGameTest {
         shot("02-table-bought");
         close();
         bargain(table);
+        buyCurse(table);
 
         String progress = "temper:progress={points:{\"minecraft:sharpness\":300,\"minecraft:looting\":90,\"minecraft:unbreaking\":500}}";
         give("hotbar.0", "diamond_sword[enchantments={sharpness:3,looting:2,unbreaking:2,mending:1}," + progress + "]");
@@ -271,7 +274,7 @@ public final class TemperQa implements FabricClientGameTest {
                 tooltip(slotOf(4)));
         shot("12-upgraded");
         close();
-        cleanse(smithing, anvil);
+        cleanse(table.offset(3, 0, 0), anvil);
         repairs(table, anvil);
         swap();
         showBars();
@@ -368,24 +371,79 @@ public final class TemperQa implements FabricClientGameTest {
         close();
     }
 
-    private void cleanse(BlockPos smithing, BlockPos anvil) {
+    /** One curse of the player's choice, by itself. */
+    private void buyCurse(BlockPos table) {
+        command("experience set @p 60 levels");
+        give("hotbar.0", "diamond_chestplate");
+        give("hotbar.1", "lapis_lazuli 12");
+        use(table);
+        move(0, 0);
+        move(1, 1);
+        context.getInput().setCursorPos(5, 5);
+        shot("02-curses-top");
+        scrollTo("Weight");
+        shot("02-curses-list");
+        pointAt("Weight");
+        shot("02-curses-row");
+        int before = context.computeOnClient(client -> client.player.experienceLevel);
+        press("Weight");
+        int levels = context.computeOnClient(client -> client.player.experienceLevel);
+        check("the chosen curse goes on alone", inSlot(0).getEnchantments().size() == 1
+                && tooltip(0).stream().anyMatch(line -> line.contains("Weight")), tooltip(0));
+        check("for ten levels and one lapis lazuli", levels == before - 10 && inSlot(1).getCount() == 11, before + " to " + levels + ", " + inSlot(1));
+        hover(0, 210, 186);
+        shot("02-curses-bought");
+        press("Brittle");
+        scrollTo("Refusal");
+        pointAt("Refusal");
+        shot("02-curses-excluded");
+        close();
+        command("experience set @p 60 levels");
+        command("clear @p");
+    }
+
+    /** Turns the wheel over the table's list until the row is in full view. */
+    private void scrollTo(String label) {
+        double[] list = context.computeOnClient(client -> {
+            double scale = client.getWindow().getGuiScale();
+            return new double[] {(client.getWindow().getGuiScaledWidth() / 2.0 + 10) * scale, ((client.getWindow().getGuiScaledHeight() - 186) / 2.0 + 60) * scale};
+        });
+        context.getInput().setCursorPos(list[0], list[1]);
+        for (int turns = 0; turns < 40; turns++) {
+            boolean inView = context.computeOnClient(client -> {
+                Button button = find(client.gui.screen(), label);
+                int top = (client.getWindow().getGuiScaledHeight() - 186) / 2 + 17;
+                return button.getY() >= top && button.getY() + button.getHeight() <= top + 80;
+            });
+            if (inView) {
+                return;
+            }
+            context.getInput().scroll(-1);
+            context.waitTicks(1);
+        }
+        check("the list scrolls to " + label, false, "");
+    }
+
+    private void cleanse(BlockPos grindstone, BlockPos anvil) {
         give("hotbar.6", "diamond_chestplate[enchantments={protection:3,binding_curse:1},repair_cost=7]");
         give("hotbar.7", "amethyst_shard 2");
         give("hotbar.8", "netherite_scrap 2");
-        use(smithing);
-        move(6, 1);
-        move(7, 2);
+        command("setblock " + at(grindstone) + " grindstone[face=floor]");
+        use(grindstone);
+        move(6, 0);
+        move(7, 1);
         context.getInput().setCursorPos(5, 5);
-        check("the smithing table shows the item without its curse", inSlot(3).getEnchantments().size() == 1, tooltip(3));
-        shot("12-cleanser-smithing");
-        click(3, ContainerInput.PICKUP);
+        check("the grindstone shows the item without its curse", inSlot(2).getEnchantments().size() == 1, tooltip(2));
+        shot("12-cleanser-grindstone");
+        click(2, ContainerInput.PICKUP);
         click(slotOf(6), ContainerInput.PICKUP);
-        check("one shard is used up", inSlot(2).getCount() == 1 && inSlot(1).isEmpty(), inSlot(2));
+        check("one shard is used up", inSlot(1).getCount() == 1 && inSlot(0).isEmpty(), inSlot(1));
         // It goes into the first free slot. If that was the one the chestplate came from, putting that back picked it up.
         click(slotOf(7), ContainerInput.PICKUP);
         int echoShards = context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD));
         check("and an echo shard comes back", echoShards == 1, echoShards);
         close();
+        command("setblock " + at(grindstone) + " air");
 
         use(anvil);
         int before = context.computeOnClient(client -> client.player.experienceLevel);
@@ -590,6 +648,49 @@ public final class TemperQa implements FabricClientGameTest {
         float quick = viewWhileDrawing(2, "22-quick-bow");
         float plain = viewWhileDrawing(3, "23-plain-bow");
         check("the view closes in faster with Quick Charge", quick < plain, quick + " and " + plain);
+        shootWithoutArrows();
+    }
+
+    private void shootWithoutArrows() {
+        // The bow drawn last is only let go of on the next tick.
+        context.waitTicks(5);
+        command("kill @e[type=arrow]");
+        command("clear @p");
+        give("hotbar.2", "bow[enchantments={infinity:1}]");
+        give("hotbar.3", "bow");
+        give("hotbar.4", "crossbow[enchantments={infinity:1,multishot:1}]");
+        check("a bow with Infinity can be drawn without arrows", drawsAfterHolding(2, 25, "24-infinity-bow"), "");
+        check("its arrow flies", arrowsShot() == 1, arrowsShot());
+        check("a bow without it can't be drawn", !drawsAfterHolding(3, 10, "25-no-arrows"), "");
+        command("temper settings infinity_needs_no_arrow false");
+        check("nor one with it while the setting is off", !drawsAfterHolding(2, 10, "26-setting-off"), "");
+        command("temper settings infinity_needs_no_arrow true");
+
+        command("kill @e[type=arrow]");
+        check("a crossbow with Infinity loads without arrows", drawsAfterHolding(4, 40, "27-infinity-crossbow"), "");
+        context.waitTicks(5);
+        check("it is loaded on the client too", context.computeOnClient(client -> CrossbowItem.isCharged(client.player.getMainHandItem())), "");
+        drawsAfterHolding(4, 2, "28-crossbow-shot");
+        check("with three arrows for Multishot", arrowsShot() == 3, arrowsShot());
+        command("kill @e[type=arrow]");
+    }
+
+    /** Holds the use button for some ticks, and says whether the player was drawing or loading halfway through. */
+    private boolean drawsAfterHolding(int hotbarSlot, int ticks, String picture) {
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(hotbarSlot));
+        context.waitTicks(10);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(ticks / 2);
+        boolean drawing = context.computeOnClient(client -> client.player.isUsingItem());
+        shot(picture);
+        context.waitTicks(ticks - ticks / 2);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+        return drawing;
+    }
+
+    private long arrowsShot() {
+        return context.computeOnClient(client -> client.level.getEntitiesOfClass(AbstractArrow.class, client.player.getBoundingBox().inflate(64)).size());
     }
 
     /** How far the view has closed in a few ticks into drawing the bow in this slot. */

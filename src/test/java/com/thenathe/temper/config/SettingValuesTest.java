@@ -28,7 +28,18 @@ class SettingValuesTest {
         assertTrue(values.get(Settings.RANDOMIZED_LIBRARIANS));
         assertTrue(values.get(Settings.TABLE_REWORK));
         assertEquals(MendingMode.KEEPS, values.get(Settings.MENDING));
-        assertEquals(5, values.get(Settings.PINNACLE_EXCLUDED).size());
+        assertEquals(6, values.get(Settings.PINNACLE_EXCLUDED).size());
+    }
+
+    @Test
+    void aCurseCostsTenLevelsUnlessSetOtherwise() {
+        assertTrue(SettingValues.DEFAULTS.get(Settings.CURSE_PURCHASE));
+        assertEquals(10, SettingValues.DEFAULTS.get(Settings.CURSE_PRICE_LEVELS));
+        List<String> problems = new ArrayList<>();
+        assertEquals(0, SettingValues.read(json("{\"curse_price_levels\": 0}"), problems).get(Settings.CURSE_PRICE_LEVELS));
+        assertTrue(problems.isEmpty());
+        SettingValues.read(json("{\"curse_price_levels\": -1}"), problems);
+        assertEquals(1, problems.size());
     }
 
     @Test
@@ -70,9 +81,9 @@ class SettingValuesTest {
     @Test
     void aChoiceIsReadByName() {
         List<String> problems = new ArrayList<>();
-        assertEquals(ProgressSource.BOTH, SettingValues.read(json("{\"progress_source\": \"both\"}"), problems).get(Settings.PROGRESS_SOURCE));
+        assertEquals(ProgressSource.DEEDS, SettingValues.read(json("{\"progress_source\": \"deeds\"}"), problems).get(Settings.PROGRESS_SOURCE));
         assertTrue(problems.isEmpty());
-        assertEquals(ProgressSource.WEAR, SettingValues.read(json("{\"progress_source\": \"luck\"}"), problems).get(Settings.PROGRESS_SOURCE));
+        assertEquals(ProgressSource.BOTH, SettingValues.read(json("{\"progress_source\": \"luck\"}"), problems).get(Settings.PROGRESS_SOURCE));
         assertEquals(1, problems.size());
         assertEquals("both", Settings.PROGRESS_SOURCE.describe(ProgressSource.BOTH));
     }
@@ -119,7 +130,7 @@ class SettingValuesTest {
         assertThrows(JsonParseException.class, () -> Settings.SILK_TOUCH_PINNACLE_BLOCKS.parse("[\"Not A Block\"]"));
     }
 
-    /** A file as version 0.1.0 wrote it, with every value changed from its default. */
+    /** A file as version 0.1.0 wrote it, with every value changed from its default. What it never knew starts as it does for everyone. */
     @Test
     void aFileFromTheFirstVersionKeepsItsValues() {
         List<String> problems = new ArrayList<>();
@@ -138,9 +149,9 @@ class SettingValuesTest {
         for (String key : file.keySet()) {
             assertEquals(file.get(key), written.get(key), key);
         }
-        assertFalse(values.get(Settings.SWAPPABLE_ENCHANTMENTS));
-        assertFalse(values.get(Settings.ALWAYS_SHOW_PROGRESS));
-        assertFalse(values.get(Settings.SILK_TOUCH_PINNACLE));
+        assertTrue(values.get(Settings.SWAPPABLE_ENCHANTMENTS));
+        assertTrue(values.get(Settings.ALWAYS_SHOW_PROGRESS));
+        assertTrue(values.get(Settings.SILK_TOUCH_PINNACLE));
         assertFalse(values.get(Settings.MENDING_PERKS));
         assertEquals(1.0, values.get(Settings.MENDING_GROWTH_REPAIRS));
     }

@@ -289,93 +289,29 @@ public class CurseCleanserGameTests {
         });
     }
 
+    /** The grindstone is the only place for it. */
     @GameTest
-    public void aSmithingTableLiftsCursesToo(GameTestHelper helper) {
-        runAtSmithingTable(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> {
-            ItemStack sword = storiedSword(bench);
-            SmithingMenu menu = smithing(bench, cursed(bench, sword), shards(3));
-            ItemStack shown = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().copy();
-            ItemStack taken = bench.pickUp(menu, SmithingMenu.RESULT_SLOT);
-            bench.isTrue(ItemStack.matches(shown, sword), "result shown: " + shown.getComponentsPatch());
-            bench.isTrue(ItemStack.matches(taken, sword), "result taken: " + taken.getComponentsPatch());
-            bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 2, "shards left");
-            bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "the cursed sword should be used up");
-            bench.isTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "nothing more should be shown");
-            bench.equal(count(bench, Items.ECHO_SHARD), 1, "echo shards");
-            noExperience(bench);
-        }));
-    }
-
-    @GameTest
-    public void everyWayOfTakingItFromASmithingTablePaysOnce(GameTestHelper helper) {
+    public void aSmithingTableLiftsNoCurses(GameTestHelper helper) {
+        if (olderVanillaPlus()) {
+            helper.succeed();
+            return;
+        }
         runAtSmithingTable(helper, bench -> {
-            ItemStack sword = bench.item(Items.IRON_SWORD, Enchantments.SHARPNESS, 2);
-            for (int way = 0; way < 3; way++) {
-                SmithingMenu menu = smithing(bench, cursed(bench, sword), shards(2));
-                ItemStack taken = WorkshopGameTests.takeAnotherWay(bench, menu, SmithingMenu.RESULT_SLOT, way);
-                bench.isTrue(ItemStack.matches(taken, sword), "sword taken, way " + way + ": " + taken.getComponentsPatch());
-                bench.equal(count(bench, Items.ECHO_SHARD), 1, "echo shards, way " + way);
-                bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 1, "shards left, way " + way);
-                bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "the cursed sword should be used up, way " + way);
-            }
-
-            SmithingMenu menu = smithing(bench, cursed(bench, sword), shards(2));
-            for (int slot = 0; slot < 36; slot++) {
-                bench.player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
-            }
-            bench.shiftClick(menu, SmithingMenu.RESULT_SLOT);
-            bench.isTrue(!menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "a full inventory should leave the sword where it is");
-            bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 2, "shards with a full inventory");
-            bench.isTrue(bench.pickUp(menu, SmithingMenu.RESULT_SLOT).is(Items.IRON_SWORD), "the sword can still go on the cursor");
-            bench.equal(dropped(bench, Items.ECHO_SHARD), 1, "echo shards on the ground");
-        });
-    }
-
-    @GameTest
-    public void aSmithingTableTakesStacksOneByOne(GameTestHelper helper) {
-        runAtSmithingTable(helper, bench -> {
-            ItemStack compasses = bench.item(Items.COMPASS, Enchantments.VANISHING_CURSE, 1);
-            compasses.setCount(5);
-            SmithingMenu menu = smithing(bench, ItemStack.EMPTY, ItemStack.EMPTY);
-            bench.player.getInventory().setItem(0, compasses);
-            bench.player.getInventory().setItem(1, shards(3));
-            bench.shiftClick(menu, 31);
-            bench.shiftClick(menu, 32);
-            bench.equal(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().getCount(), 5, "compasses in the smithing table");
-            bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 3, "shards in the smithing table");
-
-            ItemStack compass = bench.pickUp(menu, SmithingMenu.RESULT_SLOT);
-            bench.isTrue(compass.getCount() == 1 && !compass.isEnchanted(), "one plain compass, was " + compass);
-            bench.shiftClick(menu, SmithingMenu.RESULT_SLOT);
-            bench.equal(count(bench, Items.COMPASS), 2, "compasses after a shift-click, which goes on until the shards are gone");
-            bench.equal(count(bench, Items.ECHO_SHARD), 3, "echo shards");
-            bench.equal(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().getCount(), 2, "cursed compasses left");
-            bench.isTrue(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().isEmpty(), "every shard should be used");
-        });
-    }
-
-    @GameTest
-    public void aSmithingTableRefusesWhatHasNoCurse(GameTestHelper helper) {
-        runAtSmithingTable(helper, bench -> {
-            ItemStack book = bench.item(Items.ENCHANTED_BOOK, Enchantments.VANISHING_CURSE, 1);
-            for (ItemStack stack : List.of(storiedSword(bench), new ItemStack(Items.DIAMOND_CHESTPLATE), book)) {
-                bench.isTrue(smithing(bench, stack.copy(), shards(1)).getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), stack + " should give nothing");
-            }
-            ItemStack cursed = cursed(bench, new ItemStack(Items.IRON_SWORD));
-            bench.isTrue(smithing(bench, cursed.copy(), new ItemStack(Items.ECHO_SHARD)).getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(),
-                    "an echo shard should give nothing");
-
-            // Something no recipe wants, so only the cleanser can make the table take it.
+            // Something no recipe wants, so nothing but a cleanser could make the table take it.
             ItemStack pumpkin = bench.item(Items.CARVED_PUMPKIN, Enchantments.BINDING_CURSE, 1);
-            Bench.with(Settings.CURSE_CLEANSER, false, () -> {
-                SmithingMenu menu = smithing(bench, pumpkin.copy(), shards(1));
-                bench.equal(menu.getSlot(SmithingMenu.BASE_SLOT).mayPlace(pumpkin), olderVanillaPlus(), "whether it takes a cursed pumpkin when turned off");
-                bench.equal(!menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), olderVanillaPlus(), "whether there is a result when turned off");
-            });
-            SmithingMenu menu = smithing(bench, pumpkin.copy(), shards(5));
-            Bench.with(Settings.CURSE_CLEANSER, false, () -> bench.isTrue(!bench.pickUp(menu, SmithingMenu.RESULT_SLOT).isEnchanted(), "the pumpkin should be plain"));
-            bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 4, "shards left");
-            bench.equal(count(bench, Items.ECHO_SHARD), 1, "echo shards");
+            for (ItemStack cursed : List.of(cursed(bench, storiedSword(bench)), cursed(bench, new ItemStack(Items.DIAMOND_CHESTPLATE)), pumpkin)) {
+                SmithingMenu menu = smithing(bench, cursed.copy(), shards(2));
+                bench.isTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), cursed + " and a shard should give nothing");
+                bench.isTrue(bench.pickUp(menu, SmithingMenu.RESULT_SLOT).isEmpty(), "there should be nothing to take for " + cursed);
+                bench.isTrue(ItemStack.matches(menu.getSlot(SmithingMenu.BASE_SLOT).getItem(), cursed), cursed + " should lie there as it was");
+                bench.equal(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount(), 2, "shards left beside " + cursed);
+                bench.equal(count(bench, Items.ECHO_SHARD), 0, "echo shards for " + cursed);
+            }
+            SmithingMenu menu = smithing(bench, ItemStack.EMPTY, ItemStack.EMPTY);
+            bench.isTrue(!menu.getSlot(SmithingMenu.BASE_SLOT).mayPlace(pumpkin), "it shouldn't take a cursed pumpkin");
+            bench.player.getInventory().setItem(0, pumpkin.copy());
+            bench.shiftClick(menu, 31);
+            bench.isTrue(menu.getSlot(SmithingMenu.BASE_SLOT).getItem().isEmpty(), "nor with a shift-click");
         });
     }
 
@@ -397,7 +333,7 @@ public class CurseCleanserGameTests {
             bench.equal(bench.level(trimmed, Enchantments.BINDING_CURSE), 1, "Curse of Binding after a trim");
             bench.equal(count(bench, Items.ECHO_SHARD), 0, "echo shards after a trim");
 
-            ItemStack cleansed = bench.pickUp(smithing(bench, trimmed.copy(), shards(1)), SmithingMenu.RESULT_SLOT);
+            ItemStack cleansed = bench.pickUp(grindstone(bench, trimmed.copy(), shards(1)), 2);
             bench.isTrue(!cleansed.isEnchanted() && Objects.equals(cleansed.get(DataComponents.TRIM), trimmed.get(DataComponents.TRIM)),
                     "the curses should go and the trim stay");
 
@@ -405,7 +341,7 @@ public class CurseCleanserGameTests {
             chestplate.enchant(bench.enchantment(Enchantments.VANISHING_CURSE), 1);
             bench.isTrue(WorkshopGameTests.smithing(bench, chestplate.copy()).getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(),
                     "a cursed chestplate shouldn't take an upgrade");
-            ItemStack plain = bench.pickUp(smithing(bench, chestplate, shards(1)), SmithingMenu.RESULT_SLOT);
+            ItemStack plain = bench.pickUp(grindstone(bench, chestplate, shards(1)), 2);
             bench.player.setExperiencePoints(0);
             bench.player.setExperienceLevels(30);
             ItemStack upgraded = bench.pickUp(WorkshopGameTests.smithing(bench, plain), SmithingMenu.RESULT_SLOT);

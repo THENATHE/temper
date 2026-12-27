@@ -46,6 +46,8 @@
         "ZombieMixin",
         "EffectiveLevelsMixin",
         "AutoSmeltMixin",
+        "AutoSmeltBonusCountMixin",
+        "AutoSmeltBonusChanceMixin",
         "ReplantingMixin",
         "InfinityPinnacleMixin",
         "ArrowPinnaclesMixin",

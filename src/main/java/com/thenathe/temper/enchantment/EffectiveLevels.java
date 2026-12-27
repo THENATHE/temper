@@ -1,5 +1,6 @@
 package com.thenathe.temper.enchantment;
 
+import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemInstance;
@@ -10,9 +11,9 @@ public final class EffectiveLevels {
     private EffectiveLevels() {
     }
 
-    /** 0 for one that is switched off, and no more than the maximum where the level above it is a behaviour. */
+    /** 0 for one that is switched off or has no business on this item, and no more than the maximum where the level above it is a behaviour. */
     public static int of(Holder<Enchantment> enchantment, ItemInstance item, int level) {
-        if (CustomEnchantments.isSwitchedOff(enchantment)) {
+        if (CustomEnchantments.isSwitchedOff(enchantment) || WiderEnchantments.freezesTheWearersWater(item, enchantment)) {
             return 0;
         }
         int maximum = enchantment.value().getMaxLevel();

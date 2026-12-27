@@ -73,8 +73,8 @@ class AdvancementDataTest {
     @Test
     void whatIsSwitchedOffIsntReachable() {
         Identifier swap = Identifier.fromNamespaceAndPath("temper", "swap");
-        assertFalse(HiddenAdvancements.isReachable(swap, SettingValues.DEFAULTS));
-        assertTrue(HiddenAdvancements.isReachable(swap, SettingValues.DEFAULTS.with(Settings.SWAPPABLE_ENCHANTMENTS, true)));
+        assertTrue(HiddenAdvancements.isReachable(swap, SettingValues.DEFAULTS));
+        assertFalse(HiddenAdvancements.isReachable(swap, SettingValues.DEFAULTS.with(Settings.SWAPPABLE_ENCHANTMENTS, false)));
         Identifier repair = Identifier.fromNamespaceAndPath("temper", "repair_broken");
         SettingValues vanilla = SettingValues.DEFAULTS.with(Settings.MENDING, MendingMode.VANILLA);
         assertFalse(HiddenAdvancements.isReachable(repair, vanilla));

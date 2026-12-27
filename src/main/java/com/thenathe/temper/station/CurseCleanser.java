@@ -4,7 +4,6 @@ import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
-import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.HashMap;
@@ -24,7 +23,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
- * An amethyst shard in a grindstone or a smithing table lifts the curses from an item, leaves the rest of it as it was
+ * An amethyst shard in a grindstone lifts the curses from an item, leaves the rest of it as it was
  * and turns into an echo shard. Carried over from the Amethyst Curse Cleanser.
  */
 public final class CurseCleanser {
@@ -65,20 +64,18 @@ public final class CurseCleanser {
         return result;
     }
 
-    /** @param cursed the item as it was. One whose curse was bought at the table for a lower price gives nothing back. */
-    public static void giveEchoShard(ItemStack cursed, Player player) {
-        if (!CurseBargain.isBargained(cursed)) {
-            player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
-        }
+    /** What the amethyst turns into, wherever the curse came from. */
+    public static void giveEchoShard(Player player) {
+        player.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD), Prediction.SERVER_ONLY);
         if (player instanceof ServerPlayer serverPlayer) {
             TemperTriggers.LIFTED_CURSE.trigger(serverPlayer, 1);
         }
     }
 
     /** Uses up one item and one shard and gives the echo shard, which drops at the player's feet if there is no room. */
-    public static void payFor(Container inputs, int itemSlot, int shardSlot, Player player) {
-        ItemStack cursed = inputs.removeItem(itemSlot, 1);
+    static void payFor(Container inputs, int itemSlot, int shardSlot, Player player) {
+        inputs.removeItem(itemSlot, 1);
         inputs.removeItem(shardSlot, 1);
-        giveEchoShard(cursed, player);
+        giveEchoShard(player);
     }
 }

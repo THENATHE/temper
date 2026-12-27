@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -261,7 +262,8 @@ public final class TemperTableMenu extends AbstractContainerMenu {
 
         player.awardStat(Stats.ENCHANT_ITEM);
         CriteriaTriggers.ENCHANTED_ITEM.trigger(player, item, levels);
-        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, (cursed ? 0.5F : 0.9F) + player.getRandom().nextFloat() * 0.1F);
+        boolean ominous = cursed || enchantment.is(EnchantmentTags.CURSE);
+        playSound(SoundEvents.ENCHANTMENT_TABLE_USE, (ominous ? 0.5F : 0.9F) + player.getRandom().nextFloat() * 0.1F);
         Milestones.becameReady(player, item, wasReady);
     }
 

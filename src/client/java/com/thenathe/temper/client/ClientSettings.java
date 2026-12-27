@@ -21,7 +21,7 @@ final class ClientSettings implements LookPreferences {
     private static ClientSettings current;
 
     @SerializedName("always_show_progress")
-    boolean alwaysShowProgress = false;
+    boolean alwaysShowProgress = true;
     @SerializedName("show_key_hint")
     boolean showKeyHint = true;
     @SerializedName("progress_bar_width")

@@ -64,6 +64,7 @@ public final class TemperTags {
 
     /** What horses, wolves and nautiluses wear. */
     public static final TagKey<Item> ANIMAL_ARMOR = item("animal_armor");
+    public static final TagKey<Item> NAUTILUS_ARMOR = item("nautilus_armor");
     /** What Temper lets each kind of item take although the game doesn't. */
     public static final TagKey<Enchantment> ON_BOWS = enchantment("on_bows");
     public static final TagKey<Enchantment> ON_CROSSBOWS = enchantment("on_crossbows");

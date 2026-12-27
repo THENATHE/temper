@@ -18,7 +18,7 @@ public final class Settings {
     public static final Setting<Boolean> NO_ANVIL_BOOKS = Setting.flag("no_anvil_books", true);
     public static final Setting<Boolean> GUARANTEED_DROPS = Setting.flag("guaranteed_drops", false);
     /** Shows the progress bars to everyone, whatever they chose themselves. */
-    public static final Setting<Boolean> ALWAYS_SHOW_PROGRESS = Setting.flag("always_show_progress", false);
+    public static final Setting<Boolean> ALWAYS_SHOW_PROGRESS = Setting.flag("always_show_progress", true);
     public static final Setting<Boolean> RANDOMIZED_LIBRARIANS = Setting.flag("randomized_librarians", true);
 
     public static final Setting<MendingMode> MENDING = Setting.mending("mending", MendingMode.KEEPS).onWorldLoad();
@@ -38,9 +38,11 @@ public final class Settings {
     public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_AXES = Setting.flag("sword_enchantments_on_axes", true);
     public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_TRIDENTS = Setting.flag("sword_enchantments_on_tridents", true);
     public static final Setting<Boolean> MENDING_WITH_INFINITY = Setting.flag("mending_with_infinity", true);
+    /** Tipped and spectral arrows still have to be carried. */
+    public static final Setting<Boolean> INFINITY_NEEDS_NO_ARROW = Setting.flag("infinity_needs_no_arrow", true);
 
     /** An item can hold enchantments that exclude each other, with all but one of them at rest. */
-    public static final Setting<Boolean> SWAPPABLE_ENCHANTMENTS = Setting.flag("swappable_enchantments", false);
+    public static final Setting<Boolean> SWAPPABLE_ENCHANTMENTS = Setting.flag("swappable_enchantments", true);
 
     /** Players can switch any enchantment but a curse off and on again. It works without the setting above. */
     public static final Setting<Boolean> DISABLE_ENCHANTMENTS = Setting.flag("disable_enchantments", true);
@@ -52,28 +54,32 @@ public final class Settings {
     /** An item and netherite scrap, for free in a grindstone and for levels in an anvil. */
     public static final Setting<Boolean> SCRAP_CLEARS_COST = Setting.flag("scrap_clears_cost", true);
     public static final Setting<Integer> SCRAP_ANVIL_COST = Setting.number("scrap_anvil_cost", 1, 0, 39);
-    /** A cursed item and an amethyst shard in a grindstone or a smithing table. */
+    /** A cursed item and an amethyst shard in a grindstone, or a shard used on one for armour that can't come off. */
     public static final Setting<Boolean> CURSE_CLEANSER = Setting.flag("curse_cleanser", true);
 
     public static final Setting<Boolean> PINNACLE = Setting.flag("pinnacle", true).onWorldLoad();
     public static final Setting<Integer> PINNACLE_BASE_COST = Setting.number("pinnacle_base_cost", 30, 0, 1000);
     public static final Setting<Integer> PINNACLE_COST_STEP = Setting.number("pinnacle_cost_step", 5, 0, 1000);
     /** 0 for as many as the item has enchantments that can go up. */
-    public static final Setting<Integer> PINNACLE_PER_ITEM = Setting.number("pinnacle_per_item", 1, 0, 64);
+    public static final Setting<Integer> PINNACLE_PER_ITEM = Setting.number("pinnacle_per_item", 0, 0, 64);
     /** Enchantments that a finished item may lack and that an upgrade never raises. */
     public static final Setting<List<Identifier>> PINNACLE_EXCLUDED = Setting.identifiers("pinnacle_excluded", List.of(
             Identifier.withDefaultNamespace("mending"),
             Identifier.withDefaultNamespace("thorns"),
             Identifier.withDefaultNamespace("fire_aspect"),
             Identifier.withDefaultNamespace("punch"),
-            Identifier.withDefaultNamespace("knockback")));
+            Identifier.withDefaultNamespace("knockback"),
+            Identifier.withDefaultNamespace("frost_walker")));
     /** Off, boots may lack Soul Speed. It then still has to be at its maximum if it is there, and can be raised. */
     public static final Setting<Boolean> PINNACLE_REQUIRES_SOUL_SPEED = Setting.flag("pinnacle_requires_soul_speed", true);
 
-    public static final Setting<Boolean> SILK_TOUCH_PINNACLE = Setting.flag("silk_touch_pinnacle", false);
+    public static final Setting<Boolean> SILK_TOUCH_PINNACLE = Setting.flag("silk_touch_pinnacle", true);
     /** What Silk Touch II picks up. */
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
+
+    /** The share of Fortune's extra drops that Auto-Smelt II gives. Its switch is defined with the other behaviours. */
+    public static final Setting<Integer> AUTO_SMELT_FORTUNE_PERCENT = Setting.number("auto_smelt_fortune_percent", 50, 0, 100);
 
     /** How far any smash attack counts as having fallen, at least, once Density has its pinnacle. */
     public static final Setting<Double> PINNACLE_DENSITY_FLOOR = Setting.decimal("pinnacle_density_floor", 4.0, 0, 100);
@@ -99,6 +105,9 @@ public final class Settings {
     public static final Setting<Integer> CURSED_LOOT_PERCENT = Setting.number("cursed_loot_percent", 20, 0, 100);
     /** What an enchantment costs at the table when a curse comes with it. */
     public static final Setting<Integer> CURSED_PRICE_PERCENT = Setting.number("cursed_price_percent", 50, 0, 100);
+    /** Whether the table also sells a curse by itself, of the player's choice. Needs {@link #CURSED_BARGAINS}. */
+    public static final Setting<Boolean> CURSE_PURCHASE = Setting.flag("curse_purchase", true);
+    public static final Setting<Integer> CURSE_PRICE_LEVELS = Setting.number("curse_price_levels", 10, 0, 1000);
     public static final Setting<Integer> CURSE_VANISHING_PROGRESS_PERCENT = Setting.number("curse_vanishing_progress_percent", 25, 0, 1000);
     public static final Setting<Integer> CURSE_WEIGHT_SLOWDOWN_PERCENT = Setting.number("curse_weight_slowdown_percent", 5, 0, 25);
     public static final Setting<Integer> CURSE_WEIGHT_KNOCKBACK_PERCENT = Setting.number("curse_weight_knockback_percent", 15, 0, 100);
@@ -159,10 +168,12 @@ public final class Settings {
     public static final Setting<Integer> FEED_BOOKS_PERCENT = Setting.number("feed_books_percent", 25, 1, 100);
     /** The same for enchantments any table sells, whose books cost next to nothing. */
     public static final Setting<Integer> FEED_BOOKS_COMMON_PERCENT = Setting.number("feed_books_common_percent", 10, 1, 100);
-    public static final Setting<ProgressSource> PROGRESS_SOURCE = Setting.choice("progress_source", ProgressSource.class, ProgressSource.WEAR);
+    public static final Setting<ProgressSource> PROGRESS_SOURCE = Setting.choice("progress_source", ProgressSource.class, ProgressSource.BOTH);
     public static final Setting<Boolean> GOLD_LEVELS_FASTER = Setting.flag("gold_levels_faster", true);
     /** How many times as fast as other gear. */
     public static final Setting<Integer> GOLD_LEVELING_SPEED = Setting.number("gold_leveling_speed", 2, 1, 100);
+    /** How many points a level takes, as a share of the usual number. */
+    public static final Setting<Integer> LEVELING_COST_PERCENT = Setting.number("leveling_cost_percent", 100, 10, 1000);
     public static final Setting<Boolean> GILDED_UPGRADE = Setting.flag("gilded_upgrade", true).onWorldLoad();
     public static final Setting<Boolean> ITEM_HISTORY = Setting.flag("item_history", true);
 
@@ -171,14 +182,16 @@ public final class Settings {
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
-            SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
+            SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, INFINITY_NEEDS_NO_ARROW, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED, PINNACLE_REQUIRES_SOUL_SPEED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
-            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
+            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT, AUTO_SMELT_FORTUNE_PERCENT,
             FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS,
             SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR,
-            CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_VANISHING_PROGRESS_PERCENT,
+            LEVELING_COST_PERCENT,
+            CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_PURCHASE, CURSE_PRICE_LEVELS,
+            CURSE_VANISHING_PROGRESS_PERCENT,
             CURSE_WEIGHT_SLOWDOWN_PERCENT, CURSE_WEIGHT_KNOCKBACK_PERCENT, CURSE_HUNGER_MINING_PERCENT, CURSE_HUNGER_EXHAUSTION,
             CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT,
             STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS,

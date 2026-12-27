@@ -52,9 +52,13 @@ public final class ItemProgress {
     /** Points this item needs to bring the enchantment to {@code level} from the level below. */
     public static int pointsNeeded(ItemStack stack, Holder<Enchantment> enchantment, int level) {
         if (enchantment.is(Enchantments.MENDING)) {
-            return MendingRepair.pointsToGrow(stack.getMaxDamage(), TemperConfig.get(Settings.MENDING_GROWTH_REPAIRS));
+            return scaled(MendingRepair.pointsToGrow(stack.getMaxDamage(), TemperConfig.get(Settings.MENDING_GROWTH_REPAIRS)));
         }
-        return Leveling.sped(Leveling.pointsNeeded(factor(stack), enchantment.value().getMaxCost(level)), speed(stack));
+        return Leveling.sped(scaled(Leveling.pointsNeeded(factor(stack), enchantment.value().getMaxCost(level))), speed(stack));
+    }
+
+    private static int scaled(int points) {
+        return Leveling.scaled(points, TemperConfig.get(Settings.LEVELING_COST_PERCENT));
     }
 
     private static int factor(ItemStack stack) {

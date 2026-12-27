@@ -12,7 +12,7 @@ For whoever works on the code next. The README describes what players see.
 | `loot`, `trading` | Enchantment categories, added chest rolls, unidentified books |
 | `durability` | Mending modes and perks, broken items, the definitions of Unbreaking and Mending |
 | `repair` | What repairs what, and how many units |
-| `station` | The curse cleanser, netherite scrap, and the grindstone and smithing table slots that know them |
+| `station` | The curse cleanser, netherite scrap, and the grindstone slots that know them |
 | `swapping` | `SwapRules` decides what is active and what rests, `EnchantmentSwaps` does it on items and answers the swap key |
 | `enchantment` | Temper's own enchantments, their switches, and the level the game applies any enchantment at. See [ADDING-ENCHANTMENTS.md](ADDING-ENCHANTMENTS.md) |
 | `pinnacle.behaviour` | Upgrades that do something new |
@@ -126,10 +126,14 @@ Temper's own enchantments
   it meanwhile, it goes to rest with its level and progress, so both never work at once. With swapping on it can be
   swapped back in, and otherwise it wakes once the other has left.
 - Curses never move off gear, neither onto a book nor onto another item, or a cheap bargain at the table would cost nothing.
+- A curse on the table's list is sold by itself (`CursePurchase`), without its book. One onto a book still has to be found first.
 - Loot, table and trades check the switch when they choose, not when the world loads, so it applies at once.
 - Replanting looks for a property called `age` and takes its highest value as ripe. The seed comes from the crop's own drops,
   then from the player's inventory; with neither the spot stays empty. Every crop goes through Fabric's block break events, so
   land protection has its say. Creative players replant and get no drops.
+- Auto-Smelt II counts every drop twice from the same random seed, with Fortune and without, and adds the share of the
+  difference. So luck without Fortune never counts as Fortune's, and loot runs only once. What comes by chance, such as flint,
+  gets Fortune's chance as often as the share says. The Fortune is read from the item whether or not it rests.
 - Auto-Smelt works where a broken block drops its items. Drops that carry data of their own stay as they are.
 
 Pinnacle behaviours
@@ -186,8 +190,10 @@ Curse cleanser
 - It goes by the `minecraft:curse` tag, so other mods' curses go too, as they rule out an upgrade just the same. A curse at rest
   (only possible if a data pack makes a curse of something that rested before) goes as well.
 - Books of curses don't count, as in the Amethyst Curse Cleanser. Items that stack are cleansed one at a time.
-- At the smithing table it needs an empty template slot, which every recipe of the game and the pinnacle upgrade fill. It is
-  only shown where no recipe has a result, so a data pack's recipe comes first. Amethyst with a trim template stays a trim.
+- Only a grindstone lifts curses: with the item and the shard in its slots, or with a shard used on the block for a piece that
+  Curse of Binding holds on. Every curse leaves an echo shard, wherever it came from.
+- Up to 0.4.1 a bargained curse was marked with `temper:bargained_curse` and left none. The component stays registered, since
+  items that have it couldn't be read otherwise. Nothing asks for it or writes it, and it goes when the curse does.
 - Taking the result goes by what lies in the slots, not by the setting, so a change in between can't cost a stack of shards.
 - Vanilla+ Features hooks the head of `computeResult` and has to see every change of the inputs. Temper comes in right after it.
   Versions before 1.3.2 cleanse and take scrap by themselves, before Temper is asked. The same holds for the anvil and the
@@ -216,6 +222,8 @@ Tax Free Levels
 Item types
 - What bows, crossbows and animals' armour take on top is in the enchantment tags `temper:on_bows`, `temper:on_crossbows` and
   `temper:on_animal_armor`, so data packs can add to it. `temper:animal_armor` lists the armour.
+- Infinity without arrows answers the game's own question for what a player has to shoot (`Player.getProjectile`), which the
+  client asks before drawing and the server before shooting. So whatever is carried comes first, and creatures aren't asked.
 - Quick Charge takes the same share off drawing a bow as off loading a crossbow. Only players draw faster; creatures keep
   their own rhythm.
 - Frost Walker, Soul Speed and Depth Strider only work on feet in the game's data. Their definitions get the body slot as a world loads,

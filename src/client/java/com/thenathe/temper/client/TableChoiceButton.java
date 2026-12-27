@@ -1,7 +1,12 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentDescriptions;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.curse.CursePurchase;
+import com.thenathe.temper.station.CurseCleanser;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import com.thenathe.temper.table.BookFeeding;
 import com.thenathe.temper.table.TableChoice;
@@ -42,7 +47,7 @@ final class TableChoiceButton extends Button {
 
     private static final int NAME_COLOR = 0xFFF2E9FF;
     private static final int DISABLED_NAME_COLOR = 0xFF9A90A8;
-    private static final int CURSE_COLOR = 0xFFFF6B6B;
+    static final int CURSE_COLOR = 0xFFFF6B6B;
     private static final int BOOKS_COLOR = 0xFFFFC94D;
     private static final int LEVELS_COLOR = 0xFF80FF20;
     private static final int SHORT_COLOR = 0xFFFF6060;
@@ -50,6 +55,7 @@ final class TableChoiceButton extends Button {
     private static final int ICON_SIZE = 7;
     private static final int TEXT_Y = 4;
     private static final int GAP = 3;
+    static final int TEXT_X = GAP + 1;
 
     private final TableChoice choice;
     private final int booksPresent;
@@ -99,9 +105,15 @@ final class TableChoiceButton extends Button {
             lines.add(Component.translatable("temper.table.locked").withStyle(ChatFormatting.RED));
             return CommonComponents.joinLines(lines);
         }
-        lines.add(name.copy().withStyle(ChatFormatting.WHITE));
-        int level = EnchantmentNames.levelOn(item, choice.enchantment());
-        EnchantmentTooltips.descriptions(item, choice.enchantment(), level).forEach(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
+        boolean curseForSale = isCurseForSale(item, choice);
+        lines.add(name.copy().withStyle(curseForSale ? ChatFormatting.RED : ChatFormatting.WHITE));
+        if (curseForSale) {
+            lines.addAll(curseTerms(item, choice.enchantment()));
+        } else {
+            int level = EnchantmentNames.levelOn(item, choice.enchantment());
+            EnchantmentTooltips.descriptions(item, choice.enchantment(), level)
+                    .forEach(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
+        }
         switch (choice.status()) {
             case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
             case RESTING -> lines.add(Component.translatable(isSwitchedOff(item, choice.enchantment()) ? "temper.table.switched_off" : "temper.table.resting")
@@ -127,7 +139,7 @@ final class TableChoiceButton extends Button {
                         .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
         }
-        if (EnchantmentTooltips.mayHintAtDescriptions()) {
+        if (!curseForSale && EnchantmentTooltips.mayHintAtDescriptions()) {
             lines.add(EnchantmentTooltips.descriptionsHint());
         }
         return CommonComponents.joinLines(lines);
@@ -135,6 +147,23 @@ final class TableChoiceButton extends Button {
 
     private static boolean isSwitchedOff(ItemStack item, Holder<Enchantment> enchantment) {
         return enchantment.unwrapKey().filter(RestingEnchantments.on(item)::isSwitchedOff).isPresent();
+    }
+
+    static boolean isCurseForSale(ItemStack item, TableChoice choice) {
+        return CursePurchase.sells(item, choice.enchantment()) && !isOnItem(choice);
+    }
+
+    /** Always in full, without a key to hold: nobody should buy a curse without having read what it does. */
+    private static List<Component> curseTerms(ItemStack item, Holder<Enchantment> curse) {
+        List<Component> lines = new ArrayList<>(EnchantmentDescriptions.of(item, curse, 0));
+        lines.add(Component.translatable("temper.table.curse.alone").withStyle(ChatFormatting.GRAY));
+        if (TemperConfig.get(Settings.PINNACLE)) {
+            lines.add(Component.translatable("temper.table.curse.upgrades").withStyle(ChatFormatting.GRAY));
+        }
+        if (CurseCleanser.isOn()) {
+            lines.add(Component.translatable("temper.table.bargain.lifting").withStyle(ChatFormatting.GRAY));
+        }
+        return lines;
     }
 
     /** Only buying takes lapis lazuli as well. */
@@ -187,8 +216,9 @@ final class TableChoiceButton extends Button {
             }
         }
 
-        int left = getX() + GAP + 1;
-        graphics.enableScissor(left, getY(), right, getY() + height);
+        int left = getX() + TEXT_X;
+        // One pixel from the costs is enough for a long name.
+        graphics.enableScissor(left, getY(), right + GAP - 1, getY() + height);
         graphics.text(font, getMessage(), left, getY() + TEXT_Y, nameColor(), active);
         graphics.disableScissor();
     }

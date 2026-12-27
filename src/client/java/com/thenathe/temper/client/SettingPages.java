@@ -2,6 +2,7 @@ package com.thenathe.temper.client;
 
 import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -14,7 +15,7 @@ enum SettingPages {
             group("books", Settings.NO_ANVIL_BOOKS, Settings.FEED_BOOKS, Settings.FEED_BOOKS_PERCENT, Settings.FEED_BOOKS_COMMON_PERCENT),
             group("moving", Settings.TRANSFER_ENCHANTMENTS, Settings.TRANSFER_PRICE_PERCENT)),
     LEVELLING(
-            group("progress", Settings.PROGRESS_SOURCE, Settings.ALWAYS_SHOW_PROGRESS, Settings.ITEM_HISTORY),
+            group("progress", Settings.PROGRESS_SOURCE, Settings.LEVELING_COST_PERCENT, Settings.ALWAYS_SHOW_PROGRESS, Settings.ITEM_HISTORY),
             group("gold", Settings.GOLD_LEVELS_FASTER, Settings.GOLD_LEVELING_SPEED, Settings.GILDED_UPGRADE),
             group("swapping", Settings.SWAPPABLE_ENCHANTMENTS, Settings.DISABLE_ENCHANTMENTS)),
     DURABILITY(
@@ -40,6 +41,7 @@ enum SettingPages {
             named("armor", "pinnacle.", "fire_protection", "blast_protection", "projectile_protection", "feather_falling", "respiration",
                     "aqua_affinity", "depth_strider", "frost_walker", "soul_speed", "swift_sneak", "thorns"),
             named("tools", "pinnacle.", "efficiency", "lure", "luck_of_the_sea"),
+            group("auto_smelt", BehaviourPinnacles.AUTO_SMELT_FORTUNE, Settings.AUTO_SMELT_FORTUNE_PERCENT),
             folded("numbers", Settings.PINNACLE_BEHEADING_PERCENT, Settings.PINNACLE_DENSITY_FLOOR, Settings.FIRE_PROTECTION_LAVA_SECONDS,
                     Settings.FIRE_PROTECTION_LAVA_COOLDOWN, Settings.FROST_WALKER_CRUST_SECONDS)),
     ENCHANTMENTS(
@@ -50,8 +52,8 @@ enum SettingPages {
             named("wings", "enchantment.", "cushion", "swiftness"),
             group("swiftness", Settings.SWIFTNESS_ON_ELYTRA, Settings.SWIFTNESS_ON_ANIMAL_ARMOR)),
     CURSES(
-            group("bargains", Settings.CURSED_BARGAINS, Settings.CURSED_PRICE_PERCENT, Settings.CURSED_LOOT_PERCENT, Settings.CURSED_NAMES_RED,
-                    Settings.CURSE_CLEANSER),
+            group("bargains", Settings.CURSED_BARGAINS, Settings.CURSED_PRICE_PERCENT, Settings.CURSE_PURCHASE, Settings.CURSE_PRICE_LEVELS,
+                    Settings.CURSED_LOOT_PERCENT, Settings.CURSED_NAMES_RED, Settings.CURSE_CLEANSER),
             named("curses", "enchantment.", "brittle", "weight", "hunger", "recklessness", "refusal", "vampiric"),
             folded("numbers", Settings.CURSE_VANISHING_PROGRESS_PERCENT, Settings.CURSE_WEIGHT_SLOWDOWN_PERCENT,
                     Settings.CURSE_WEIGHT_KNOCKBACK_PERCENT, Settings.CURSE_HUNGER_MINING_PERCENT, Settings.CURSE_HUNGER_EXHAUSTION,
@@ -59,7 +61,7 @@ enum SettingPages {
     ITEMS(
             group("weapons", Settings.SWORD_ENCHANTMENTS_ON_AXES, Settings.SWORD_ENCHANTMENTS_ON_SPEARS, Settings.SWORD_ENCHANTMENTS_ON_TRIDENTS,
                     Settings.SWORD_ENCHANTMENTS_ON_MACES, Settings.BLUNTED_MACES),
-            group("ranged", Settings.SHARED_RANGED_ENCHANTMENTS, Settings.MENDING_WITH_INFINITY),
+            group("ranged", Settings.SHARED_RANGED_ENCHANTMENTS, Settings.MENDING_WITH_INFINITY, Settings.INFINITY_NEEDS_NO_ARROW),
             group("tridents", Settings.LOYALTY_RETURNS_FROM_VOID, Settings.LOYALTY_RETURNS_TO_SLOT, Settings.IMPALING_HURTS_WET_TARGETS),
             group("armor", Settings.ANIMAL_ARMOR_ENCHANTMENTS, Settings.WOLF_ARMOR_NEVER_WEARS, Settings.FEATHER_FALLING_SPARES_FARMLAND)),
     LOOT(

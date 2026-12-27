@@ -5,6 +5,7 @@ import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.enchantment.CustomEnchantments;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -39,6 +40,9 @@ public final class BehaviourPinnacles {
             return TemperConfig.get(setting) && items.test(item);
         }
     }
+
+    /** Stands in for a switch {@code pinnacle.auto_smelt}, since without it there is nothing for Auto-Smelt to go up to. */
+    public static final Setting<Boolean> AUTO_SMELT_FORTUNE = Setting.flag("auto_smelt_fortune", false);
 
     /** In the order they were added. An enchantment can have several, for different items. */
     private static final Map<ResourceKey<Enchantment>, List<Behaviour>> BY_ENCHANTMENT = new LinkedHashMap<>();
@@ -80,6 +84,7 @@ public final class BehaviourPinnacles {
         add(Enchantments.EFFICIENCY);
         add(Enchantments.LURE);
         add(Enchantments.LUCK_OF_THE_SEA);
+        add("auto_smelt", CustomEnchantments.AUTO_SMELT.key(), AUTO_SMELT_FORTUNE, item -> true, false);
     }
 
     private BehaviourPinnacles() {
@@ -95,17 +100,22 @@ public final class BehaviourPinnacles {
     }
 
     private static void add(ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items) {
-        add(enchantment.identifier().getPath(), enchantment, items, false);
+        String name = enchantment.identifier().getPath();
+        add(name, enchantment, switchFor(name), items, false);
     }
 
     /** One with a name and a switch of its own, {@code pinnacle.<name>}, which the enchantment is then shown under. */
     private static void addNamed(String name, ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items) {
-        add(name, enchantment, items, true);
+        add(name, enchantment, switchFor(name), items, true);
     }
 
-    private static void add(String name, ResourceKey<Enchantment> enchantment, Predicate<ItemInstance> items, boolean renames) {
+    private static Setting<Boolean> switchFor(String name) {
+        return Setting.flag("pinnacle." + name, true);
+    }
+
+    private static void add(String name, ResourceKey<Enchantment> enchantment, Setting<Boolean> setting, Predicate<ItemInstance> items, boolean renames) {
         BY_ENCHANTMENT.computeIfAbsent(enchantment, key -> new ArrayList<>())
-                .add(new Behaviour(name, Setting.flag("pinnacle." + name, true), items, renames));
+                .add(new Behaviour(name, setting, items, renames));
     }
 
     private static List<Behaviour> of(Holder<Enchantment> enchantment) {

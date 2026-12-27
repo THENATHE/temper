@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -50,7 +51,13 @@ public final class WiderEnchantments {
     }
 
     private static boolean isForAnimalArmor(ItemStack stack, Holder<Enchantment> enchantment) {
-        return TemperConfig.get(Settings.ANIMAL_ARMOR_ENCHANTMENTS) && stack.is(TemperTags.ANIMAL_ARMOR) && enchantment.is(TemperTags.ON_ANIMAL_ARMOR);
+        return TemperConfig.get(Settings.ANIMAL_ARMOR_ENCHANTMENTS) && stack.is(TemperTags.ANIMAL_ARMOR) && enchantment.is(TemperTags.ON_ANIMAL_ARMOR)
+                && !freezesTheWearersWater(stack, enchantment);
+    }
+
+    /** A nautilus lives in the water that Frost Walker would turn to ice. */
+    public static boolean freezesTheWearersWater(ItemInstance stack, Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.FROST_WALKER) && stack.is(TemperTags.NAUTILUS_ARMOR);
     }
 
     /** A chestplate that another mod joined an elytra to can have what only the elytra could. */

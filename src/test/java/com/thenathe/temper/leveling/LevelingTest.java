@@ -18,6 +18,10 @@ class LevelingTest {
         assertEquals(20, Leveling.itemFactor(2031));
         assertEquals(20 * 47, Leveling.pointsNeeded(20, 47));
         assertEquals(1, Leveling.pointsNeeded(0, 0));
+        assertEquals(1410, Leveling.scaled(940, 100));
+        assertEquals(2, Leveling.scaled(1, 100));
+        assertEquals(945, Leveling.scaled(940, 67));
+        assertEquals(1, Leveling.scaled(1, 10));
     }
 
     @Test
