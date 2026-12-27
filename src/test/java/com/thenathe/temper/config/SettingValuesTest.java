@@ -32,6 +32,17 @@ class SettingValuesTest {
     }
 
     @Test
+    void aCurseCostsTenLevelsUnlessSetOtherwise() {
+        assertTrue(SettingValues.DEFAULTS.get(Settings.CURSE_PURCHASE));
+        assertEquals(10, SettingValues.DEFAULTS.get(Settings.CURSE_PRICE_LEVELS));
+        List<String> problems = new ArrayList<>();
+        assertEquals(0, SettingValues.read(json("{\"curse_price_levels\": 0}"), problems).get(Settings.CURSE_PRICE_LEVELS));
+        assertTrue(problems.isEmpty());
+        SettingValues.read(json("{\"curse_price_levels\": -1}"), problems);
+        assertEquals(1, problems.size());
+    }
+
+    @Test
     void oneBadValueDoesntSpoilTheOthers() {
         List<String> problems = new ArrayList<>();
         SettingValues values = SettingValues.read(json("""

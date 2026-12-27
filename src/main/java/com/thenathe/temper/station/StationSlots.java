@@ -1,7 +1,6 @@
 package com.thenathe.temper.station;
 
 import java.util.Optional;
-import java.util.function.Predicate;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -9,38 +8,31 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LevelEvent;
 
-/** Slots that also know Temper's uses of a workplace and leave everything else to the slots they stand in for. */
+/** Slots that also know Temper's uses of a grindstone and leave everything else to the slots they stand in for. */
 public final class StationSlots {
     private StationSlots() {
     }
 
-    /** Takes what the original takes, and whatever {@code accepted} says. */
-    public static Slot input(Slot original, Predicate<ItemStack> accepted) {
-        return new Input(original, accepted);
-    }
-
     public static Slot grindstoneInput(Slot original) {
-        return input(original, GrindstoneJob::usesUp);
+        return new GrindstoneInput(original);
     }
 
     public static Slot grindstoneResult(Slot original, Container inputs, ContainerLevelAccess access) {
         return new GrindstoneResult(original, inputs, access);
     }
 
-    private static class Input extends Slot {
+    private static class GrindstoneInput extends Slot {
         private final Slot original;
-        private final Predicate<ItemStack> accepted;
 
-        Input(Slot original, Predicate<ItemStack> accepted) {
+        GrindstoneInput(Slot original) {
             super(original.container, original.getContainerSlot(), original.x, original.y, original.getSection());
             this.original = original;
-            this.accepted = accepted;
             index = original.index;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return accepted.test(stack) || original.mayPlace(stack);
+            return GrindstoneJob.usesUp(stack) || original.mayPlace(stack);
         }
     }
 

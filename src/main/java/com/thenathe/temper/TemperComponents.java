@@ -45,7 +45,10 @@ public final class TemperComponents {
     public static final DataComponentType<Unit> PINNACLE_PREVIEW = register("pinnacle_preview", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 
-    /** On an item whose curse was taken for a lower price at the table. Lifting it doesn't give an echo shard, or they would be all but free. */
+    /**
+     * Up to 0.4.1, on an item whose curse was taken for a lower price at the table. It means nothing any more and isn't put on
+     * anything, but items that have it couldn't be read without it. It goes when the curse does.
+     */
     public static final DataComponentType<Unit> BARGAINED_CURSE = register("bargained_curse", builder -> builder
             .persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 

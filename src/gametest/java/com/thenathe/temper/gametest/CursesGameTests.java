@@ -1,5 +1,6 @@
 package com.thenathe.temper.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.thenathe.temper.ItemNames;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
@@ -33,11 +34,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EnchantmentTags;
-import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
@@ -424,27 +426,47 @@ public class CursesGameTests {
         helper.succeed();
     }
 
-    /** Lapis and amethyst would otherwise turn into any number of echo shards. */
+    /** As the game would read it from a world last played with Temper 0.4.1 or older. */
+    private static ItemStack markedByAnOlderVersion(Bench bench, String item, String curse) {
+        try {
+            var tag = TagParser.parseCompoundFully("{id:\"" + item + "\",count:1,components:{\"minecraft:enchantments\":{\"" + curse
+                    + "\":1,\"minecraft:unbreaking\":2},\"minecraft:repair_cost\":3,\"temper:bargained_curse\":{}}}");
+            return ItemStack.CODEC.parse(bench.helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
+        } catch (CommandSyntaxException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
     @GameTest
-    public void aBargainedCurseLeavesNoEchoShard(GameTestHelper helper) {
+    public void everyCurseLeavesAnEchoShard(GameTestHelper helper) {
         helper.setBlock(WORKPLACE, Blocks.GRINDSTONE);
         try (Bench bench = new Bench(helper)) {
-            var registries = helper.getLevel().registryAccess();
             ItemStack bargained = new ItemStack(Items.IRON_SWORD);
-            CurseBargain.seal(bargained, registries, bench.player.getRandom());
-            ItemStack cleansed = bench.pickUp(CurseCleanserGameTests.grindstone(bench, bargained.copy(), new ItemStack(Items.AMETHYST_SHARD)), 2);
+            CurseBargain.seal(bargained, helper.getLevel().registryAccess(), bench.player.getRandom());
+            bench.equal(curses(bargained).size(), 1, "curses from a bargain");
+            bench.isTrue(!bargained.has(TemperComponents.BARGAINED_CURSE), "a bargain shouldn't leave its old mark any more");
+            ItemStack cleansed = bench.pickUp(CurseCleanserGameTests.grindstone(bench, bargained, new ItemStack(Items.AMETHYST_SHARD)), 2);
             bench.isTrue(cleansed.is(Items.IRON_SWORD) && cleansed.getComponentsPatch().isEmpty(), "the sword should be as new: " + cleansed.getComponentsPatch());
-            bench.equal(CurseCleanserGameTests.count(bench, Items.ECHO_SHARD), 0, "echo shards");
+            bench.equal(CurseCleanserGameTests.count(bench, Items.ECHO_SHARD), 1, "echo shards for a bargained curse");
 
-            ItemStack vanishing = bench.item(Items.IRON_SWORD, Enchantments.VANISHING_CURSE, 1);
-            vanishing.set(TemperComponents.BARGAINED_CURSE, Unit.INSTANCE);
-            ItemStack merged = bench.pickUp(CurseCleanserGameTests.grindstone(bench, new ItemStack(Items.IRON_SWORD), vanishing.copy()), 2);
-            bench.isTrue(CurseBargain.isBargained(merged), "the mark should go where the curse goes in a grindstone");
-            ItemStack crafted = RepairItemRecipe.INSTANCE.assemble(CraftingInput.of(2, 1, List.of(new ItemStack(Items.IRON_SWORD), vanishing.copy())));
-            bench.isTrue(CurseBargain.isBargained(crafted), "and in crafting");
-            helper.setBlock(WORKPLACE, Blocks.ANVIL);
-            bench.isTrue(CurseBargain.isBargained(WorkshopGameTests.anvil(bench, new ItemStack(Items.IRON_SWORD), vanishing.copy()).getSlot(2).getItem()),
-                    "and in an anvil");
+            ItemStack marked = markedByAnOlderVersion(bench, "minecraft:iron_sword", "minecraft:vanishing_curse");
+            bench.isTrue(marked.has(TemperComponents.BARGAINED_CURSE), "the old mark should still be read");
+            bench.equal(bench.level(marked, Enchantments.VANISHING_CURSE), 1, "Curse of Vanishing on the old sword");
+            cleansed = bench.pickUp(CurseCleanserGameTests.grindstone(bench, marked, new ItemStack(Items.AMETHYST_SHARD)), 2);
+            ItemStack expected = bench.item(Items.IRON_SWORD, Enchantments.UNBREAKING, 2);
+            expected.set(DataComponents.REPAIR_COST, 3);
+            bench.isTrue(ItemStack.matches(cleansed, expected), "only the curse and the mark should go: " + cleansed.getComponentsPatch());
+            bench.equal(CurseCleanserGameTests.count(bench, Items.ECHO_SHARD), 1, "echo shards for a curse with the old mark");
+
+            bench.player.getInventory().clearContent();
+            bench.player.setItemSlot(EquipmentSlot.HEAD, markedByAnOlderVersion(bench, "minecraft:iron_helmet", "minecraft:binding_curse"));
+            bench.hold(new ItemStack(Items.AMETHYST_SHARD));
+            bench.isTrue(useOnGrindstone(bench).consumesAction(), "a click with an old helmet on should count");
+            ItemStack helmet = bench.player.getItemBySlot(EquipmentSlot.HEAD);
+            bench.isTrue(curses(helmet).isEmpty() && bench.level(helmet, Enchantments.UNBREAKING) == 2, "only the curse should go: " + helmet.getComponentsPatch());
+            bench.isTrue(!helmet.has(TemperComponents.BARGAINED_CURSE), "the mark should go with the curse");
+            bench.equal(CurseCleanserGameTests.count(bench, Items.ECHO_SHARD), 1, "echo shards for a worn piece with the old mark");
+            bench.equal(CurseCleanserGameTests.count(bench, Items.AMETHYST_SHARD), 0, "amethyst left");
         }
         helper.succeed();
     }

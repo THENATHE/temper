@@ -2,7 +2,6 @@ package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.history.HistoryKeeper;
 import net.minecraft.world.inventory.GrindstoneMenu;
@@ -18,7 +17,6 @@ public abstract class CursedGrindstoneMixin {
             return ItemStack.EMPTY;
         }
         ItemStack result = original.call(input, additional);
-        CurseBargain.passOn(input, additional, result);
         if (result.getDamageValue() < input.getDamageValue()) {
             HistoryKeeper.noteRepair(result);
         }

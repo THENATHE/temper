@@ -34,7 +34,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
-import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -484,10 +483,9 @@ public class VanillaPlusGameTests {
                 bench.isTrue(ItemStack.matches(stack, expected), "the joined item after scrap: " + stack.getComponentsPatch());
             }
 
-            ItemStack cleansed = bench.pickUp(CurseCleanserGameTests.smithing(bench, scrapped, new ItemStack(Items.AMETHYST_SHARD)), SmithingMenu.RESULT_SLOT);
-            ItemStack cleansedInGrindstone = bench.pickUp(
-                    CurseCleanserGameTests.grindstone(bench, scrappedBelow, new ItemStack(Items.AMETHYST_SHARD)), 2);
-            bench.isTrue(ItemStack.matches(cleansed, cleansedInGrindstone), "both workplaces should lift curses alike: " + cleansed.getComponentsPatch());
+            ItemStack cleansed = bench.pickUp(CurseCleanserGameTests.grindstone(bench, scrapped, new ItemStack(Items.AMETHYST_SHARD)), 2);
+            ItemStack cleansedBelow = bench.pickUp(CurseCleanserGameTests.grindstone(bench, new ItemStack(Items.AMETHYST_SHARD), scrappedBelow), 2);
+            bench.isTrue(ItemStack.matches(cleansed, cleansedBelow), "either order should lift curses alike: " + cleansed.getComponentsPatch());
             bench.equal(bench.level(cleansed, Enchantments.BINDING_CURSE), 0, "Curse of Binding");
 
             AnvilMenu menu = anvil(bench, cleansed, new ItemStack(Items.DIAMOND, 2));

@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -96,7 +97,14 @@ final class TemperTableScreen extends AbstractContainerScreen<TemperTableMenu> {
         }
         LinearLayout rows = LinearLayout.vertical();
         List<Holder<Enchantment>> curses = bargaining ? menu.possibleCurses() : List.of();
+        boolean curseHeading = false;
         for (TableChoice choice : shown) {
+            if (!curseHeading && TableChoiceButton.isCurseForSale(shownFor, choice)) {
+                Component heading = Component.translatable("temper.table.curses").withColor(TableChoiceButton.CURSE_COLOR);
+                rows.addChild(new StringWidget(TableChoiceButton.WIDTH - TableChoiceButton.TEXT_X, TableChoiceButton.HEIGHT, heading, font),
+                        settings -> settings.paddingLeft(TableChoiceButton.TEXT_X));
+                curseHeading = true;
+            }
             rows.addChild(new TableChoiceButton(shownFor, choice, menu.surroundings().books(), menu.isTransferring(), button -> choose(choice), curses));
         }
         list = new ScrollableLayout(minecraft, rows, LIST_HEIGHT, AbstractScrollArea.defaultSettings(TableChoiceButton.HEIGHT), SCROLLBAR_SPACING,

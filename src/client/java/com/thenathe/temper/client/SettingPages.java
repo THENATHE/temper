@@ -50,8 +50,8 @@ enum SettingPages {
             named("wings", "enchantment.", "cushion", "swiftness"),
             group("swiftness", Settings.SWIFTNESS_ON_ELYTRA, Settings.SWIFTNESS_ON_ANIMAL_ARMOR)),
     CURSES(
-            group("bargains", Settings.CURSED_BARGAINS, Settings.CURSED_PRICE_PERCENT, Settings.CURSED_LOOT_PERCENT, Settings.CURSED_NAMES_RED,
-                    Settings.CURSE_CLEANSER),
+            group("bargains", Settings.CURSED_BARGAINS, Settings.CURSED_PRICE_PERCENT, Settings.CURSE_PURCHASE, Settings.CURSE_PRICE_LEVELS,
+                    Settings.CURSED_LOOT_PERCENT, Settings.CURSED_NAMES_RED, Settings.CURSE_CLEANSER),
             named("curses", "enchantment.", "brittle", "weight", "hunger", "recklessness", "refusal", "vampiric"),
             folded("numbers", Settings.CURSE_VANISHING_PROGRESS_PERCENT, Settings.CURSE_WEIGHT_SLOWDOWN_PERCENT,
                     Settings.CURSE_WEIGHT_KNOCKBACK_PERCENT, Settings.CURSE_HUNGER_MINING_PERCENT, Settings.CURSE_HUNGER_EXHAUSTION,

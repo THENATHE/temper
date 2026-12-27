@@ -49,7 +49,7 @@ public final class Settings {
     /** An item and netherite scrap, for free in a grindstone and for levels in an anvil. */
     public static final Setting<Boolean> SCRAP_CLEARS_COST = Setting.flag("scrap_clears_cost", true);
     public static final Setting<Integer> SCRAP_ANVIL_COST = Setting.number("scrap_anvil_cost", 1, 0, 39);
-    /** A cursed item and an amethyst shard in a grindstone or a smithing table. */
+    /** A cursed item and an amethyst shard in a grindstone, or a shard used on one for armour that can't come off. */
     public static final Setting<Boolean> CURSE_CLEANSER = Setting.flag("curse_cleanser", true);
 
     public static final Setting<Boolean> PINNACLE = Setting.flag("pinnacle", true).onWorldLoad();
@@ -94,6 +94,9 @@ public final class Settings {
     public static final Setting<Integer> CURSED_LOOT_PERCENT = Setting.number("cursed_loot_percent", 20, 0, 100);
     /** What an enchantment costs at the table when a curse comes with it. */
     public static final Setting<Integer> CURSED_PRICE_PERCENT = Setting.number("cursed_price_percent", 50, 0, 100);
+    /** Whether the table also sells a curse by itself, of the player's choice. Needs {@link #CURSED_BARGAINS}. */
+    public static final Setting<Boolean> CURSE_PURCHASE = Setting.flag("curse_purchase", true);
+    public static final Setting<Integer> CURSE_PRICE_LEVELS = Setting.number("curse_price_levels", 10, 0, 1000);
     public static final Setting<Integer> CURSE_VANISHING_PROGRESS_PERCENT = Setting.number("curse_vanishing_progress_percent", 25, 0, 1000);
     public static final Setting<Integer> CURSE_WEIGHT_SLOWDOWN_PERCENT = Setting.number("curse_weight_slowdown_percent", 5, 0, 25);
     public static final Setting<Integer> CURSE_WEIGHT_KNOCKBACK_PERCENT = Setting.number("curse_weight_knockback_percent", 15, 0, 100);
@@ -173,7 +176,8 @@ public final class Settings {
             PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
             FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS,
             SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR,
-            CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_VANISHING_PROGRESS_PERCENT,
+            CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_PURCHASE, CURSE_PRICE_LEVELS,
+            CURSE_VANISHING_PROGRESS_PERCENT,
             CURSE_WEIGHT_SLOWDOWN_PERCENT, CURSE_WEIGHT_KNOCKBACK_PERCENT, CURSE_HUNGER_MINING_PERCENT, CURSE_HUNGER_EXHAUSTION,
             CURSE_RECKLESSNESS_PERCENT, CURSE_VAMPIRIC_HEALTH, CURSE_VAMPIRIC_HEAL_PERCENT,
             STRUCTURE_SHELF_BOOKS, STRUCTURE_SHELF_BOOKS_PERCENT, END_CITY_TEMPLATES, WANDERING_TRADER_BOOKS, MASTER_VILLAGER_BOOKS,

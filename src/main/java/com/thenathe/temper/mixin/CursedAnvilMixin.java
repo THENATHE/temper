@@ -1,6 +1,5 @@
 package com.thenathe.temper.mixin;
 
-import com.thenathe.temper.curse.CurseBargain;
 import com.thenathe.temper.curse.Curses;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -31,18 +30,12 @@ public abstract class CursedAnvilMixin extends ItemCombinerMenu {
     }
 
     @Inject(method = "createResult", at = @At("RETURN"))
-    private void temper$combineCursed(CallbackInfo callback) {
+    private void temper$refuseCombining(CallbackInfo callback) {
         ItemStack input = inputSlots.getItem(0);
-        ItemStack addition = inputSlots.getItem(1);
-        ItemStack result = resultSlots.getItem(0);
-        if (result.isEmpty() || !ItemStack.isSameItem(input, addition)) {
-            return;
-        }
-        if (input.isDamageableItem() && Curses.refusesRepair(input)) {
+        boolean combines = !resultSlots.getItem(0).isEmpty() && ItemStack.isSameItem(input, inputSlots.getItem(1));
+        if (combines && input.isDamageableItem() && Curses.refusesRepair(input)) {
             resultSlots.setItem(0, ItemStack.EMPTY);
             cost.set(0);
-        } else {
-            CurseBargain.passOn(input, addition, result);
         }
     }
 }

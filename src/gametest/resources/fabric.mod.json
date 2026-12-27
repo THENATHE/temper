@@ -10,6 +10,7 @@
         "fabric-gametest": [
             "com.thenathe.temper.gametest.BookGameTests",
             "com.thenathe.temper.gametest.CurseCleanserGameTests",
+            "com.thenathe.temper.gametest.CursePurchaseGameTests",
             "com.thenathe.temper.gametest.CursesGameTests",
             "com.thenathe.temper.gametest.CustomEnchantmentGameTests",
             "com.thenathe.temper.gametest.BehaviourPinnacleGameTests",

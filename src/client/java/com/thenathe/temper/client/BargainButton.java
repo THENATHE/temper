@@ -3,6 +3,7 @@ package com.thenathe.temper.client;
 import com.thenathe.temper.EnchantmentDescriptions;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
+import com.thenathe.temper.station.CurseCleanser;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,9 @@ final class BargainButton extends Button {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("temper.table.bargain.offer", TemperConfig.get(Settings.CURSED_PRICE_PERCENT)));
         possible.forEach(curse -> lines.add(describe(curse)));
-        lines.add(Component.translatable("temper.table.bargain.lifting").withStyle(ChatFormatting.GRAY));
+        if (CurseCleanser.isOn()) {
+            lines.add(Component.translatable("temper.table.bargain.lifting").withStyle(ChatFormatting.GRAY));
+        }
         return CommonComponents.joinLines(lines);
     }
 

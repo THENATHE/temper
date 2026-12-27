@@ -202,6 +202,7 @@ public final class TemperQa implements FabricClientGameTest {
         shot("02-table-bought");
         close();
         bargain(table);
+        buyCurse(table);
 
         String progress = "temper:progress={points:{\"minecraft:sharpness\":300,\"minecraft:looting\":90,\"minecraft:unbreaking\":500}}";
         give("hotbar.0", "diamond_sword[enchantments={sharpness:3,looting:2,unbreaking:2,mending:1}," + progress + "]");
@@ -266,7 +267,7 @@ public final class TemperQa implements FabricClientGameTest {
                 tooltip(slotOf(4)));
         shot("12-upgraded");
         close();
-        cleanse(smithing, anvil);
+        cleanse(table.offset(3, 0, 0), anvil);
         repairs(table, anvil);
         swap();
         showBars();
@@ -363,24 +364,79 @@ public final class TemperQa implements FabricClientGameTest {
         close();
     }
 
-    private void cleanse(BlockPos smithing, BlockPos anvil) {
+    /** One curse of the player's choice, by itself. */
+    private void buyCurse(BlockPos table) {
+        command("experience set @p 60 levels");
+        give("hotbar.0", "diamond_chestplate");
+        give("hotbar.1", "lapis_lazuli 12");
+        use(table);
+        move(0, 0);
+        move(1, 1);
+        context.getInput().setCursorPos(5, 5);
+        shot("02-curses-top");
+        scrollTo("Weight");
+        shot("02-curses-list");
+        pointAt("Weight");
+        shot("02-curses-row");
+        int before = context.computeOnClient(client -> client.player.experienceLevel);
+        press("Weight");
+        int levels = context.computeOnClient(client -> client.player.experienceLevel);
+        check("the chosen curse goes on alone", inSlot(0).getEnchantments().size() == 1
+                && tooltip(0).stream().anyMatch(line -> line.contains("Weight")), tooltip(0));
+        check("for ten levels and one lapis lazuli", levels == before - 10 && inSlot(1).getCount() == 11, before + " to " + levels + ", " + inSlot(1));
+        hover(0, 210, 186);
+        shot("02-curses-bought");
+        press("Brittle");
+        scrollTo("Refusal");
+        pointAt("Refusal");
+        shot("02-curses-excluded");
+        close();
+        command("experience set @p 60 levels");
+        command("clear @p");
+    }
+
+    /** Turns the wheel over the table's list until the row is in full view. */
+    private void scrollTo(String label) {
+        double[] list = context.computeOnClient(client -> {
+            double scale = client.getWindow().getGuiScale();
+            return new double[] {(client.getWindow().getGuiScaledWidth() / 2.0 + 10) * scale, ((client.getWindow().getGuiScaledHeight() - 186) / 2.0 + 60) * scale};
+        });
+        context.getInput().setCursorPos(list[0], list[1]);
+        for (int turns = 0; turns < 40; turns++) {
+            boolean inView = context.computeOnClient(client -> {
+                Button button = find(client.gui.screen(), label);
+                int top = (client.getWindow().getGuiScaledHeight() - 186) / 2 + 17;
+                return button.getY() >= top && button.getY() + button.getHeight() <= top + 80;
+            });
+            if (inView) {
+                return;
+            }
+            context.getInput().scroll(-1);
+            context.waitTicks(1);
+        }
+        check("the list scrolls to " + label, false, "");
+    }
+
+    private void cleanse(BlockPos grindstone, BlockPos anvil) {
         give("hotbar.6", "diamond_chestplate[enchantments={protection:3,binding_curse:1},repair_cost=7]");
         give("hotbar.7", "amethyst_shard 2");
         give("hotbar.8", "netherite_scrap 2");
-        use(smithing);
-        move(6, 1);
-        move(7, 2);
+        command("setblock " + at(grindstone) + " grindstone[face=floor]");
+        use(grindstone);
+        move(6, 0);
+        move(7, 1);
         context.getInput().setCursorPos(5, 5);
-        check("the smithing table shows the item without its curse", inSlot(3).getEnchantments().size() == 1, tooltip(3));
-        shot("12-cleanser-smithing");
-        click(3, ContainerInput.PICKUP);
+        check("the grindstone shows the item without its curse", inSlot(2).getEnchantments().size() == 1, tooltip(2));
+        shot("12-cleanser-grindstone");
+        click(2, ContainerInput.PICKUP);
         click(slotOf(6), ContainerInput.PICKUP);
-        check("one shard is used up", inSlot(2).getCount() == 1 && inSlot(1).isEmpty(), inSlot(2));
+        check("one shard is used up", inSlot(1).getCount() == 1 && inSlot(0).isEmpty(), inSlot(1));
         // It goes into the first free slot. If that was the one the chestplate came from, putting that back picked it up.
         click(slotOf(7), ContainerInput.PICKUP);
         int echoShards = context.computeOnClient(client -> client.player.getInventory().countItem(Items.ECHO_SHARD));
         check("and an echo shard comes back", echoShards == 1, echoShards);
         close();
+        command("setblock " + at(grindstone) + " air");
 
         use(anvil);
         int before = context.computeOnClient(client -> client.player.experienceLevel);
