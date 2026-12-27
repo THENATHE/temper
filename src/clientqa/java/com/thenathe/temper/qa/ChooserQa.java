@@ -112,6 +112,7 @@ final class ChooserQa {
         context.waitTicks(3);
         qa.check("the setting switches it off", nameColors(0).equals("[light_purple]"), nameColors(0));
         qa.command("temper settings pinnacle_names_rainbow true");
+        qa.command("temper settings pinnacle_per_item 0");
         context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
     }
 
@@ -340,7 +341,6 @@ final class ChooserQa {
         qa.shot("c36-creative-back");
         qa.close();
         qa.command("gamemode survival @a");
-        qa.command("temper settings swappable_enchantments false");
     }
 
     private void joinedElytra() {
@@ -364,6 +364,19 @@ final class ChooserQa {
         ItemStack joined = context.computeOnClient(client -> client.player.getMainHandItem().copy());
         qa.check("a chestplate with an elytra can be changed", resting(0).switchedOff().size() == 1
                 && joined.has(net.minecraft.core.component.DataComponents.GLIDER), joined.getComponentsPatch());
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        qa.hover(qa.slotOf(0), 176, 166);
+        List<String> lines = qa.tooltip(qa.slotOf(0));
+        List<String> onElytra = lines.subList(Math.max(0, lines.indexOf("On the elytra:")), lines.size());
+        qa.check("the tooltip lists what is on the elytra", Stream.of("Swiftness II", "Unbreaking II")
+                .allMatch(name -> onElytra.stream().anyMatch(line -> line.startsWith(name))) && lines.contains("On the elytra:"), lines);
+        qa.shot("c41-joined-elytra-tooltip");
+        context.getInput().holdKey(InputConstants.KEY_LALT);
+        context.waitTicks(3);
+        qa.shot("c42-joined-elytra-descriptions");
+        context.getInput().releaseKey(InputConstants.KEY_LALT);
+        qa.close();
         qa.command("setblock " + TemperQa.at(anvil) + " air");
         qa.command("clear @p");
     }
@@ -444,7 +457,6 @@ final class ChooserQa {
         pickInHotkeyWheel("c55-hotkey-wheel-swap");
         qa.check("with one to swap in, the slot swaps once", qa.screenName().equals("none") && resting(0).has(key("fortune")), resting(0));
         qa.command("temper settings disable_enchantments true");
-        qa.command("temper settings swappable_enchantments false");
     }
 
     private void choose(String setting, String value) {

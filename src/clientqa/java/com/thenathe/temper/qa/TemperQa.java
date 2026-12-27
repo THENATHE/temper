@@ -196,6 +196,7 @@ public final class TemperQa implements FabricClientGameTest {
         command("setblock " + at(anvil) + " anvil");
         command("setblock " + at(smithing) + " smithing_table");
         command("experience set @p 60 levels");
+        hideBars();
 
         give("hotbar.0", "diamond_sword");
         give("hotbar.1", "lapis_lazuli 12");
@@ -600,7 +601,8 @@ public final class TemperQa implements FabricClientGameTest {
         command("gamemode survival @a");
     }
 
-    private void showBars() {
+    /** They show from the start, for the server and for the player, and most pictures are easier to compare without. */
+    private void hideBars() {
         context.runOnClient(client -> {
             for (KeyMapping key : client.options.keyMappings) {
                 if (key.getName().equals("key.temper.toggle_progress")) {
@@ -610,6 +612,12 @@ public final class TemperQa implements FabricClientGameTest {
             }
             KeyMapping.resetMapping();
         });
+        command("temper settings always_show_progress false");
+        context.getInput().pressKey(InputConstants.KEY_U);
+        context.waitTicks(3);
+    }
+
+    private void showBars() {
         openInventory();
         hover(slotOf(0), IMAGE_WIDTH, IMAGE_HEIGHT);
         int without = tooltip(slotOf(0)).size();
