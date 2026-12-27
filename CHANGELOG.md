@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Enchantments, tooltips and screens:
+
+- Any enchantment but a curse can be switched off and on again with the swap key (`disable_enchantments`, on by default). One
+  that is off does nothing and earns nothing, but keeps its level and progress. It still counts for a pinnacle upgrade.
+- The swap key opens a wheel, or a strip if you like that better (`swap_chooser`). Hold the key, point and let go. In a
+  Hotkey Wheel slot the same key opens it for a click.
+- Enchantments at their maximum no longer have a progress bar, whatever the settings say.
+- Butcher, Blunt and the other renamed enchantments show what they do only when other descriptions show.
+- `disabled_descriptions` hides the descriptions of enchantments that are switched off or at rest.
+- An item with every pinnacle upgrade it can take has a rainbow name (`pinnacle_names_rainbow`, on by default).
+- The settings screen explains settings in a bar along the bottom, where the longest description fits.
+
 ## 0.4.1+26.4
 
 - A Gilded Upgrade template can be copied: a template, seven diamonds and one netherite scrap make two.
