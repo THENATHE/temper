@@ -16,12 +16,14 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A settings screen in either look: tabs on the left with the description under them, a
- * scrolling panel of rows on the right, and the footer along the bottom.
+ * A settings screen in either look: tabs on the left, a scrolling panel of rows on the right,
+ * a description bar across the screen under both, and the footer along the bottom.
  * Changes are handed over once, when the screen goes away.
  */
 public final class KitSettingsScreen extends Screen {
@@ -30,7 +32,7 @@ public final class KitSettingsScreen extends Screen {
     private static final int CAPTION_H = 26;
     private static final int CHIP_PITCH = 16;
     private static final int ADD_W = 40;
-    private static final int DESCRIPTION_TOOLTIP_W = 200;
+    private static final int DESCRIPTION_LINE_H = 10;
 
     private final Screen parent;
     private final List<SettingsPage> pages;
@@ -45,14 +47,17 @@ public final class KitSettingsScreen extends Screen {
     private int tab;
     private String query = "";
     private int scroll;
+    private int firstTab;
+    private int describeLines;
     private int contentHeight;
     private boolean draggingScrollbar;
-    private Described described;
+    private @Nullable Described described;
+    private long describedSince;
     private TextListSetting refocusList;
     private final Map<PageRow.Caption, Boolean> folded = new HashMap<>();
     private final List<ListRow> rows = new ArrayList<>();
     private final List<AbstractWidget> listWidgets = new ArrayList<>();
-    private final List<KitButton> navButtons = new ArrayList<>();
+    private final List<AbstractWidget> navButtons = new ArrayList<>();
 
     private enum RowKind { CAPTION, HEADER, NOTE, SETTING, LIST }
 
@@ -81,7 +86,8 @@ public final class KitSettingsScreen extends Screen {
         look = preferences.look();
         popup.setLook(look);
         popup.close();
-        layout = SettingsLayout.of(width, height, look.isHouse(), pages.size(), scrollRoom);
+        describeLines = longestDescription();
+        layout = layOut();
         navButtons.clear();
 
         search = new FramedTextField(look, layout.navX(), layout.panelY(), layout.navW(), SettingsLayout.SEARCH_H,
@@ -98,7 +104,7 @@ public final class KitSettingsScreen extends Screen {
             int page = i;
             SettingsPage settingsPage = pages.get(i);
             if (layout.sideTabs()) {
-                addRenderableWidget(new SideTab(layout.navX(), layout.navY(i), layout.panelX(), settingsPage.name(),
+                navButtons.add(new SideTab(layout.navX(), layout.navY(i), layout.panelX(), settingsPage.name(),
                         () -> !searching() && tab == page, settingsPage::changed, () -> chooseTab(page)));
             } else {
                 KitButton button = new KitButton(look, layout.navX(), layout.navY(i), layout.navW(), layout.navH(),
@@ -107,11 +113,37 @@ public final class KitSettingsScreen extends Screen {
                     button.setTooltip(Tooltip.create(settingsPage.name()));
                 }
                 navButtons.add(button);
-                addRenderableWidget(button);
             }
         }
+        navButtons.forEach(this::addRenderableWidget);
+        showTab(tab);
         addFooter();
         rebuildList();
+    }
+
+    private SettingsLayout layOut() {
+        return SettingsLayout.of(width, height, look.isHouse(), pages.size(), scrollRoom, describeLines);
+    }
+
+    private int longestDescription() {
+        int textW = SettingsLayout.describeTextW(width, look.isHouse());
+        return pages.stream().flatMap(page -> page.rows().stream())
+                .mapToInt(row -> row instanceof Described setting ? describe(setting, textW).size() : 0)
+                .max().orElse(0);
+    }
+
+    /** Moves the page list, where it doesn't all fit, so that this page's button is in view. */
+    private void showTab(int page) {
+        scrollTabsTo(Math.clamp(firstTab, page - layout.navVisible() + 1, page));
+    }
+
+    private void scrollTabsTo(int first) {
+        firstTab = Math.clamp(first, 0, pages.size() - layout.navVisible());
+        for (int i = 0; i < navButtons.size(); i++) {
+            int place = i - firstTab;
+            navButtons.get(i).setVisible(place >= 0 && place < layout.navVisible());
+            navButtons.get(i).setY(layout.navY(place));
+        }
     }
 
     private void addFooter() {
@@ -164,6 +196,7 @@ public final class KitSettingsScreen extends Screen {
         scroll = 0;
         described = null;
         search.setValue("");
+        showTab(page);
         rebuildList();
     }
 
@@ -188,7 +221,7 @@ public final class KitSettingsScreen extends Screen {
         boolean needsRoom = !look.isHouse() && contentHeight > layout.listH();
         if (needsRoom != scrollRoom) {
             scrollRoom = needsRoom;
-            layout = SettingsLayout.of(width, height, look.isHouse(), pages.size(), scrollRoom);
+            layout = layOut();
             rebuildList();
             return;
         }
@@ -497,12 +530,12 @@ public final class KitSettingsScreen extends Screen {
         int pointerY = graphics.mouseY();
         super.extractRenderState(graphics);
         drawNavChangedMarks(graphics);
+        drawNavScrollbar(graphics);
 
         boolean inList = pointerY >= layout.listY() && pointerY < layout.listBottom()
                 && pointerX >= layout.panelX() && pointerX < layout.panelX() + layout.panelW();
         int listMouseY = inList ? pointerY : -1;
         Described pointed = null;
-        Described onLabel = null;
 
         graphics.enableScissor(layout.panelX(), layout.listY(), layout.panelX() + layout.panelW(), layout.listBottom());
         if (rows.isEmpty()) {
@@ -517,8 +550,6 @@ public final class KitSettingsScreen extends Screen {
             drawRow(graphics, row, top);
             if (listMouseY >= top && listMouseY < top + row.h()) {
                 pointed = settingIn(row);
-                boolean onWidget = row.widgets().stream().anyMatch(placed -> pointerX >= layout.listX() + placed.dx());
-                onLabel = onWidget ? null : pointed;
             }
             for (Placed placed : row.widgets()) {
                 AbstractWidget widget = placed.widget();
@@ -542,27 +573,11 @@ public final class KitSettingsScreen extends Screen {
         if (pointed == null) {
             pointed = focusedRow();
         }
-        if (pointed != null) {
+        if (pointed != null && pointed != described) {
             described = pointed;
+            describedSince = Util.getMillis();
         }
-        boolean complete = drawDescription(graphics);
-        if (!complete && onLabel != null) {
-            graphics.setTooltipForNextFrame(font, wholeDescription(onLabel), pointerX, pointerY);
-        }
-    }
-
-    /** For small windows, where the box for the description doesn't hold all of it. */
-    private List<FormattedCharSequence> wholeDescription(Described setting) {
-        int w = Math.min(DESCRIPTION_TOOLTIP_W, width / 2);
-        List<FormattedCharSequence> lines = new ArrayList<>(font.split(setting.label().copy().withStyle(ChatFormatting.BOLD), w));
-        lines.addAll(font.split(setting.description(), w));
-        if (setting.rules().appliesLater()) {
-            lines.addAll(font.split(loadingNote(setting), w));
-        }
-        for (Component detail : setting.details()) {
-            lines.addAll(font.split(detail.copy().withStyle(ChatFormatting.GRAY), w));
-        }
-        return lines;
+        drawDescription(graphics);
     }
 
     private static @Nullable Described settingIn(ListRow row) {
@@ -582,11 +597,24 @@ public final class KitSettingsScreen extends Screen {
 
     private void drawNavChangedMarks(GuiGraphicsExtractor graphics) {
         for (int i = 0; i < navButtons.size(); i++) {
-            if (pages.get(i).changed()) {
-                KitButton button = navButtons.get(i);
+            AbstractWidget button = navButtons.get(i);
+            // The side tabs draw their own.
+            if (button instanceof KitButton && button.isVisible() && pages.get(i).changed()) {
                 drawChangedMark(graphics, button.getX() + 2, button.getY() + 2);
             }
         }
+    }
+
+    private void drawNavScrollbar(GuiGraphicsExtractor graphics) {
+        if (!layout.navScrolls(pages.size())) {
+            return;
+        }
+        int x = layout.navX() + layout.navW() + 2;
+        int trackH = layout.navVisible() * layout.navStep() - 1;
+        int thumbH = trackH * layout.navVisible() / pages.size();
+        int thumbY = layout.navTop() + (trackH - thumbH) * firstTab / (pages.size() - layout.navVisible());
+        graphics.fill(x, layout.navTop(), x + 2, layout.navTop() + trackH, 0x50000000);
+        graphics.fill(x, thumbY, x + 2, thumbY + thumbH, 0xCCFFFFFF);
     }
 
     private void drawEmptyState(GuiGraphicsExtractor graphics) {
@@ -764,92 +792,90 @@ public final class KitSettingsScreen extends Screen {
         return Component.translatable(waiting ? "temper.settings.description.waiting" : "temper.settings.description.later");
     }
 
-    /** Whether all of it had room, apart from the range and the command at the end. */
-    private boolean drawDescription(GuiGraphicsExtractor graphics) {
+    private void drawDescription(GuiGraphicsExtractor graphics) {
         int x = layout.describeX();
         int y = layout.describeY();
         int w = layout.describeW();
         int h = layout.describeH();
-        if (layout.describeInNav()) {
-            if (look.isHouse()) {
-                Bevels.panel(graphics, look.house(), x, y, w, h);
-            } else {
-                VanillaFrame.panel(graphics, x, y, w, h);
-            }
+        if (look.isHouse()) {
+            Bevels.panel(graphics, look.house(), x, y, w, h);
+        } else {
+            VanillaFrame.panel(graphics, x, y, w, h);
         }
-        int pad = look.isHouse() ? 6 : 9;
-        int textX = x + pad;
-        int textW = w - 2 * pad;
-        // Only whole lines are drawn: a line cut through the middle reads as a fault.
-        int bottom = y + h - 4;
-        int lineY = y + 4;
-        if (layout.describeInNav()) {
-            lineY = y + pad;
-            drawDescriptionHeading(graphics, textX, lineY, textW);
-            lineY += look.isHouse() ? 15 : 12;
-        }
+        int textX = layout.describeTextX();
+        int textW = layout.describeTextW();
+        int top = y + SettingsLayout.DESCRIBE_PAD_Y;
         if (described == null) {
-            drawLines(graphics, Component.translatable("temper.settings.description.empty"), textX, lineY, textW, bottom, look.dim());
-            return true;
+            graphics.text(font, Component.translatable("temper.settings.description.empty"), textX, top, look.dim(), look.panelShadow());
+            return;
         }
-        lineY = drawNameAndValue(graphics, described, textX, lineY, textW) + 2;
-        lineY = drawLines(graphics, described.description(), textX, lineY, textW, bottom, look.label(true));
-        if (described.rules().appliesLater()) {
-            boolean waiting = described.rules().waiting().getAsBoolean();
-            lineY = drawLines(graphics, loadingNote(described), textX, lineY, textW, bottom, waiting ? look.warn() : look.dim());
+        List<DescriptionLine> lines = describe(described, textW);
+        int room = h - 2 * SettingsLayout.DESCRIBE_PAD_Y;
+        // Should a window be too small for all of it, it moves up slowly instead of being cut off.
+        int lineY = top - ReadingScroll.offset(Util.getMillis() - describedSince, lines.size() * DESCRIPTION_LINE_H - room);
+        graphics.enableScissor(textX, top - 1, textX + textW + 1, top + room);
+        for (DescriptionLine line : lines) {
+            for (DescriptionText text : line.texts()) {
+                graphics.text(font, text.text(), textX + text.dx(), lineY, text.colour(), look.panelShadow());
+            }
+            lineY += DESCRIPTION_LINE_H;
         }
-        boolean complete = lineY <= bottom + 1;
-        for (Component detail : described.details()) {
-            lineY = drawLines(graphics, detail, textX, lineY, textW, bottom, look.dim());
-        }
-        return complete;
+        graphics.disableScissor();
     }
 
-    /** On one line where there is room, and returns where the next line starts. */
-    private int drawNameAndValue(GuiGraphicsExtractor graphics, Described setting, int x, int y, int w) {
+    private record DescriptionLine(List<DescriptionText> texts) {
+    }
+
+    /** @param dx from the left edge of the text */
+    private record DescriptionText(FormattedCharSequence text, int dx, int colour) {
+    }
+
+    /** Everything the bar says about a setting: its name and value, the description, and what it is called in commands. */
+    private List<DescriptionLine> describe(Described setting, int w) {
+        List<DescriptionLine> lines = new ArrayList<>();
         Component name = setting.label().copy().withStyle(ChatFormatting.BOLD);
         Component value = setting.valueText().copy().withStyle(ChatFormatting.BOLD);
         Component note = Component.translatable(setting.changed() ? "temper.settings.description.changed" : "temper.settings.description.default")
                 .withStyle(ChatFormatting.ITALIC);
+        Component details = joined(setting.details());
         int gap = font.width("  ");
-        List<FormattedCharSequence> nameLines = font.split(name, w);
-        int valueX = x;
-        int valueY = y + 10 * nameLines.size();
-        if (font.width(name) + font.width(value) + font.width(note) + 2 * gap <= w) {
-            valueX = x + font.width(name) + gap;
-            valueY = y;
+        int valueX = font.width(name) + gap;
+        if (valueX + font.width(value) + gap + font.width(note) > w) {
+            wrap(lines, name, w, look.strong());
+            valueX = 0;
         }
-        graphics.enableScissor(x, y - 1, x + w, valueY + 10);
-        for (int i = 0; i < nameLines.size(); i++) {
-            graphics.text(font, nameLines.get(i), x, y + 10 * i, look.strong(), look.panelShadow());
+        List<DescriptionText> heading = new ArrayList<>();
+        if (valueX > 0) {
+            heading.add(new DescriptionText(name.getVisualOrderText(), 0, look.strong()));
         }
-        graphics.text(font, value, valueX, valueY, look.value(), look.panelShadow());
-        graphics.text(font, note, valueX + font.width(value) + gap, valueY, look.dim(), look.panelShadow());
-        graphics.disableScissor();
-        return valueY + 10;
+        heading.add(new DescriptionText(value.getVisualOrderText(), valueX, look.value()));
+        int noteX = valueX + font.width(value) + gap;
+        heading.add(new DescriptionText(note.getVisualOrderText(), noteX, look.dim()));
+        int detailsX = w - font.width(details);
+        boolean detailsFit = detailsX >= noteX + font.width(note) + 2 * gap;
+        if (detailsFit) {
+            heading.add(new DescriptionText(details.getVisualOrderText(), detailsX, look.dim()));
+        }
+        lines.add(new DescriptionLine(heading));
+
+        wrap(lines, setting.description(), w, look.label(true));
+        if (setting.rules().appliesLater()) {
+            wrap(lines, loadingNote(setting), w, setting.rules().waiting().getAsBoolean() ? look.warn() : look.dim());
+        }
+        if (!detailsFit) {
+            wrap(lines, details, w, look.dim());
+        }
+        return lines;
     }
 
-    /** Returns where the next line starts, or two below {@code bottom} if this didn't all have room. */
-    private int drawLines(GuiGraphicsExtractor graphics, Component text, int x, int y, int w, int bottom, int colour) {
-        for (FormattedCharSequence line : font.split(text, w)) {
-            if (y + font.lineHeight > bottom) {
-                return bottom + 2;
-            }
-            graphics.text(font, line, x, y, colour, look.panelShadow());
-            y += 10;
-        }
-        return y;
+    private static Component joined(List<Component> details) {
+        MutableComponent line = Component.empty();
+        details.forEach(detail -> line.append(line.getSiblings().isEmpty() ? "" : "  ").append(detail));
+        return line;
     }
 
-    private void drawDescriptionHeading(GuiGraphicsExtractor graphics, int x, int y, int w) {
-        Component heading = Component.translatable("temper.settings.description");
-        if (look.isHouse()) {
-            graphics.text(font, heading.getString().toUpperCase(Locale.ROOT), x, y, look.house().textDim(), false);
-            graphics.fill(x, y + 10, x + w, y + 11, look.house().accent());
-        } else {
-            graphics.text(font, heading, x, y, Palette.PANEL_TEXT, false);
-            graphics.fill(x + font.width(heading) + 6, y + 4, x + w, y + 5, Palette.PANEL_RULE);
-        }
+    private void wrap(List<DescriptionLine> lines, Component text, int w, int colour) {
+        font.split(text, w).forEach(line -> lines.add(new DescriptionLine(List.of(new DescriptionText(line, 0, colour)))));
     }
 
     private @Nullable Described focusedRow() {
@@ -913,7 +939,12 @@ public final class KitSettingsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (!popup.mouseScrolled(vertical)) {
+        if (popup.mouseScrolled(vertical)) {
+            return true;
+        }
+        if (layout.navScrolls(pages.size()) && mouseX < layout.panelX() && mouseY >= layout.navTop() && mouseY < layout.describeY()) {
+            scrollTabsTo(firstTab - (int) Math.signum(vertical));
+        } else {
             scrollTo(scroll - (int) Math.round(vertical * SCROLL_STEP));
         }
         return true;
@@ -932,6 +963,11 @@ public final class KitSettingsScreen extends Screen {
                     return true;
                 }
             }
+        }
+        // Pages that are scrolled out of the list can't be reached with Tab.
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            chooseTab(Math.clamp(tab + (event.key() == InputConstants.KEY_PAGEUP ? -1 : 1), 0, pages.size() - 1));
+            return true;
         }
         return super.keyPressed(event);
     }
