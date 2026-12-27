@@ -19,14 +19,15 @@ Install it on the server and on every client. In single player that is just your
 Every enchantment on an item earns one point each time the item would lose durability. Armour earns a point for every
 point of durability a hit would cost, and one more for each hostile creature you kill while wearing it. Durable gear
 needs more points per level, and gold gear half as many (`gold_levels_faster`). Unbreaking never slows this down.
+`leveling_cost_percent` makes every level take more or less; since 0.5.0 a level takes half as much again as before.
 
-Hold Left Control over an item to see a progress bar under each enchantment, and what repairs the item. To see the bars
-all the time, set a key for "Always Show Levelling Progress" under Controls and press it, or turn on `always_show_progress`
-on the server for everyone. Hold Left Alt to read what each enchantment does. A gold star marks an enchantment at its
-maximum, a blue one an enchantment above it. Only you hear and see it when your item gains a level.
+Each enchantment that can still gain a level has a progress bar under it, and the tooltip says what repairs the item. One
+at its maximum has no bar. With `always_show_progress` off on the server, hold Left Control to see the bars, or set a key
+for "Always Show Levelling Progress" under Controls. Hold Left Alt to read what each enchantment does. A gold star marks
+an enchantment at its maximum, a blue one an enchantment above it. Only you hear and see it when your item gains a level.
 
-**Levelling by deeds.** `progress_source` decides what counts: `wear` (the default, as above), `deeds` (only what the
-enchantment is there for) or `both`. Enchantments from other mods always go by wear.
+**Levelling by deeds.** `progress_source` decides what counts: `wear` (as above), `deeds` (only what the enchantment is
+there for) or `both`, the default. Enchantments from other mods always go by wear.
 
 | Enchantment | Points from deeds |
 |---|---|
@@ -219,14 +220,17 @@ Brittle works. A cursed item has a red name, which is only how it is shown, and 
 curse is lifted.
 
 **A cursed bargain.** Press "Cursed" in the enchanting table and the next enchantment costs half the levels and needs half
-the books, but a random curse that fits the item comes with it. The table names the possible curses before you pay. A curse
-bought this way leaves no echo shard when it is lifted.
+the books, but a random curse that fits the item comes with it. The table names the possible curses before you pay. Anything
+that costs levels still costs at least one.
+
+**Buying a curse.** The table also sells every curse that fits the item by itself, under a red "Curses" heading, for 10
+levels (`curse_price_levels`), one lapis lazuli and no books. Nothing gets cheaper for it (`curse_purchase`).
 
 **Cursed loot.** The best gear found in chests (diamond, netherite, tridents and maces) has a 20% chance to come with its
 enchantments a level higher, never above their maximum, and with a curse.
 
 **Lifting curses.** A cursed item and an amethyst shard in a grindstone, in either order, take the curses off the item and
-turn the shard into an echo shard. A smithing table does the same with the template slot left empty. Everything else on the
+turn the shard into an echo shard, one for each cleanse however many curses come off. Everything else on the
 item stays, and there is no experience. Curses in a book stay where they are. Armour held on by Curse of Binding doesn't
 have to come off first: use an amethyst shard on a grindstone while wearing it. Each shard frees one piece, from the head
 down. Sneak to skip this.
@@ -242,9 +246,13 @@ Infinity together.
   enchantment of the game, so there it only matters for those from other mods.
 - Crossbows take Power, Punch, Flame and Infinity. Bows take Piercing, Multishot and Quick Charge, which draws a bow a fifth
   faster per level.
+- A bow or crossbow with Infinity shoots plain arrows even when you carry none (`infinity_needs_no_arrow`). Arrows you do
+  carry are used first, and tipped and spectral arrows still have to be carried.
 - Horse, wolf and nautilus armour takes the four Protections, Feather Falling, Frost Walker, Soul Speed, Depth Strider and
   Thorns, at the enchanting table. They work on the animal. They level up when it is hit, and as Thorns, Soul Speed, Frost
-  Walker and Depth Strider do their work. A nautilus swims 10% faster for each level of Depth Strider.
+  Walker and Depth Strider do their work. A nautilus swims 10% faster for each level of Depth Strider. Nautilus armour doesn't
+  take Frost Walker, which would freeze the water the nautilus swims in; on a piece that has it from an earlier version it
+  does nothing.
 - Wolf armour never wears (`wolf_armor_never_wears`). The wolf takes hits itself, reduced by the armour and its enchantments,
   and can die in it. Armour that was already worn counts as new. Switched off, wolf armour takes hits in the wolf's place
   as in the unmodded game.
@@ -261,13 +269,21 @@ that is on the item has to be at its maximum, and an upgrade can raise it.
 
 ### Enchantments you can swap
 
-Off by default (`swappable_enchantments`). One item can then have enchantments that exclude each other, such as Fortune and
-Silk Touch. One is active and the others rest. A resting one does nothing and earns nothing, and keeps its level and
-progress. The table adds one at rest at level I, and combining two items in an anvil brings them over too.
+One item can have enchantments that exclude each other, such as Fortune and Silk Touch (`swappable_enchantments`). One is
+active and the others rest. A resting one does nothing and earns nothing, and keeps its level and progress. The table adds
+one at rest at level I, and combining two items in an anvil brings them over too. If the setting is turned off, resting
+enchantments stay on the item and wait.
 
-Press Y with the item in your hand, or with the pointer on it in your inventory or a chest. With one resting enchantment they
-swap at once; with more you choose. Swapping is free. If the setting is turned off again, resting enchantments stay on the
-item and wait.
+**Switching enchantments off.** Don't want Knockback, Thorns or Frost Walker right now? Any enchantment but a curse can be
+switched off and on again (`disable_enchantments`). One that is off does nothing and earns nothing, and keeps its level and
+progress. It still excludes what it excluded, and still counts for a pinnacle upgrade, though an upgrade never picks it.
+
+**The swap key.** Hold Y with the item in your hand, or with the pointer on it in your inventory or a chest. A wheel shows
+what is on the item: a green check for on, a red cross for off, a dash for at rest. Point at one and let go. A short tap
+leaves the wheel open for a click, a number key or the swap key; right click or Escape closes it. Scroll for a strip
+instead of the wheel, or make the strip your default with `swap_chooser` on the "Just for You" page. With switching off
+disabled and a single possible swap, the key swaps at once. All of it is free. The key also works from a slot of Hotkey
+Wheel, where it opens the same wheel for a click.
 
 ### Enchantments that come with Temper
 
@@ -292,17 +308,22 @@ and progress. They are found, levelled and swapped like the others, and none is 
 
 Cushion and Swiftness also work on a chestplate that Vanilla+ Features joined an elytra to, whichever of the two has them.
 You can enchant it joined or apart, and each part keeps what it has when you separate them. On a chestplate whose elytra
-was taken off they don't count for a pinnacle upgrade until it is joined again.
+was taken off they don't count for a pinnacle upgrade until it is joined again. The tooltip of a joined chestplate lists
+what the elytra has under "On the elytra:". Only Cushion and Swiftness work and learn from there; the rest wait until you
+take the elytra off.
 
 ### Pinnacle upgrades
 
 An item with everything it needs, all at maximum level, is ready for a pinnacle upgrade. Its tooltip says so, with a small
 sparkling sword, pickaxe or chestplate. In a smithing table, a pinnacle smithing template, the item and an echo shard raise
-one enchantment, picked at random, to one level above its maximum. That costs 30 levels, and 5 more each further time. Doing
-it again moves the extra level to another enchantment.
+one enchantment, picked at random, to one level above its maximum. That costs 30 levels, and 5 more each further time. Each
+further upgrade raises another one, until everything that can go up has.
 
-`pinnacle_per_item` lets an item have more than one. Until it has that many, an upgrade picks one that isn't above its
-maximum yet and leaves the others alone. With 0 there is no limit, and nothing ever moves.
+`pinnacle_per_item` limits how many an item can have (0, the default, is no limit). At the limit, another upgrade moves an
+extra level to a different enchantment.
+
+An item with every upgrade it can take has its name in moving rainbow colours (`pinnacle_names_rainbow`). That is only how
+it is shown; a cursed item stays red.
 
 Templates lie in one of ten ancient city chests and one of 25 End city chests. A template, seven diamonds and a sculk catalyst make two.
 
@@ -317,7 +338,7 @@ What an item needs:
 | Trident | Unbreaking, one combat enchantment, and Riptide or both Loyalty and Channeling | Its combat enchantments, Loyalty or Riptide |
 
 - Combat enchantments are the ones swords have, and Impaling.
-- Mending, Thorns, Fire Aspect, Punch and Knockback aren't needed, but if they are there they must be at their maximum.
+- Mending, Thorns, Fire Aspect, Punch, Knockback and Frost Walker aren't needed, but if they are there they must be at their maximum.
   They only go up if an upgrade [does something new](#upgrades-that-do-something-new) for them. The list can be changed.
 - Boots need Soul Speed unless `pinnacle_requires_soul_speed` is off.
 - Animal armour needs one Protection and Feather Falling. A harness needs nothing: Swiftness at its maximum is enough.
@@ -372,6 +393,7 @@ only has one level.
 | Depth Strider IV | Flowing water doesn't push you. Bubble columns still do. |
 | Frost Walker III | Also makes a crust on lava. It holds while you are near, then glows and melts back into the same lava. |
 | Soul Speed IV | No longer wears the boots. |
+| Auto-Smelt II | Off by default (`auto_smelt_fortune`). With Fortune IV on the same tool, even at rest, drops get half of what Fortune would have added (`auto_smelt_fortune_percent`). |
 | Swift Sneak IV | Your steps make no vibrations, even when you run. Landing and shriekers still count. |
 | Lure IV | Fish bite just as fast without open sky. |
 | Luck of the Sea IV | Junk catches become treasure, and enchanted treasure has only rare and treasure enchantments. Those found only in their own structures never come up. |
@@ -389,7 +411,7 @@ only has one level.
 
 ### Silk Touch II
 
-Off by default (`silk_touch_pinnacle`). A pinnacle upgrade can then raise Silk Touch to II, which picks up blocks that nothing
+A pinnacle upgrade can raise Silk Touch to II (`silk_touch_pinnacle`), which picks up blocks that nothing
 else does: budding amethyst, spawners with their creature, farmland and dirt paths. They leave no experience. Placed
 again, a spawner makes the same creature. `silk_touch_pinnacle_blocks` is the list; `minecraft:vault`,
 `minecraft:reinforced_deepslate`, `minecraft:suspicious_sand` and `minecraft:suspicious_gravel` are worth considering.
@@ -422,11 +444,12 @@ the next time the world is loaded.
 | `feed_books_common_percent` | `10` | The same for enchantments any table sells. |
 | `transfer_enchantments` | `true` | Enchantments can move from item to item at the table. |
 | `transfer_price_percent` | `100` | Changes the price of that. 0: free. |
-| `progress_source` | `"wear"` | `wear`, `deeds` or `both`. |
+| `progress_source` | `"both"` | `wear`, `deeds` or `both`. |
+| `leveling_cost_percent` | `100` | How much practice every level takes, 10 to 1000. 200 is twice as much. |
 | `gold_levels_faster` | `true` | Gold gear needs fewer points. |
 | `gold_leveling_speed` | `2` | How many times as fast. |
 | `item_history` | `true` | Named gear remembers what it has been through. |
-| `always_show_progress` | `false` | Progress bars always show, for everyone. |
+| `always_show_progress` | `true` | Progress bars always show, for everyone. |
 | `durability_rework` * | `true` | Unbreaking up to V. |
 | `unbreaking_five_never_wears` * | `true` | Off: Unbreaking V ignores 80% of wear. |
 | `broken_for_all` | `false` | Every item stays when it breaks. Only while `mending` is `vanilla` or `off`. |
@@ -456,9 +479,11 @@ the next time the world is loaded.
 | `scrap_clears_cost` | `true` | Netherite scrap clears an item's repair cost. |
 | `scrap_anvil_cost` | `1` | Levels for that in an anvil, 0 to 39. A grindstone does it for free. |
 | `gilded_upgrade` * | `true` | The Gilded Upgrade template and what it does. |
-| `curse_cleanser` | `true` | Amethyst in a grindstone or a smithing table lifts curses. |
+| `curse_cleanser` | `true` | Amethyst in a grindstone lifts curses and becomes an echo shard. |
 | `cursed_bargains` | `true` | Curses give something back, the new curses work and the table offers cursed bargains. |
 | `cursed_names_red` | `true` | Shows the names of cursed items in red. |
+| `curse_purchase` | `true` | The enchanting table sells curses by themselves. Needs `cursed_bargains`. |
+| `curse_price_levels` | `10` | Levels a curse costs by itself, 0 to 1000. |
 | `cursed_price_percent` | `50` | What a cursed bargain costs, as a share of the normal price. |
 | `cursed_loot_percent` | `20` | Chance that the best loot is cursed and a level better. Needs `loot_rework`. |
 | `curse_vanishing_progress_percent` | `25` | How much faster enchantments level beside Curse of Vanishing. |
@@ -491,19 +516,24 @@ the next time the world is loaded.
 | `loyalty_returns_from_void` | `true` | |
 | `loyalty_returns_to_slot` | `true` | |
 | `impaling_hurts_wet_targets` | `true` | |
-| `swappable_enchantments` | `false` | Enchantments that exclude each other on one item. |
+| `swappable_enchantments` | `true` | Enchantments that exclude each other on one item. |
+| `disable_enchantments` | `true` | Players can switch single enchantments of an item off and on with the swap key. |
+| `infinity_needs_no_arrow` | `true` | Infinity shoots plain arrows with none in the inventory. |
 | `pinnacle` * | `true` | Pinnacle upgrades. |
 | `pinnacle_base_cost` | `30` | Levels for the first upgrade. |
 | `pinnacle_cost_step` | `5` | Levels added for each further one. |
-| `pinnacle_per_item` | `1` | How many enchantments may be above their maximum at once. 0: no limit. |
-| `pinnacle_excluded` | the five above | Enchantments that aren't needed, and only go up if an upgrade does something new for them. |
+| `pinnacle_per_item` | `0` | How many enchantments may be above their maximum at once. 0: no limit. |
+| `pinnacle_names_rainbow` | `true` | An item with every pinnacle upgrade it can take has a rainbow name. A cursed item stays red. |
+| `pinnacle_excluded` | the six above | Enchantments that aren't needed, and only go up if an upgrade does something new for them. |
 | `pinnacle_requires_soul_speed` | `true` | Boots need Soul Speed at its maximum for an upgrade. Off: they can go without it. |
 | `pinnacle_density_floor` | `4` | Blocks a smash with Density VI counts as at least. |
 | `pinnacle_beheading_percent` | `5` | Chance of a head with Beheading. |
 | `fire_protection_lava_seconds` | `5` | How long Fire Protection V keeps lava and fire off you. |
 | `fire_protection_lava_cooldown` | `60` | Seconds of rest after that. |
 | `frost_walker_crust_seconds` | `4` | How long the crust on lava stays once you are away. |
-| `silk_touch_pinnacle` | `false` | Upgrades can raise Silk Touch to II. |
+| `silk_touch_pinnacle` | `true` | Upgrades can raise Silk Touch to II. |
+| `auto_smelt_fortune` | `false` | Upgrades can raise Auto-Smelt, which then gives a share of Fortune IV's extra drops. |
+| `auto_smelt_fortune_percent` | `50` | That share, 0 to 100. |
 | `silk_touch_pinnacle_blocks` | the four above | What Silk Touch II picks up. Tags start with `#`. |
 | `enchantment.<name>` | `true` | One switch for each [enchantment that comes with Temper](#enchantments-that-come-with-temper) and each new curse: `replanting`, `auto_smelt`, `frost`, `cleaving`, `reflect`, `spikes`, `brace`, `double_catch`, `long_cast`, `sear`, `cushion`, `swiftness`, `brittle`, `weight`, `hunger`, `recklessness`, `refusal`, `vampiric`. |
 | `pinnacle.<name>` | `true` | One switch for each [upgrade that does something new](#upgrades-that-do-something-new): `butcher`, `beheading`, `sweeping_edge`, `knockback`, `fire_aspect`, `looting`, `bane_of_arthropods`, `density`, `breach`, `infinity`, `flame`, `punch`, `multishot`, `quick_charge`, `piercing`, `loyalty`, `riptide`, `channeling`, `efficiency`, `aqua_affinity`, `respiration`, `fire_protection`, `blast_protection`, `projectile_protection`, `thorns`, `feather_falling`, `depth_strider`, `frost_walker`, `soul_speed`, `swift_sneak`, `lure`, `luck_of_the_sea`. |
@@ -520,7 +550,8 @@ An entry with a mistake in it is left out. The log and `/temper reload` say whic
 
 Each player's own choices are on the "Just for You" page and in `config/temper-client.json`: `always_show_progress`,
 `always_show_descriptions`, `maximum_stars`, `show_key_hint`, `progress_bar_width`, `level_up_notice`, `sounds`,
-`particles`, `show_prior_work`, and the look of the settings screen (`settings_look`, `settings_light`,
+`particles`, `show_prior_work`, `swap_chooser` (`wheel` or `strip`), `disabled_descriptions` (`hide` leaves out the
+descriptions of enchantments that are off or at rest), and the look of the settings screen (`settings_look`, `settings_light`,
 `settings_accent`). The keys can be changed under Controls.
 
 Temper has its own advancements tab, which leads through what can't be guessed. Advancements for features that are
@@ -608,8 +639,12 @@ city.
   spawner of something without an ordinary spawn egg (a wither, or anything that isn't a mob) places empty.
 - Swapping has no cooldown, and each swap plays a sound to players nearby.
 - Anvil prices stop at 32,767 levels.
-- Auto-Smelt and Sear have one level, so a pinnacle upgrade can never pick them.
-- A cursed bargain is cheap to undo: the curse comes off for one amethyst shard, and only the echo shard is missing.
+- Sear has one level, so a pinnacle upgrade can never pick it. Auto-Smelt can only be picked with `auto_smelt_fortune` on.
+- Echo shards are cheap: a curse bought for 10 levels, or taken in a bargain, comes off again for one amethyst shard, which
+  becomes an echo shard.
+- With `pinnacle_per_item` above 0, a rainbow item can still say it is ready for an upgrade, because another one would move
+  a level. Without a limit, switching off the last enchantment that hasn't been raised makes the name rainbow.
+- On a chestplate joined with an elytra, the swap wheel lists only the chestplate's enchantments.
 - Refusal and Curse of Binding cost little on an item with Unbreaking V, which never needs repair.
 - With Multishot II on a bow, five arrows fly for one. With Reflect III, two blocking players can pass an arrow back and
   forth.
@@ -617,7 +652,6 @@ city.
 - An arrow can be credited to the wrong one of two bows that were swapped while it was in the air.
 - A Swift Flight book in a chiseled bookshelf doesn't unlock Swiftness until someone takes it out.
 - With `material_repair` off and `price_by_result` on, a material repair is priced by its result too.
-- In a 640x480 window some long lines on the settings screen are cut short; the full text shows when you point at them.
 
 ## Credits
 

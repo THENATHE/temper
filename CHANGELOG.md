@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.5.0+26.4
+
+Items and worlds from 0.4.1 carry over unchanged. A settings file that exists keeps what it says.
+
+Changed for everyone:
+
+- Every level takes half as much practice again. Points an item has earned stay, so its bars read lower than before.
+  `leveling_cost_percent` scales it; 67 is about what it was.
+- New defaults, for settings files made from now on: `swappable_enchantments` on, `silk_touch_pinnacle` on,
+  `always_show_progress` on (also each player's own), `pinnacle_per_item` 0 (no limit), `progress_source` `both`, and Frost
+  Walker joins `pinnacle_excluded`.
+- Curses are lifted only in a grindstone, no longer in a smithing table, and every cleanse gives an echo shard, also after a
+  cursed bargain.
+- Nautilus armour no longer takes Frost Walker. On a piece that has it, it makes neither ice nor a crust on lava.
 
 Enchantments, tooltips and screens:
 
@@ -13,6 +26,16 @@ Enchantments, tooltips and screens:
 - `disabled_descriptions` hides the descriptions of enchantments that are switched off or at rest.
 - An item with every pinnacle upgrade it can take has a rainbow name (`pinnacle_names_rainbow`, on by default).
 - The settings screen explains settings in a bar along the bottom, where the longest description fits.
+- A chestplate joined with an elytra lists the elytra's enchantments under "On the elytra:", with their levels, progress
+  bars and descriptions.
+
+Curses, bows and tools:
+
+- Curses can be bought by themselves at the enchanting table, for 10 levels and no books (`curse_purchase`,
+  `curse_price_levels`). The cursed bargain stays, but something that costs levels now costs at least one.
+- A bow or crossbow with Infinity shoots plain arrows even when you carry none (`infinity_needs_no_arrow`).
+- New, off by default: Auto-Smelt II. With Fortune IV on the same tool, even at rest, it gives half of what Fortune would
+  have added (`auto_smelt_fortune`, `auto_smelt_fortune_percent`).
 
 ## 0.4.1+26.4
 
