@@ -35,6 +35,6 @@ public abstract class ItemEnchantmentsMixin {
     private void temper$addAfterwards(Item.TooltipContext context, Consumer<Component> lines, TooltipFlag flag, DataComponentGetter components,
             CallbackInfo callback) {
         EnchantmentTooltips.addResting(context.registries(), lines);
-        EnchantmentTooltips.addHint(lines);
+        EnchantmentTooltips.addHint(context.registries(), lines);
     }
 }

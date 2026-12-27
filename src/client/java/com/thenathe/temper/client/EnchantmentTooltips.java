@@ -2,7 +2,9 @@ package com.thenathe.temper.client;
 
 import com.thenathe.temper.EnchantmentDescriptions;
 import com.thenathe.temper.EnchantmentNames;
+import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.TemperTags;
+import com.thenathe.temper.compat.AttachedElytra;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.curse.Curses;
@@ -85,17 +87,21 @@ public final class EnchantmentTooltips {
 
     /** Lines that go right below one enchantment. */
     public static void addBelow(Holder<Enchantment> enchantment, int level, Consumer<Component> lines) {
-        addBelow(enchantment, level, true, lines);
+        boolean neverWears = described != null && !TableChoices.isBook(described) && enchantment.is(Enchantments.UNBREAKING)
+                && NeverWears.isLevel(level) && !Curses.isBrittle(described);
+        addBelow(enchantment, level, true, neverWears, lines);
     }
 
-    /** @param working false for one that is switched off or at rest */
-    private static void addBelow(Holder<Enchantment> enchantment, int level, boolean working, Consumer<Component> lines) {
+    /**
+     * @param working    false for one that is switched off or at rest
+     * @param neverWears whether to say that instead of what the enchantment does
+     */
+    private static void addBelow(Holder<Enchantment> enchantment, int level, boolean working, boolean neverWears, Consumer<Component> lines) {
         ItemStack stack = described;
         if (stack == null || level <= 0) {
             return;
         }
         boolean onBook = TableChoices.isBook(stack);
-        boolean neverWears = working && !onBook && enchantment.is(Enchantments.UNBREAKING) && NeverWears.isLevel(level) && !Curses.isBrittle(stack);
         if (!neverWears && ClientSettings.get().disabledDescriptions().explains(isShowingDescriptions(), working)) {
             descriptions(stack, enchantment, level).forEach(text -> wrap(text).forEach(line -> lines.accept(INDENT.copy().append(line))));
         }
@@ -141,6 +147,13 @@ public final class EnchantmentTooltips {
         if (stack == null || registries == null) {
             return;
         }
+        addInactive(stack, registries, lines);
+        if (ClientSettings.get().showKeyHint && TemperKeys.canSwap() && !EnchantmentSwaps.choices(stack, registries).isEmpty()) {
+            lines.accept(Component.translatable("temper.tooltip.swap_hint", TemperKeys.swapKeyName()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    private static void addInactive(ItemStack stack, HolderLookup.Provider registries, Consumer<Component> lines) {
         Set<Holder<Enchantment>> switchedOff = EnchantmentSwaps.switchedOff(stack, registries).keySet();
         EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
@@ -148,11 +161,25 @@ public final class EnchantmentTooltips {
             String key = switchedOff.contains(enchantment) ? "temper.tooltip.switched_off" : "temper.tooltip.resting";
             Component line = Component.translatable(key, name).withStyle(color);
             lines.accept(withStarIfItFits(line, stack, enchantment, level));
-            addBelow(enchantment, level, false, lines);
+            addBelow(enchantment, level, false, false, lines);
         });
-        if (ClientSettings.get().showKeyHint && TemperKeys.canSwap() && !EnchantmentSwaps.choices(stack, registries).isEmpty()) {
-            lines.accept(Component.translatable("temper.tooltip.swap_hint", TemperKeys.swapKeyName()).withStyle(ChatFormatting.DARK_GRAY));
-        }
+    }
+
+    /**
+     * What an elytra joined to a chestplate has, in the same form as the chestplate's own. Its Unbreaking doesn't say that
+     * it never wears out, because here that would be read as the chestplate's.
+     */
+    static void addAllOf(ItemStack elytra, HolderLookup.Provider registries, Consumer<Component> lines) {
+        describe(elytra, () -> {
+            for (Holder<Enchantment> enchantment : EnchantmentOrder.inTooltips(registries)) {
+                int level = elytra.getEnchantments().getLevel(enchantment);
+                if (level > 0) {
+                    lines.accept(name(Enchantment.getFullname(enchantment, level), enchantment, level));
+                    addBelow(enchantment, level, true, false, lines);
+                }
+            }
+            addInactive(elytra, registries, lines);
+        });
     }
 
     static Component names(ItemStack stack, List<Holder<Enchantment>> enchantments) {
@@ -163,12 +190,14 @@ public final class EnchantmentTooltips {
         return names;
     }
 
-    public static void addHint(Consumer<Component> lines) {
+    public static void addHint(HolderLookup.@Nullable Provider registries, Consumer<Component> lines) {
         if (described == null || !ClientSettings.get().showKeyHint) {
             return;
         }
-        boolean progress = TemperKeys.canShowProgress() && !isShowingProgress() && !TableChoices.isBook(described) && levelsUp(described);
-        boolean descriptions = mayHintAtDescriptions() && hasEnchantments(described);
+        ItemStack elytra = registries == null ? ItemStack.EMPTY : AttachedElytra.read(described, registries);
+        boolean progress = TemperKeys.canShowProgress() && !isShowingProgress() && !TableChoices.isBook(described)
+                && (levelsUp(described) || levelsUp(elytra));
+        boolean descriptions = mayHintAtDescriptions() && (hasEnchantments(described) || hasEnchantments(elytra));
         if (progress && descriptions) {
             lines.accept(hint("temper.tooltip.hint_both", TemperKeys.progressKeyName(), TemperKeys.descriptionsKeyName()));
         } else if (progress) {

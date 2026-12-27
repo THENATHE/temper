@@ -1,24 +1,33 @@
 package com.thenathe.temper.gametest;
 
+import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.compat.AttachedElytra;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.enchantment.CustomEnchantment;
 import com.thenathe.temper.enchantment.CustomEnchantments;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRules.Problem;
+import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
@@ -121,6 +130,45 @@ public class ElytraEnchantmentGameTests {
                 bench.isTrue(Pinnacle.judge(finished, helper.getLevel().registryAccess()).orElseThrow().problem() != Problem.BELOW_MAXIMUM,
                         "Swiftness I shouldn't hold an elytra back while it can't learn");
             });
+        }
+        helper.succeed();
+    }
+
+    /** As Vanilla+ Features saves it, so this also runs without that mod. */
+    private static ItemStack joinedByHand(Bench bench, Tag elytra) {
+        CompoundTag joined = new CompoundTag();
+        joined.put("elytra", elytra);
+        CompoundTag data = new CompoundTag();
+        data.put("vanilla_plus_features:armored_elytra", joined);
+        ItemStack chestplate = bench.item(Items.DIAMOND_CHESTPLATE, Enchantments.PROTECTION, 2);
+        chestplate.set(DataComponents.GLIDER, Unit.INSTANCE);
+        chestplate.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+        return chestplate;
+    }
+
+    @GameTest
+    public void theElytraInsideCanBeRead(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            var registries = helper.getLevel().registryAccess();
+            ItemStack elytra = bench.item(Items.ELYTRA, Enchantments.UNBREAKING, 2, Enchantments.MENDING, 1, SWIFTNESS.key(), 1,
+                    Enchantments.VANISHING_CURSE, 1);
+            elytra.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.UNBREAKING, 40, SWIFTNESS.key(), 7)));
+            EnchantmentSwaps.rest(elytra, CUSHION.key(), 3);
+            bench.isTrue(EnchantmentSwaps.switchOff(elytra, bench.enchantment(Enchantments.MENDING), registries), "Mending should go off");
+            Tag saved = ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), elytra).getOrThrow();
+
+            ItemStack chestplate = joinedByHand(bench, saved);
+            ItemStack before = chestplate.copy();
+            ItemStack inside = AttachedElytra.read(chestplate, registries);
+            bench.isTrue(ItemStack.matches(inside, elytra), "the elytra inside should be the one that was joined, but is " + inside.getComponentsPatch());
+            inside.setDamageValue(100);
+            bench.isTrue(ItemStack.matches(chestplate, before), "reading shouldn't change the chestplate");
+
+            chestplate.remove(DataComponents.GLIDER);
+            bench.isTrue(AttachedElytra.read(chestplate, registries).isEmpty(), "without wings there is no elytra");
+            bench.isTrue(AttachedElytra.read(joinedByHand(bench, new CompoundTag()), registries).isEmpty(), "nothing saved");
+            bench.isTrue(AttachedElytra.read(joinedByHand(bench, StringTag.valueOf("broken")), registries).isEmpty(), "something else saved");
+            bench.isTrue(AttachedElytra.read(new ItemStack(Items.ELYTRA), registries).isEmpty(), "an elytra has none inside");
         }
         helper.succeed();
     }

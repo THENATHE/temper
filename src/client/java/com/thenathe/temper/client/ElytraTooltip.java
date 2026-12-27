@@ -1,31 +1,30 @@
 package com.thenathe.temper.client;
 
 import com.thenathe.temper.compat.AttachedElytra;
-import com.thenathe.temper.enchantment.CustomEnchantment;
-import com.thenathe.temper.enchantment.CustomEnchantments;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
-/** Names what an elytra joined to a chestplate has of its own that works on the chestplate too. */
+/** Lists the enchantments of an elytra joined to a chestplate, which has them besides its own. */
 final class ElytraTooltip {
-    private static final List<CustomEnchantment> SHOWN = List.of(CustomEnchantments.SWIFTNESS, CustomEnchantments.CUSHION);
-
     private ElytraTooltip() {
     }
 
     static void add(ItemStack stack, HolderLookup.@Nullable Provider registries, List<Component> lines) {
-        for (CustomEnchantment enchantment : SHOWN) {
-            int level = AttachedElytra.level(stack, enchantment.key());
-            if (level > 0 && registries != null) {
-                registries.lookupOrThrow(Registries.ENCHANTMENT).get(enchantment.key()).ifPresent(holder -> lines.add(Component.translatable(
-                        "temper.tooltip.on_elytra", Enchantment.getFullname(holder, level).getString()).withStyle(ChatFormatting.GRAY)));
-            }
+        if (registries == null) {
+            return;
+        }
+        List<Component> enchantments = new ArrayList<>();
+        EnchantmentTooltips.addAllOf(AttachedElytra.read(stack, registries), registries, enchantments::add);
+        if (!enchantments.isEmpty()) {
+            lines.add(CommonComponents.EMPTY);
+            lines.add(Component.translatable("temper.tooltip.on_elytra").withStyle(ChatFormatting.GRAY));
+            lines.addAll(enchantments);
         }
     }
 }
