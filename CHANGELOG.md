@@ -26,6 +26,8 @@ Enchantments, tooltips and screens:
 - `disabled_descriptions` hides the descriptions of enchantments that are switched off or at rest.
 - An item with every pinnacle upgrade it can take has a rainbow name (`pinnacle_names_rainbow`, on by default).
 - The settings screen explains settings in a bar along the bottom, where the longest description fits.
+- Picked from Hotkey Wheel, the keys for progress bars and descriptions switch them on or off. The key for the bars says so
+  when the server always shows them.
 - A chestplate joined with an elytra lists the elytra's enchantments under "On the elytra:", with their levels, progress
   bars and descriptions.
 

@@ -285,6 +285,10 @@ instead of the wheel, or make the strip your default with `swap_chooser` on the 
 disabled and a single possible swap, the key swaps at once. All of it is free. The key also works from a slot of Hotkey
 Wheel, where it opens the same wheel for a click.
 
+All of Temper's keys work from a slot of Hotkey Wheel, also those without a key of their own. The two you would normally
+hold, for progress bars and descriptions, switch what they show on or off when picked there; the bars can only be switched
+where `always_show_progress` is off on the server.
+
 ### Enchantments that come with Temper
 
 Each has a switch, `enchantment.<name>`. Switched off, it isn't offered anywhere and does nothing. Items keep it, so nothing
