@@ -49,10 +49,11 @@ public final class EnchantmentTransfer {
                 && (!EnchantmentHelper.getEnchantmentsForCrafting(stack).isEmpty() || stack.has(TemperComponents.RESTING_ENCHANTMENTS));
     }
 
-    /** What is at rest can move too, as long as swapping is on; otherwise it is out of reach. */
+    /** What is at rest can move too, as long as swapping is on, and what is switched off always. */
     private static int levelOn(ItemStack stack, Holder<Enchantment> enchantment) {
         int active = EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
-        return active > 0 || !EnchantmentSwaps.areOn() ? active : restingLevel(stack, enchantment);
+        boolean switchedOff = enchantment.unwrapKey().filter(RestingEnchantments.on(stack)::isSwitchedOff).isPresent();
+        return active > 0 || !EnchantmentSwaps.areOn() && !switchedOff ? active : restingLevel(stack, enchantment);
     }
 
     private static int restingLevel(ItemStack stack, Holder<Enchantment> enchantment) {
@@ -76,7 +77,7 @@ public final class EnchantmentTransfer {
             TableSurroundings surroundings) {
         int books = TableChoices.booksNeeded(enchantment.value());
         int levels = price(enchantment.value().getAnvilCost(), arrivingLevel(from, to, enchantment), TemperConfig.get(Settings.TRANSFER_PRICE_PERCENT));
-        List<Holder<Enchantment>> conflicts = TableChoices.conflicts(to, enchantment);
+        List<Holder<Enchantment>> conflicts = TableChoices.conflicts(to, enchantment, player.registryAccess());
         Status status = Status.READY;
         if (EnchantmentHelper.getEnchantmentsForCrafting(to).getLevel(enchantment) > 0 || TableChoices.isOnAttachedElytra(to, enchantment)) {
             status = Status.APPLIED;
@@ -150,7 +151,7 @@ public final class EnchantmentTransfer {
             ItemProgress.forget(from, key);
         } else {
             EnchantmentHelper.updateEnchantments(from, enchantments -> enchantments.set(enchantment, 0));
-            EnchantmentSwaps.wake(from, registries);
         }
+        EnchantmentSwaps.wake(from, registries);
     }
 }

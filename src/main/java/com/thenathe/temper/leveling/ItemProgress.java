@@ -85,6 +85,11 @@ public final class ItemProgress {
         return (!stack.is(TemperTags.STARTS_AT_MAXIMUM) || enchantment.is(CustomEnchantments.SWIFTNESS.key())) && !enchantment.is(TemperTags.KEEPS_VANILLA_LEVELS);
     }
 
+    /** Whether there is a level left to work towards. One at its maximum, or above it, is done. */
+    public static boolean canProgress(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        return level < enchantment.value().getMaxLevel() && holdsProgress(stack, enchantment);
+    }
+
     /** Mending is the exception: where it has levels, it earns them from repairs. What is switched off earns nothing. */
     public static boolean levelsThroughUse(ItemStack stack, Holder<Enchantment> enchantment) {
         return holdsProgress(stack, enchantment) && !enchantment.is(Enchantments.MENDING) && !CustomEnchantments.isSwitchedOff(enchantment);
@@ -242,7 +247,10 @@ public final class ItemProgress {
             resting.put(key, standing.level());
             points.put(key, standing.points());
         }
-        RestingEnchantments.put(result, resting);
+        // What only the second item had stays switched off as well.
+        Set<ResourceKey<Enchantment>> off = new HashSet<>(RestingEnchantments.on(first).switchedOff());
+        off.addAll(RestingEnchantments.on(second).switchedOff());
+        RestingEnchantments.put(result, resting, off);
         EnchantmentHelper.setEnchantments(result, levels.toImmutable());
         set(result, points);
     }

@@ -66,4 +66,32 @@ class SwapRulesTest {
         assertEquals(2, after.active().size());
         assertEquals(1, after.resting().size());
     }
+
+    private static Arrangement<String> withOff(Map<String, Integer> active, Map<String, Integer> resting, String... off) {
+        return new Arrangement<>(active, resting, Set.of(off));
+    }
+
+    @Test
+    void nothingWakesInPlaceOfWhatIsSwitchedOff() {
+        Arrangement<String> on = new Arrangement<>(Map.of("fortune", 3, "efficiency", 4), Map.of("silk_touch", 1));
+        Arrangement<String> off = withOff(Map.of("fortune", 3, "efficiency", 4), Map.of("silk_touch", 1), "fortune");
+        assertEquals(off, SwapRules.switchOff(on, "fortune", TRAITS).orElseThrow());
+        assertEquals(off, SwapRules.wake(off, TRAITS));
+        assertEquals(on, SwapRules.activate(off, "fortune", TRAITS).orElseThrow());
+    }
+
+    @Test
+    void theRivalOfWhatIsSwitchedOffTakesItsPlace() {
+        Arrangement<String> off = withOff(Map.of("fortune", 3, "efficiency", 4), Map.of("silk_touch", 1), "fortune", "efficiency");
+        assertEquals(withOff(Map.of("silk_touch", 1, "efficiency", 4), Map.of("fortune", 3), "efficiency"),
+                SwapRules.activate(off, "silk_touch", TRAITS).orElseThrow());
+    }
+
+    @Test
+    void whatIsNotOnOrHasToStayCannotBeSwitchedOff() {
+        Arrangement<String> item = withOff(Map.of("clumsiness", 1, "looting", 2), Map.of("grace", 1), "looting");
+        for (String enchantment : List.of("clumsiness", "looting", "grace", "sharpness")) {
+            assertTrue(SwapRules.switchOff(item, enchantment, TRAITS).isEmpty(), enchantment);
+        }
+    }
 }

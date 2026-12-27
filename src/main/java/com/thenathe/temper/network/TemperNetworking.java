@@ -99,6 +99,21 @@ public final class TemperNetworking {
         }
     }
 
+    /** The player wants an enchantment switched off. {@link SwapEnchantmentPayload} switches it on again, and has the same slots. */
+    public record SwitchOffEnchantmentPayload(int containerId, int slot, Holder<Enchantment> enchantment) implements CustomPacketPayload {
+        public static final Type<SwitchOffEnchantmentPayload> TYPE = new Type<>(Temper.id("switch_off_enchantment"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SwitchOffEnchantmentPayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.CONTAINER_ID, SwitchOffEnchantmentPayload::containerId,
+                ByteBufCodecs.VAR_INT, SwitchOffEnchantmentPayload::slot,
+                Enchantment.STREAM_CODEC, SwitchOffEnchantmentPayload::enchantment,
+                SwitchOffEnchantmentPayload::new);
+
+        @Override
+        public Type<SwitchOffEnchantmentPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Something small happened that the player's game can play a sound for. */
     public enum Feedback {
         REPAIRED,
@@ -175,6 +190,9 @@ public final class TemperNetworking {
         PayloadTypeRegistry.serverboundPlay().register(SwapEnchantmentPayload.TYPE, SwapEnchantmentPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SwapEnchantmentPayload.TYPE,
                 (swap, context) -> EnchantmentSwaps.request(context.player(), swap.containerId(), swap.slot(), swap.enchantment()));
+        PayloadTypeRegistry.serverboundPlay().register(SwitchOffEnchantmentPayload.TYPE, SwitchOffEnchantmentPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SwitchOffEnchantmentPayload.TYPE,
+                (off, context) -> EnchantmentSwaps.requestOff(context.player(), off.containerId(), off.slot(), off.enchantment()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             sendSettings(handler.player);
             sendAccess(handler.player);

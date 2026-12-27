@@ -19,7 +19,10 @@ public final class TemperComponents {
     public static final DataComponentType<UseProgress> PROGRESS = register("progress", builder -> builder
             .persistent(UseProgress.CODEC).networkSynchronized(UseProgress.STREAM_CODEC).cacheEncoding().ignoreSwapAnimation());
 
-    /** Levels of enchantments that others on the item exclude. Their progress is in {@link #PROGRESS} like any other's. */
+    /**
+     * Levels of enchantments that others on the item exclude, or that the player switched off. Their progress is in
+     * {@link #PROGRESS} like any other's.
+     */
     public static final DataComponentType<RestingEnchantments> RESTING_ENCHANTMENTS = register("resting_enchantments", builder -> builder
             .persistent(RestingEnchantments.CODEC).networkSynchronized(RestingEnchantments.STREAM_CODEC).cacheEncoding());
 

@@ -52,7 +52,7 @@ public final class EnchantmentNames {
 
     /**
      * What an enchantment that is shown under another name does, and which one it really is, at the level it works at.
-     * Belongs wherever that name is shown.
+     * Takes the place of the ordinary description.
      */
     public static Optional<Component> ownDescription(ItemStack stack, Holder<Enchantment> enchantment) {
         int level = levelOn(stack, enchantment);

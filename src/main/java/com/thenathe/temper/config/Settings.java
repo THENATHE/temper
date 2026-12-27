@@ -42,6 +42,9 @@ public final class Settings {
     /** An item can hold enchantments that exclude each other, with all but one of them at rest. */
     public static final Setting<Boolean> SWAPPABLE_ENCHANTMENTS = Setting.flag("swappable_enchantments", false);
 
+    /** Players can switch any enchantment but a curse off and on again. It works without the setting above. */
+    public static final Setting<Boolean> DISABLE_ENCHANTMENTS = Setting.flag("disable_enchantments", true);
+
     public static final Setting<Boolean> MATERIAL_REPAIR = Setting.flag("material_repair", true);
     public static final Setting<Boolean> FREE_RENAMES = Setting.flag("free_renames", true);
     public static final Setting<List<RepairOverride>> REPAIR_OVERRIDES = Setting.repairs("repair_overrides");
@@ -90,6 +93,8 @@ public final class Settings {
     /** Every curse brings something with it, and Temper's own are there. Off: only the game's two, as the game has them. */
     public static final Setting<Boolean> CURSED_BARGAINS = Setting.flag("cursed_bargains", true);
     public static final Setting<Boolean> CURSED_NAMES_RED = Setting.flag("cursed_names_red", true);
+    /** For items that have every pinnacle upgrade they can take. */
+    public static final Setting<Boolean> PINNACLE_NAMES_RAINBOW = Setting.flag("pinnacle_names_rainbow", true);
     /** Chance that the best found gear has higher levels and a curse. */
     public static final Setting<Integer> CURSED_LOOT_PERCENT = Setting.number("cursed_loot_percent", 20, 0, 100);
     /** What an enchantment costs at the table when a curse comes with it. */
@@ -183,7 +188,8 @@ public final class Settings {
             TOO_EXPENSIVE, PRICE_BY_RESULT, ANVIL_BLOCK_REPAIR, FIELD_REPAIR_KIT, FIELD_REPAIR_PERCENT, MENDING_FROM_MATERIAL, CLICK_TO_MEND,
             TRANSFER_ENCHANTMENTS, TRANSFER_PRICE_PERCENT, SALVAGE, SALVAGE_PERCENT,
             BROKEN_FOR_ALL, PVP_ARMOR_WEAR, FEED_BOOKS, FEED_BOOKS_PERCENT, FEED_BOOKS_COMMON_PERCENT, PROGRESS_SOURCE,
-            GOLD_LEVELS_FASTER, GOLD_LEVELING_SPEED, GILDED_UPGRADE, ITEM_HISTORY);
+            GOLD_LEVELS_FASTER, GOLD_LEVELING_SPEED, GILDED_UPGRADE, ITEM_HISTORY, DISABLE_ENCHANTMENTS,
+            PINNACLE_NAMES_RAINBOW);
 
     /** With the switches of Temper's own enchantments and of the pinnacle behaviours, which are defined where those are. */
     public static final List<Setting<?>> ALL = Stream.of(GENERAL, CustomEnchantments.settings(), BehaviourPinnacles.settings())

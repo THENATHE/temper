@@ -14,14 +14,15 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /** Works out what an enchanting table offers for the items lying in it. */
 public final class TableChoices {
@@ -84,7 +85,7 @@ public final class TableChoices {
                 continue;
             }
             int books = booksNeeded(enchantment.value());
-            List<Holder<Enchantment>> conflicts = conflicts(book, enchantment);
+            List<Holder<Enchantment>> conflicts = conflicts(book, enchantment, player.registryAccess());
             Status status = Status.READY;
             if (levelOn(book, enchantment) > 0) {
                 status = Status.APPLIED;
@@ -136,7 +137,7 @@ public final class TableChoices {
             levels = CurseBargain.price(levels);
             books = CurseBargain.price(books);
         }
-        List<Holder<Enchantment>> conflicts = conflicts(item, enchantment);
+        List<Holder<Enchantment>> conflicts = conflicts(item, enchantment, player.registryAccess());
         Status status = Status.READY;
         if (applied) {
             status = resting ? Status.RESTING : Status.APPLIED;
@@ -177,9 +178,10 @@ public final class TableChoices {
         return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment);
     }
 
-    static List<Holder<Enchantment>> conflicts(ItemStack stack, Holder<Enchantment> enchantment) {
-        ItemEnchantments present = EnchantmentHelper.getEnchantmentsForCrafting(stack);
-        return present.keySet().stream()
+    /** What the player switched off still has its place on the item, so it counts as well. */
+    static List<Holder<Enchantment>> conflicts(ItemStack stack, Holder<Enchantment> enchantment, HolderLookup.Provider registries) {
+        return Stream.concat(EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream(),
+                        EnchantmentSwaps.switchedOff(stack, registries).keySet().stream())
                 .filter(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other))
                 .toList();
     }

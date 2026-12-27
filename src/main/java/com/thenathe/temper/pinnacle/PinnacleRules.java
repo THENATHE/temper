@@ -83,6 +83,11 @@ public final class PinnacleRules {
 
         boolean areCompatible(T first, T second);
 
+        /** Whether the player switched it off. It is judged as if it were on, but never picked. */
+        default boolean isSwitchedOff(T enchantment) {
+            return false;
+        }
+
         Purpose purpose(T enchantment);
     }
 
@@ -102,6 +107,19 @@ public final class PinnacleRules {
             return unfinished;
         }
         return new Verdict<>(steps(kind, levels, allowed, traits).isEmpty() ? Problem.NOTHING_TO_RAISE : Problem.NONE, List.of());
+    }
+
+    /**
+     * Whether a finished item has at least one raised enchantment and no upgrade could raise another without putting one
+     * back. Those at rest count as if they were at their maximum, since they can still get there.
+     */
+    public static <T> boolean isComplete(Kind kind, Levels<T> levels, Collection<T> applicable, int allowed, Traits<T> traits) {
+        if (raised(levels, traits).isEmpty() || findUnfinished(kind, levels.active(), applicable, traits) != null) {
+            return false;
+        }
+        Map<T, Integer> resting = new LinkedHashMap<>(levels.resting());
+        resting.replaceAll((enchantment, level) -> Math.max(level, traits.maxLevel(enchantment)));
+        return steps(kind, new Levels<>(levels.active(), resting), allowed, traits).stream().noneMatch(step -> step.putBack().isEmpty());
     }
 
     /** What an item still lacks, whether or not anything on it can go up; null if it lacks nothing. */
@@ -179,6 +197,9 @@ public final class PinnacleRules {
     }
 
     private static <T> boolean canPick(Kind kind, T enchantment, Traits<T> traits) {
+        if (traits.isSwitchedOff(enchantment)) {
+            return false;
+        }
         Purpose purpose = traits.purpose(enchantment);
         boolean suitsKind = switch (kind) {
             case ORDINARY -> true;

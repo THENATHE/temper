@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
@@ -259,7 +260,15 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
             target = "Lnet/minecraft/world/item/enchantment/Enchantment;canEnchant(Lnet/minecraft/world/item/ItemStack;)Z"))
     private boolean temper$allowWider(Enchantment enchantment, ItemStack input, Operation<Boolean> original,
             @Local Object2IntMap.Entry<Holder<Enchantment>> entry) {
-        return original.call(enchantment, input) || WiderEnchantments.isOnlyAcceptedHere(input, entry.getKey());
+        boolean hasRoom = temper$rivalsSwitchedOff(entry.getKey()).allMatch(other -> EnchantmentSwaps.canShareItem(entry.getKey(), other));
+        return hasRoom && (original.call(enchantment, input) || WiderEnchantments.isOnlyAcceptedHere(input, entry.getKey()));
+    }
+
+    /** What the player switched off on the first item still has its place there, but the game doesn't see it. */
+    @Unique
+    private Stream<Holder<Enchantment>> temper$rivalsSwitchedOff(Holder<Enchantment> enchantment) {
+        return EnchantmentSwaps.switchedOff(inputSlots.getItem(0), player.registryAccess()).keySet().stream()
+                .filter(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other));
     }
 
     /**
@@ -285,7 +294,8 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
             target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;set(Lnet/minecraft/core/Holder;I)V"))
     private void temper$setAsideExcluded(ItemEnchantments.Mutable enchantments, Holder<Enchantment> enchantment, int level, Operation<Void> original) {
         boolean excluded = enchantments.keySet().stream()
-                .anyMatch(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other));
+                .anyMatch(other -> !other.equals(enchantment) && !Enchantment.areCompatible(enchantment, other))
+                || temper$rivalsSwitchedOff(enchantment).findAny().isPresent();
         if (excluded) {
             enchantment.unwrapKey().ifPresent(key -> temper$setAside.put(key, level));
         } else {

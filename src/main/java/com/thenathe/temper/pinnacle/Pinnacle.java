@@ -113,6 +113,11 @@ public final class Pinnacle {
         }
 
         @Override
+        public boolean isSwitchedOff(Holder<Enchantment> enchantment) {
+            return item != null && enchantment.unwrapKey().filter(RestingEnchantments.on(item)::isSwitchedOff).isPresent();
+        }
+
+        @Override
         public Purpose purpose(Holder<Enchantment> enchantment) {
             CustomEnchantment custom = CustomEnchantments.get(enchantment);
             if (custom != null) {
@@ -151,22 +156,37 @@ public final class Pinnacle {
     /** While swapping is off, what an item has at rest is out of the game's sight altogether. */
     private static Levels<Holder<Enchantment>> levels(ItemStack stack, HolderLookup.Provider registries) {
         Map<Holder<Enchantment>, Integer> resting = EnchantmentSwaps.areOn() ? EnchantmentSwaps.resting(stack, registries) : new HashMap<>();
+        resting.keySet().removeAll(EnchantmentSwaps.switchedOff(stack, registries).keySet());
         resting.keySet().removeIf(CustomEnchantments::isSwitchedOff);
         resting.replaceAll(Pinnacle::meaningful);
-        return new Levels<>(active(stack), resting);
+        return new Levels<>(present(stack, registries), resting);
+    }
+
+    /** What is active, along with what the player switched off, which must not make an item any easier to finish. */
+    private static Map<Holder<Enchantment>, Integer> present(ItemStack stack, HolderLookup.Provider registries) {
+        Map<Holder<Enchantment>, Integer> levels = active(stack);
+        EnchantmentSwaps.switchedOff(stack, registries).forEach((enchantment, level) -> {
+            if (!isIdle(stack, enchantment, level)) {
+                levels.put(enchantment, meaningful(enchantment, level));
+            }
+        });
+        return levels;
     }
 
     /** Without those of Temper's own that are switched off or have no use on the item, which neither help nor hinder an upgrade. */
     private static Map<Holder<Enchantment>, Integer> active(ItemStack stack) {
         Map<Holder<Enchantment>, Integer> levels = new LinkedHashMap<>();
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
-            boolean isIdle = CustomEnchantments.isSwitchedOff(entry.getKey()) || Swiftness.isIdleOn(stack, entry.getKey())
-                    || ElytraEnchantments.lackWings(stack, entry.getKey()) && entry.getIntValue() <= entry.getKey().value().getMaxLevel();
-            if (!isIdle) {
+            if (!isIdle(stack, entry.getKey(), entry.getIntValue())) {
                 levels.put(entry.getKey(), meaningful(entry.getKey(), entry.getIntValue()));
             }
         }
         return levels;
+    }
+
+    private static boolean isIdle(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+        return CustomEnchantments.isSwitchedOff(enchantment) || Swiftness.isIdleOn(stack, enchantment)
+                || ElytraEnchantments.lackWings(stack, enchantment) && level <= enchantment.value().getMaxLevel();
     }
 
     /**
@@ -223,8 +243,8 @@ public final class Pinnacle {
     }
 
     /** Whether the item has something on it for this purpose, for telling combat axes from utility axes. */
-    public static boolean serves(ItemStack stack, Purpose purpose) {
-        return active(stack).keySet().stream().anyMatch(enchantment -> TRAITS.purpose(enchantment) == purpose);
+    public static boolean serves(ItemStack stack, Purpose purpose, HolderLookup.Provider registries) {
+        return present(stack, registries).keySet().stream().anyMatch(enchantment -> TRAITS.purpose(enchantment) == purpose);
     }
 
     /** True if an upgrade has raised something that is active on the item. */
@@ -232,11 +252,18 @@ public final class Pinnacle {
         return !PinnacleRules.raised(new Levels<>(active(stack)), TRAITS).isEmpty();
     }
 
+    /** Whether a pinnacle item has all the upgrades it can take, so that another one could at most move a level elsewhere. */
+    static boolean isComplete(ItemStack stack, HolderLookup.Provider registries) {
+        return TemperConfig.get(Settings.PINNACLE) && canBeFinished(stack)
+                && PinnacleRules.isComplete(kind(stack), levels(stack, registries), applicable(stack, registries),
+                        TemperConfig.get(Settings.PINNACLE_PER_ITEM), new Traits(stack));
+    }
+
     /** Brings everything on the item to its maximum and adds what it still needs for an upgrade. */
     public static void finish(ItemStack stack, HolderLookup.Provider registries) {
         ItemProgress.maximize(stack, registries);
         if (canBeFinished(stack)) {
-            Map<Holder<Enchantment>, Integer> before = active(stack);
+            Map<Holder<Enchantment>, Integer> before = present(stack, registries);
             Map<Holder<Enchantment>, Integer> after = PinnacleRules.finish(kind(stack), before, applicable(stack, registries),
                     Comparator.comparing(Holder::getRegisteredName), new Traits(stack));
             writeActive(stack, before, after);
@@ -277,6 +304,12 @@ public final class Pinnacle {
     private static void writeActive(ItemStack stack, Map<Holder<Enchantment>, Integer> before, Map<Holder<Enchantment>, Integer> after) {
         Map<Holder<Enchantment>, Integer> changed = new LinkedHashMap<>(after);
         changed.entrySet().removeAll(before.entrySet());
+        Map<ResourceKey<Enchantment>, Integer> outOfAction = new HashMap<>(RestingEnchantments.on(stack).levels());
+        changed.entrySet().removeIf(entry -> {
+            ResourceKey<Enchantment> key = entry.getKey().unwrapKey().filter(RestingEnchantments.on(stack)::isSwitchedOff).orElse(null);
+            return key != null && outOfAction.put(key, entry.getValue()) != null;
+        });
+        RestingEnchantments.put(stack, outOfAction);
         EnchantmentHelper.updateEnchantments(stack, enchantments -> changed.forEach(enchantments::set));
     }
 
