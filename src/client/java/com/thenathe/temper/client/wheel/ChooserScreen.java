@@ -369,7 +369,7 @@ public final class ChooserScreen extends Screen {
             }
             graphics.fill(left, top, right, top + CELL_HEIGHT, selected ? 0xFF53616C : rival ? RIVAL : SECTOR);
             drawMark(graphics, option, left + CELL_PADDING + MARK_WIDTH / 2, top + CELL_HEIGHT / 2, rival);
-            graphics.text(font, option.name(), left + 2 * CELL_PADDING + MARK_WIDTH, top + 5, selected ? TEXT : nameColor(option, rival), true);
+            graphics.text(font, option.name().getString(), left + 2 * CELL_PADDING + MARK_WIDTH, top + 5, selected ? TEXT : nameColor(option, rival), true);
         }
         graphics.disableScissor();
         if (layout.moreLeft()) {
