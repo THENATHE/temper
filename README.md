@@ -274,16 +274,25 @@ active and the others rest. A resting one does nothing and earns nothing, and ke
 one at rest at level I, and combining two items in an anvil brings them over too. If the setting is turned off, resting
 enchantments stay on the item and wait.
 
-**Switching enchantments off.** Don't want Knockback, Thorns or Frost Walker right now? Any enchantment but a curse can be
-switched off and on again (`disable_enchantments`). One that is off does nothing and earns nothing, and keeps its level and
-progress. It still excludes what it excluded, and still counts for a pinnacle upgrade, though an upgrade never picks it.
+**Switching enchantments off.** Don't want Knockback, Thorns or Frost Walker right now? You can switch them off and on
+again (`disable_enchantments`). One that is off does nothing and earns nothing, and keeps its level and progress. It still
+excludes what it excluded, and still counts for a pinnacle upgrade, though an upgrade never picks it. Curses can't be
+switched off, and neither can enchantments nobody would want off, such as Mending, Unbreaking, Sharpness and Protection.
+Those can still be swapped for one they exclude. Data packs can change which they are with the enchantment tag
+`temper:always_on`.
 
 **The swap key.** Hold Y with the item in your hand, or with the pointer on it in your inventory or a chest. A wheel shows
-what is on the item: a green check for on, a red cross for off, a dash for at rest. Point at one and let go. A short tap
-leaves the wheel open for a click, a number key or the swap key; right click or Escape closes it. Scroll for a strip
-instead of the wheel, or make the strip your default with `swap_chooser` on the "Just for You" page. With switching off
-disabled and a single possible swap, the key swaps at once. All of it is free. The key also works from a slot of Hotkey
-Wheel, where it opens the same wheel for a click.
+what is on the item: a check for on, a red cross for off, a dash for at rest. Enchantments that exclude each other are
+side by side. Point at one to read what choosing it does and what the enchantment itself does; everything it can't be on
+together with turns red. Let go to choose. A short tap leaves the wheel open for a click, a number key or the swap key;
+right click or Escape closes it.
+
+Prefer a list? Set `swap_chooser` to `menu` on the "Just for You" page. The key then opens a menu with two sections:
+"Switch between" for enchantments that exclude each other, and "Toggle on/off" for those you can switch off. Click one or
+press its number.
+
+With switching off disabled and a single possible swap, the key swaps at once. All of it is free. The key also works from
+a slot of Hotkey Wheel, where it opens the same wheel or menu.
 
 All of Temper's keys work from a slot of Hotkey Wheel, also those without a key of their own. The two you would normally
 hold, for progress bars and descriptions, switch what they show on or off when picked there; the bars can only be switched
@@ -521,7 +530,7 @@ the next time the world is loaded.
 | `loyalty_returns_to_slot` | `true` | |
 | `impaling_hurts_wet_targets` | `true` | |
 | `swappable_enchantments` | `true` | Enchantments that exclude each other on one item. |
-| `disable_enchantments` | `true` | Players can switch single enchantments of an item off and on with the swap key. |
+| `disable_enchantments` | `true` | Players can switch enchantments of an item off and on with the swap key, except curses and those in the tag `temper:always_on`. |
 | `infinity_needs_no_arrow` | `true` | Infinity shoots plain arrows with none in the inventory. |
 | `pinnacle` * | `true` | Pinnacle upgrades. |
 | `pinnacle_base_cost` | `30` | Levels for the first upgrade. |
@@ -554,7 +563,7 @@ An entry with a mistake in it is left out. The log and `/temper reload` say whic
 
 Each player's own choices are on the "Just for You" page and in `config/temper-client.json`: `always_show_progress`,
 `always_show_descriptions`, `maximum_stars`, `show_key_hint`, `progress_bar_width`, `level_up_notice`, `sounds`,
-`particles`, `show_prior_work`, `swap_chooser` (`wheel` or `strip`), `disabled_descriptions` (`hide` leaves out the
+`particles`, `show_prior_work`, `swap_chooser` (`wheel` or `menu`), `disabled_descriptions` (`hide` leaves out the
 descriptions of enchantments that are off or at rest), and the look of the settings screen (`settings_look`, `settings_light`,
 `settings_accent`). The keys can be changed under Controls.
 
