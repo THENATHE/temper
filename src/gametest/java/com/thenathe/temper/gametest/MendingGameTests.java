@@ -101,12 +101,12 @@ public class MendingGameTests {
             bench.equal(sword.getDamageValue(), 0, "damage after the repair");
             bench.equal(Bench.points(sword, Enchantments.MENDING), grows ? 200 : 0, "progress from restoring 200");
 
+            sword.setDamageValue(160);
+            sword = bench.pickUp(WorkshopGameTests.anvil(bench, sword, new ItemStack(Items.IRON_INGOT, 8)), 2);
+            bench.equal(bench.level(sword, Enchantments.MENDING), 1, "level after restoring 360 of 375");
             sword.setDamageValue(40);
             sword = bench.pickUp(WorkshopGameTests.anvil(bench, sword, new ItemStack(Items.IRON_INGOT, 8)), 2);
-            bench.equal(bench.level(sword, Enchantments.MENDING), 1, "level after restoring 240 of 250");
-            sword.setDamageValue(40);
-            sword = bench.pickUp(WorkshopGameTests.anvil(bench, sword, new ItemStack(Items.IRON_INGOT, 8)), 2);
-            bench.equal(bench.level(sword, Enchantments.MENDING), grows ? 2 : 1, "level after restoring 280 of 250");
+            bench.equal(bench.level(sword, Enchantments.MENDING), grows ? 2 : 1, "level after restoring 400 of 375");
             sword.setDamageValue(sword.getMaxDamage() - 1);
             sword = bench.pickUp(WorkshopGameTests.anvil(bench, sword, new ItemStack(Items.IRON_INGOT, 8)), 2);
             bench.equal(bench.level(sword, Enchantments.MENDING), grows ? 2 : 1, "it should grow no further by itself");

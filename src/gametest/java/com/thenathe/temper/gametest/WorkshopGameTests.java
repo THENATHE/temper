@@ -124,7 +124,7 @@ public class WorkshopGameTests {
                 return;
             }
             bench.equal(status(bench, menu, Enchantments.MENDING), Status.READY, "Mending beside Infinity");
-            Bench.with(Settings.MENDING_WITH_INFINITY, false,
+            Bench.with(values -> values.with(Settings.MENDING_WITH_INFINITY, false).with(Settings.SWAPPABLE_ENCHANTMENTS, false),
                     () -> bench.equal(status(bench, menu, Enchantments.MENDING), Status.CONFLICTING, "Mending beside Infinity, switched off"));
         }
         helper.succeed();
@@ -205,7 +205,7 @@ public class WorkshopGameTests {
     public void pinnacleUpgradeChargesOnce(GameTestHelper helper) {
         helper.setBlock(TABLE, Blocks.SMITHING_TABLE);
         try (Bench bench = new Bench(helper)) {
-            Bench.withUnbreakingLeftAlone(() -> {
+            Bench.withUnbreakingLeftAlone(() -> Bench.with(Settings.PINNACLE_PER_ITEM, 1, () -> {
                 ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 3,
                         Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
                 SmithingMenu menu = smithing(bench, sword);
@@ -231,7 +231,7 @@ public class WorkshopGameTests {
                 bench.equal(bench.player.experienceLevel, flattened ? 73 : 15, "levels after a second, dearer upgrade");
                 bench.isTrue(bench.level(again, Enchantments.SHARPNESS) != bench.level(upgraded, Enchantments.SHARPNESS)
                         || bench.level(again, Enchantments.LOOTING) != bench.level(upgraded, Enchantments.LOOTING), "the extra level should move");
-            });
+            }));
         }
         helper.succeed();
     }

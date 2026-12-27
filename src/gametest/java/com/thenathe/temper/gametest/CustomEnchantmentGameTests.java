@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
@@ -146,6 +148,13 @@ public class CustomEnchantmentGameTests {
         return bench.hold(bench.item(Items.DIAMOND_PICKAXE, CustomEnchantments.AUTO_SMELT.key(), 1));
     }
 
+    /** Orbs that appear together now and then become one, which only its saved form counts. */
+    private static int experienceIn(ExperienceOrb orb) {
+        TagValueOutput saved = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        orb.saveWithoutId(saved);
+        return orb.getValue() * saved.buildResult().getIntOr("Count", 1);
+    }
+
     @GameTest
     public void autoSmeltGivesWhatAFurnaceWould(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
@@ -159,7 +168,7 @@ public class CustomEnchantmentGameTests {
 
             helper.setBlock(MIDDLE, Blocks.ANCIENT_DEBRIS);
             bench.isTrue(bench.mine(MIDDLE).is(Items.NETHERITE_SCRAP), "ancient debris should drop scrap");
-            int experience = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around).stream().mapToInt(ExperienceOrb::getValue).sum();
+            int experience = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, around).stream().mapToInt(CustomEnchantmentGameTests::experienceIn).sum();
             bench.equal(experience, 2, "experience for smelting ancient debris");
 
             Bench.with(CustomEnchantments.AUTO_SMELT.setting(), false, () -> {

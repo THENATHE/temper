@@ -103,14 +103,39 @@ public class ItemTypeGameTests {
             for (Item armor : List.of(Items.DIAMOND_HORSE_ARMOR, Items.WOLF_ARMOR, Items.IRON_NAUTILUS_ARMOR)) {
                 menu.getSlot(0).set(new ItemStack(armor));
                 for (var key : List.of(Enchantments.PROTECTION, Enchantments.FIRE_PROTECTION, Enchantments.BLAST_PROTECTION,
-                        Enchantments.PROJECTILE_PROTECTION, Enchantments.FEATHER_FALLING, Enchantments.FROST_WALKER, Enchantments.SOUL_SPEED,
-                        Enchantments.DEPTH_STRIDER, Enchantments.THORNS)) {
+                        Enchantments.PROJECTILE_PROTECTION, Enchantments.FEATHER_FALLING, Enchantments.SOUL_SPEED, Enchantments.DEPTH_STRIDER,
+                        Enchantments.THORNS)) {
                     bench.equal(WorkshopGameTests.status(bench, menu, key), Status.READY, key.identifier() + " for " + armor);
                 }
+                bench.equal(WorkshopGameTests.status(bench, menu, Enchantments.FROST_WALKER), armor == Items.IRON_NAUTILUS_ARMOR ? null : Status.READY,
+                        "Frost Walker for " + armor);
                 for (var key : List.of(Enchantments.RESPIRATION, Enchantments.UNBREAKING, Enchantments.MENDING)) {
                     bench.equal(WorkshopGameTests.status(bench, menu, key), null, key.identifier() + " for " + armor);
                 }
             }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void nautilusArmorNeverGetsFrostWalker(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(2, 1, 3), Blocks.ANVIL);
+        try (Bench bench = new Bench(helper)) {
+            bench.player.setExperienceLevels(100);
+            Bench.with(Settings.NO_ANVIL_BOOKS, false, () -> {
+                ItemStack book = bench.item(Items.ENCHANTED_BOOK, Enchantments.FROST_WALKER, 1);
+                for (Item armor : List.of(Items.DIAMOND_HORSE_ARMOR, Items.WOLF_ARMOR)) {
+                    ItemStack result = WorkshopGameTests.anvil(bench, new ItemStack(armor), book.copy()).getSlot(2).getItem();
+                    bench.equal(bench.level(result, Enchantments.FROST_WALKER), 1, "Frost Walker from a book in an anvil on " + armor);
+                }
+                for (Item armor : List.of(Items.COPPER_NAUTILUS_ARMOR, Items.IRON_NAUTILUS_ARMOR, Items.GOLDEN_NAUTILUS_ARMOR,
+                        Items.DIAMOND_NAUTILUS_ARMOR, Items.NETHERITE_NAUTILUS_ARMOR)) {
+                    bench.isTrue(WorkshopGameTests.anvil(bench, new ItemStack(armor), book.copy()).getSlot(2).getItem().isEmpty(),
+                            "an anvil shouldn't put Frost Walker on " + armor);
+                    ItemStack soulSpeed = bench.item(Items.ENCHANTED_BOOK, Enchantments.SOUL_SPEED, 1);
+                    bench.isTrue(!WorkshopGameTests.anvil(bench, new ItemStack(armor), soulSpeed).getSlot(2).getItem().isEmpty(), "but Soul Speed on " + armor);
+                }
+            });
         }
         helper.succeed();
     }
@@ -413,9 +438,11 @@ public class ItemTypeGameTests {
                 bench.equal(Bench.points(armor, Enchantments.DEPTH_STRIDER), before, "progress of a wolf without an owner");
                 wolf.tame(bench.player);
                 // At one in ten, a point is as good as certain after this many blocks.
-                for (int i = 0; i < 400 && Bench.points(armor, Enchantments.DEPTH_STRIDER) == before; i++) {
-                    AnimalArmorProgress.onMove(wolf);
-                }
+                Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR, () -> {
+                    for (int i = 0; i < 400 && Bench.points(armor, Enchantments.DEPTH_STRIDER) == before; i++) {
+                        AnimalArmorProgress.onMove(wolf);
+                    }
+                });
                 bench.equal(Bench.points(armor, Enchantments.DEPTH_STRIDER), before + 1, "progress from swimming");
             }
             helper.succeed();
@@ -448,7 +475,7 @@ public class ItemTypeGameTests {
             LivingEntity weak = armoredWolf(helper, new ItemStack(Items.WOLF_ARMOR), 40);
             // The armour's points only count once the wolves have noticed what they wear.
             helper.runAfterDelay(5, () -> {
-                List.of(bare, plain, enchanted).forEach(wolf -> hit(helper, wolf, 10));
+                Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR, () -> List.of(bare, plain, enchanted).forEach(wolf -> hit(helper, wolf, 10)));
                 bench.equal(bare.getHealth(), 30.0F, "health without armour");
                 bench.isTrue(plain.getHealth() > 30 && plain.getHealth() < 40, "armour should hold off part of a hit, not all: " + plain.getHealth());
                 bench.isTrue(enchanted.getHealth() > plain.getHealth() && enchanted.getHealth() < 40, "Protection should hold off more, not all");
@@ -467,7 +494,7 @@ public class ItemTypeGameTests {
     @GameTest
     public void wolfArmorWearsAsInTheGameWhenSwitchedOff(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
-            Bench.with(Settings.WOLF_ARMOR_NEVER_WEARS, false, () -> {
+            Bench.with(values -> values.with(Settings.WOLF_ARMOR_NEVER_WEARS, false).with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR), () -> {
                 ItemStack armor = bench.item(Items.WOLF_ARMOR, Enchantments.PROTECTION, 3, Enchantments.THORNS, 1);
                 LivingEntity wolf = armoredWolf(helper, armor, 40);
                 hit(helper, wolf, 10);

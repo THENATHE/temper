@@ -1,11 +1,16 @@
 package com.thenathe.temper.gametest;
 
+import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.config.TemperConfig;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.leveling.ItemProgress;
+import com.thenathe.temper.leveling.Leveling;
+import com.thenathe.temper.leveling.ProgressSource;
+import com.thenathe.temper.leveling.UseProgress;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,23 +37,25 @@ public class LevelingGameTests {
     @GameTest
     public void miningBringsThePickaxeOn(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
-            ItemStack pickaxe = bench.item(Items.IRON_PICKAXE, Enchantments.EFFICIENCY, 1, Enchantments.UNBREAKING, 4);
-            bench.player.setItemSlot(EquipmentSlot.MAINHAND, pickaxe);
-            BlockPos stone = new BlockPos(2, 2, 3);
-            for (int i = 0; i < 5; i++) {
-                helper.setBlock(stone, Blocks.STONE);
-                bench.player.gameMode.destroyBlock(helper.absolutePos(stone));
-            }
-            bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 5, "progress of Efficiency after five blocks");
-            bench.equal(Bench.points(pickaxe, Enchantments.UNBREAKING), 5, "progress of Unbreaking after five blocks");
+            Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR, () -> {
+                ItemStack pickaxe = bench.item(Items.IRON_PICKAXE, Enchantments.EFFICIENCY, 1, Enchantments.UNBREAKING, 4);
+                bench.player.setItemSlot(EquipmentSlot.MAINHAND, pickaxe);
+                BlockPos stone = new BlockPos(2, 2, 3);
+                for (int i = 0; i < 5; i++) {
+                    helper.setBlock(stone, Blocks.STONE);
+                    bench.player.gameMode.destroyBlock(helper.absolutePos(stone));
+                }
+                bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 5, "progress of Efficiency after five blocks");
+                bench.equal(Bench.points(pickaxe, Enchantments.UNBREAKING), 5, "progress of Unbreaking after five blocks");
 
-            int needed = ItemProgress.pointsNeeded(pickaxe, bench.enchantment(Enchantments.EFFICIENCY), 2);
-            for (int i = 5; i < needed; i++) {
-                pickaxe.setDamageValue(0);
-                pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
-            }
-            bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 2, "level of Efficiency once it has enough");
-            bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 0, "progress left over");
+                int needed = ItemProgress.pointsNeeded(pickaxe, bench.enchantment(Enchantments.EFFICIENCY), 2);
+                for (int i = 5; i < needed; i++) {
+                    pickaxe.setDamageValue(0);
+                    pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+                }
+                bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 2, "level of Efficiency once it has enough");
+                bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), 0, "progress left over");
+            });
         }
         helper.succeed();
     }
@@ -56,20 +63,55 @@ public class LevelingGameTests {
     @GameTest
     public void armorGainsFromHitsAndKills(GameTestHelper helper) {
         try (Bench bench = new Bench(helper)) {
-            ItemStack chestplate = bench.item(Items.IRON_CHESTPLATE, Enchantments.PROTECTION, 1);
-            ItemStack boots = bench.item(Items.IRON_BOOTS, Enchantments.FEATHER_FALLING, 1);
-            bench.player.setItemSlot(EquipmentSlot.CHEST, chestplate);
-            bench.player.setItemSlot(EquipmentSlot.FEET, boots);
-            Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
-            zombie.setNoAi(true);
-            bench.player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 8.0F);
-            int fromHit = Bench.points(chestplate, Enchantments.PROTECTION);
-            bench.equal(chestplate.getDamageValue(), 2, "wear on the chestplate");
-            bench.equal(fromHit, 2, "progress of the chestplate after a hit");
-            bench.equal(Bench.points(boots, Enchantments.FEATHER_FALLING), 2, "progress of the boots after a hit");
+            Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR, () -> {
+                ItemStack chestplate = bench.item(Items.IRON_CHESTPLATE, Enchantments.PROTECTION, 1);
+                ItemStack boots = bench.item(Items.IRON_BOOTS, Enchantments.FEATHER_FALLING, 1);
+                bench.player.setItemSlot(EquipmentSlot.CHEST, chestplate);
+                bench.player.setItemSlot(EquipmentSlot.FEET, boots);
+                Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
+                zombie.setNoAi(true);
+                bench.player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 8.0F);
+                int fromHit = Bench.points(chestplate, Enchantments.PROTECTION);
+                bench.equal(chestplate.getDamageValue(), 2, "wear on the chestplate");
+                bench.equal(fromHit, 2, "progress of the chestplate after a hit");
+                bench.equal(Bench.points(boots, Enchantments.FEATHER_FALLING), 2, "progress of the boots after a hit");
 
-            zombie.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(bench.player), 1000.0F);
-            bench.equal(Bench.points(chestplate, Enchantments.PROTECTION), fromHit + 1, "progress of the chestplate after a kill");
+                zombie.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(bench.player), 1000.0F);
+                bench.equal(Bench.points(chestplate, Enchantments.PROTECTION), fromHit + 1, "progress of the chestplate after a kill");
+            });
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void levelsTakeHalfAsMuchAgain(GameTestHelper helper) {
+        try (Bench bench = new Bench(helper)) {
+            var efficiency = bench.enchantment(Enchantments.EFFICIENCY);
+            ItemStack pickaxe = bench.item(Items.IRON_PICKAXE, Enchantments.EFFICIENCY, 1);
+            int before = Leveling.pointsNeeded(Leveling.itemFactor(pickaxe.getMaxDamage()), efficiency.value().getMaxCost(2));
+            int usual = Math.ceilDiv(before * 3, 2);
+            bench.equal(ItemProgress.pointsNeeded(pickaxe, efficiency, 2), usual, "points for Efficiency II");
+            Bench.with(Settings.LEVELING_COST_PERCENT, 200, () -> bench.equal(ItemProgress.pointsNeeded(pickaxe, efficiency, 2), before * 3, "points at 200%"));
+            Bench.with(Settings.LEVELING_COST_PERCENT, 50,
+                    () -> bench.equal(ItemProgress.pointsNeeded(pickaxe, efficiency, 2), Math.ceilDiv(before * 3, 4), "points at 50%"));
+
+            // As many as version 0.4.1 asked for, less the one that comes from the next use.
+            pickaxe.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.EFFICIENCY, before - 1)));
+            pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+            bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 1, "level with what used to be enough");
+            bench.equal(Bench.points(pickaxe, Enchantments.EFFICIENCY), before, "points it had earned, and one more");
+
+            ItemStack cheaper = pickaxe.copy();
+            Bench.with(Settings.LEVELING_COST_PERCENT, 50, () -> cheaper.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND));
+            bench.equal(bench.level(cheaper, Enchantments.EFFICIENCY), 2, "level at 50%, for which it had enough");
+            bench.equal(Bench.points(cheaper, Enchantments.EFFICIENCY), before + 1 - Math.ceilDiv(before * 3, 4), "points left over at 50%");
+
+            for (int points = before; points < usual; points++) {
+                bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 1, "level with " + points + " of " + usual);
+                pickaxe.setDamageValue(0);
+                pickaxe.hurtAndBreak(1, bench.player, EquipmentSlot.MAINHAND);
+            }
+            bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 2, "level once it has them all");
         }
         helper.succeed();
     }

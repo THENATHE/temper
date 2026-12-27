@@ -75,7 +75,7 @@ public class PinnacleGameTests {
     public void theCommandGoesPastTheLimit(GameTestHelper helper) {
         helper.setBlock(WORKPLACE, Blocks.SMITHING_TABLE);
         try (Bench bench = new Bench(helper)) {
-            Bench.withUnbreakingLeftAlone(() -> {
+            Bench.withUnbreakingLeftAlone(() -> Bench.with(Settings.PINNACLE_PER_ITEM, 1, () -> {
                 ItemStack sword = bench.hold(maxedSword(bench));
                 sword.set(TemperComponents.PROGRESS, UseProgress.NONE);
                 bench.command("temper pinnacle");
@@ -94,7 +94,7 @@ public class PinnacleGameTests {
                 ItemStack before = sword.copy();
                 bench.command("temper pinnacle");
                 bench.isTrue(ItemStack.matches(sword, before), "with nothing left the command should change nothing");
-            });
+            }));
         }
         helper.succeed();
     }

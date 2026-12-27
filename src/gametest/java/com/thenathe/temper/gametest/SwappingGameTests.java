@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.thenathe.temper.TemperComponents;
 import com.thenathe.temper.config.Settings;
 import com.thenathe.temper.enchantment.CustomEnchantments;
+import com.thenathe.temper.leveling.ProgressSource;
 import com.thenathe.temper.leveling.UseProgress;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleHistory;
@@ -56,7 +57,7 @@ public class SwappingGameTests {
 
     @GameTest
     public void onlyTheActiveOneWorksAndEarns(GameTestHelper helper) {
-        run(helper, bench -> {
+        run(helper, bench -> Bench.with(Settings.PROGRESS_SOURCE, ProgressSource.WEAR, () -> {
             ItemStack pickaxe = pickaxe(bench);
             helper.setBlock(ORE, Blocks.DIAMOND_ORE);
             bench.isTrue(bench.mine(ORE).is(Items.DIAMOND), "with Fortune active the ore should give diamonds");
@@ -74,7 +75,7 @@ public class SwappingGameTests {
             bench.equal(bench.level(pickaxe, Enchantments.FORTUNE), 2, "Fortune back again");
             bench.equal(Bench.points(pickaxe, Enchantments.FORTUNE), 6, "progress of Fortune back again");
             bench.equal(bench.resting(pickaxe, Enchantments.SILK_TOUCH), 1, "Silk Touch at rest again");
-        });
+        }));
     }
 
     @GameTest
@@ -183,7 +184,7 @@ public class SwappingGameTests {
     @GameTest
     public void restingOnesAtTheirMaximumFollowARaisedOne(GameTestHelper helper) {
         helper.setBlock(WORKPLACE, Blocks.SMITHING_TABLE);
-        run(helper, bench -> Bench.withUnbreakingLeftAlone(() -> {
+        run(helper, bench -> Bench.withUnbreakingLeftAlone(() -> Bench.with(Settings.PINNACLE_PER_ITEM, 1, () -> {
             ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SMITE, 6, Enchantments.LOOTING, 3,
                     Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
             EnchantmentSwaps.rest(sword, Enchantments.BANE_OF_ARTHROPODS, 5);
@@ -203,7 +204,7 @@ public class SwappingGameTests {
             bench.equal(bench.level(sword, Enchantments.SMITE) + bench.resting(sword, Enchantments.BANE_OF_ARTHROPODS)
                     + bench.resting(sword, Enchantments.SHARPNESS), 15, "levels of the three after a fourth upgrade");
             bench.equal(bench.level(sword, Enchantments.LOOTING) + bench.level(sword, Enchantments.SWEEPING_EDGE), 7, "levels of the other two");
-        }));
+        })));
     }
 
     /** An item as version 0.1.0 saved it. */

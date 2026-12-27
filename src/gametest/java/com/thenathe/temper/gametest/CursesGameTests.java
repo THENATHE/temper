@@ -406,13 +406,22 @@ public class CursesGameTests {
             bench.equal(bench.level(pickaxe, Enchantments.EFFICIENCY), 1, "Efficiency after the bargain");
             bench.equal(curses(pickaxe).size(), 1, "curses after the bargain");
             bench.isTrue(!menu.isBargaining(), "one bargain at a time");
-            bench.equal(bench.player.experienceLevel, 10, "levels left, as half of 1 is nothing");
+            bench.equal(bench.player.experienceLevel, 9, "levels left, as a bargain costs at least 1");
 
             menu.clickMenuButton(bench.player, TemperTableMenu.BARGAIN_BUTTON);
             menu.getSlot(0).setByPlayer(new ItemStack(Items.DIAMOND_SWORD));
             bench.isTrue(!menu.isBargaining(), "another item should start without a bargain");
             Bench.with(Settings.CURSED_BARGAINS, false,
                     () -> bench.isTrue(!menu.clickMenuButton(bench.player, TemperTableMenu.BARGAIN_BUTTON), "switched off, there should be no bargains"));
+
+            Bench.with(Settings.CURSED_PRICE_PERCENT, 0, () -> {
+                menu.clickMenuButton(bench.player, TemperTableMenu.BARGAIN_BUTTON);
+                bench.equal(row(bench, menu, Enchantments.SHARPNESS).levels(), 0, "levels at 0%");
+                menu.choose(bench.player, bench.enchantment(Enchantments.SHARPNESS), true);
+                bench.equal(bench.level(menu.getSlot(0).getItem(), Enchantments.SHARPNESS), 1, "Sharpness after a free bargain");
+                bench.equal(curses(menu.getSlot(0).getItem()).size(), 1, "curses after a free bargain");
+                bench.equal(bench.player.experienceLevel, 9, "levels left after a free bargain");
+            });
 
             Set<ResourceKey<Enchantment>> seen = new HashSet<>();
             for (int i = 0; i < 300; i++) {
@@ -423,6 +432,18 @@ public class CursesGameTests {
             bench.equal(seen, Set.of(Enchantments.BINDING_CURSE, Enchantments.VANISHING_CURSE, BRITTLE, REFUSAL,
                     CustomEnchantments.WEIGHT.key(), CustomEnchantments.VAMPIRIC.key()), "curses for a chestplate");
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aBargainCostsAtLeastALevel(GameTestHelper helper) {
+        for (int full = 1; full <= 10; full++) {
+            helper.assertValueEqual(CurseBargain.price(full), Math.max(1, full / 2), "price of a bargain on something for " + full);
+        }
+        helper.assertValueEqual(CurseBargain.price(0), 0, "price of a bargain on something free");
+        Bench.with(Settings.CURSED_PRICE_PERCENT, 1, () -> helper.assertValueEqual(CurseBargain.price(10), 1, "price at 1%"));
+        Bench.with(Settings.CURSED_PRICE_PERCENT, 0, () -> helper.assertValueEqual(CurseBargain.price(10), 0, "price at 0%"));
+        Bench.with(Settings.CURSED_PRICE_PERCENT, 100, () -> helper.assertValueEqual(CurseBargain.price(10), 10, "price at 100%"));
         helper.succeed();
     }
 
