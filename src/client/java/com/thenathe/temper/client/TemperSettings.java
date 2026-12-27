@@ -240,7 +240,7 @@ public final class TemperSettings {
                 .caption("own_tooltips")
                 .add(ownFlag("always_show_descriptions", false, () -> own.alwaysShowDescriptions, value -> own.alwaysShowDescriptions = value))
                 .add(ownChoice("disabled_descriptions", DisabledDescriptions.class, own::disabledDescriptions, own::setDisabledDescriptions))
-                .add(ownFlag("own_progress", false, () -> own.alwaysShowProgress, value -> own.alwaysShowProgress = value))
+                .add(ownFlag("own_progress", true, () -> own.alwaysShowProgress, value -> own.alwaysShowProgress = value))
                 .add(SettingRow.slider(RowText.of("progress_bar_width"), RowRules.FREE, new ClientSettings().progressBarWidth(),
                         ClientSettings.NARROWEST_BAR, ClientSettings.WIDEST_BAR, value -> Component.translatable("temper.settings.value.pixels", value),
                         own::progressBarWidth, own::setProgressBarWidth))
