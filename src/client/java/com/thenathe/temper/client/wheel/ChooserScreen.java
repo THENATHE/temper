@@ -34,6 +34,8 @@ public final class ChooserScreen extends Screen {
     private static final int CELL_HEIGHT = 18;
     private static final int CELL_PADDING = 5;
     private static final int MARK_WIDTH = 9;
+    /** Between what choosing does and what stands below it. */
+    private static final int EFFECT_GAP = HINT_OFFSET - EFFECT_OFFSET - LINE_HEIGHT;
     /** Clears the name of the held item, which the game shows above the hotbar. */
     private static final int STRIP_ABOVE_HUD = 46;
 
@@ -58,6 +60,8 @@ public final class ChooserScreen extends Screen {
     private int centerY;
     private int radius;
     private int innerRadius;
+    /** How many lines the text under the wheel can take below the first one about what choosing does. */
+    private int linesBelow;
     private List<RadialGeometry.Run> ring = List.of();
     private List<WheelLabels.Label> labels = List.of();
 
@@ -107,7 +111,9 @@ public final class ChooserScreen extends Screen {
 
     private void layOut() {
         centerX = width / 2;
-        RadialGeometry.Layout layout = RadialGeometry.layout(width, height, hintLines().size());
+        linesBelow = Math.max(hintLines().size(), options.stream()
+                .mapToInt(option -> wrap(option.effect()).size() - 1 + describe(option).size()).max().orElse(0));
+        RadialGeometry.Layout layout = RadialGeometry.layout(width, height, linesBelow);
         centerY = layout.centerY();
         radius = layout.radius();
         innerRadius = (int) (radius * INNER_RADIUS_RATIO);
@@ -129,7 +135,15 @@ public final class ChooserScreen extends Screen {
 
     private List<FormattedCharSequence> hintLines() {
         String key = "temper.chooser.hint." + (strip ? "strip" : "wheel") + (held ? ".held" : ".click");
-        return font.split(Component.translatable(key), width - 2 * TEXT_MARGIN);
+        return wrap(Component.translatable(key));
+    }
+
+    private List<FormattedCharSequence> wrap(Component text) {
+        return font.split(text, width - 2 * TEXT_MARGIN);
+    }
+
+    private List<FormattedCharSequence> describe(ChooserOption option) {
+        return option.description().stream().flatMap(text -> wrap(text).stream()).toList();
     }
 
     // Choosing
@@ -277,6 +291,10 @@ public final class ChooserScreen extends Screen {
         }
     }
 
+    private boolean isRival(int index, int selected) {
+        return selected >= 0 && options.get(selected).rivals().contains(index);
+    }
+
     private void drawWheel(GuiGraphicsExtractor graphics) {
         int selected = selection();
         for (RadialGeometry.Run run : ring) {
@@ -285,32 +303,34 @@ public final class ChooserScreen extends Screen {
             int push = hovered ? HOVER_OFFSET : 0;
             int x = centerX + run.x() + (int) Math.round(Math.cos(angle) * push);
             int y = centerY + run.y() + (int) Math.round(Math.sin(angle) * push);
-            graphics.fill(x, y, x + run.length(), y + 1, hovered ? SECTOR_HOVERED : SECTOR);
+            graphics.fill(x, y, x + run.length(), y + 1, hovered ? SECTOR_HOVERED : isRival(run.sector(), selected) ? RIVAL : SECTOR);
         }
         for (int index = 0; index < options.size(); index++) {
-            drawSlot(graphics, index, index == selected);
+            drawSlot(graphics, index, index == selected, isRival(index, selected));
         }
         graphics.centeredText(font, title, centerX, Math.max(2, centerY - radius - TITLE_ABOVE), GOLD);
         graphics.fill(centerX - 2, centerY - 2, centerX + 2, centerY + 2, GOLD);
         graphics.centeredText(font, Component.translatable("temper.chooser.cancel"), centerX, centerY + 7, selected < 0 ? GOLD : DIM);
 
         int rim = centerY + radius;
-        List<FormattedCharSequence> hint = hintLines();
-        graphics.fill(0, rim + 14, width, rim + HINT_OFFSET + LINE_HEIGHT * hint.size() + 2, TEXT_BAND);
+        graphics.fill(0, rim + 14, width, rim + HINT_OFFSET + LINE_HEIGHT * linesBelow + 2, TEXT_BAND);
         if (selected >= 0) {
-            graphics.centeredText(font, fitted(options.get(selected).name(), width - 2 * TEXT_MARGIN), centerX, rim + NAME_OFFSET, TEXT);
-            graphics.centeredText(font, fitted(options.get(selected).effect(), width - 2 * TEXT_MARGIN), centerX, rim + EFFECT_OFFSET, GOLD);
+            ChooserOption option = options.get(selected);
+            graphics.centeredText(font, fitted(option.name(), width - 2 * TEXT_MARGIN), centerX, rim + NAME_OFFSET, TEXT);
+            int below = drawLines(graphics, wrap(option.effect()), rim + EFFECT_OFFSET, GOLD);
+            drawLines(graphics, describe(option), below + EFFECT_GAP, TEXT);
+        } else {
+            drawLines(graphics, hintLines(), rim + HINT_OFFSET, DIM);
         }
-        drawHint(graphics, hint, rim + HINT_OFFSET);
     }
 
-    private void drawSlot(GuiGraphicsExtractor graphics, int index, boolean hovered) {
+    private void drawSlot(GuiGraphicsExtractor graphics, int index, boolean hovered, boolean rival) {
         ChooserOption option = options.get(index);
         double angle = RadialGeometry.angle(index, options.size());
         double distance = radius * MARK_RADIUS_RATIO + (hovered ? HOVER_OFFSET : 0);
         int markX = centerX + (int) Math.round(Math.cos(angle) * distance);
         int markY = centerY + (int) Math.round(Math.sin(angle) * distance);
-        drawMark(graphics, option, markX, markY);
+        drawMark(graphics, option, markX, markY, rival);
 
         WheelLabels.Label label = labels.get(index);
         int room = label.side() == Side.MIDDLE ? width - 2 * TEXT_MARGIN : width / 2 - Math.abs(label.x()) - 4;
@@ -321,30 +341,35 @@ public final class ChooserScreen extends Screen {
             case MIDDLE -> -nameWidth / 2;
             case RIGHT -> label.x();
         };
-        graphics.text(font, name, x, centerY + label.y() - 4, hovered ? GOLD : nameColor(option), true);
+        int y = centerY + label.y() - 4;
+        if (rival) {
+            graphics.fill(x - 2, y - 1, x + nameWidth + 2, y + LINE_HEIGHT - 1, RIVAL);
+        }
+        graphics.text(font, name, x, y, hovered ? GOLD : nameColor(option, rival), true);
     }
 
     private void drawStrip(GuiGraphicsExtractor graphics) {
         List<Integer> widths = options.stream().map(option -> font.width(option.name()) + MARK_WIDTH + 3 * CELL_PADDING).toList();
         StripLayout layout = StripLayout.of(widths, stripIndex, width, 2 * TEXT_MARGIN);
         int top = height - HUD_HEIGHT - STRIP_ABOVE_HUD;
-        List<FormattedCharSequence> hint = hintLines();
-        int hintTop = top - 5 - LINE_HEIGHT * hint.size();
-        int textTop = hintTop - LINE_HEIGHT - 3;
+        List<FormattedCharSequence> effect = wrap(stripIndex < 0 ? title : options.get(stripIndex).effect());
+        List<FormattedCharSequence> below = stripIndex < 0 ? hintLines() : describe(options.get(stripIndex));
+        int textTop = top - 5 - LINE_HEIGHT * (effect.size() + below.size()) - EFFECT_GAP;
         graphics.fill(0, textTop - 4, width, top + CELL_HEIGHT + 4, TEXT_BAND);
 
         graphics.enableScissor(2 * TEXT_MARGIN - 1, top - 1, width - 2 * TEXT_MARGIN + 1, top + CELL_HEIGHT + 1);
         for (int index = 0; index < options.size(); index++) {
             ChooserOption option = options.get(index);
             boolean selected = index == stripIndex;
+            boolean rival = isRival(index, stripIndex);
             int left = layout.lefts()[index];
             int right = left + widths.get(index);
             if (selected) {
                 graphics.fill(left - 1, top - 1, right + 1, top + CELL_HEIGHT + 1, GOLD);
             }
-            graphics.fill(left, top, right, top + CELL_HEIGHT, selected ? 0xFF53616C : SECTOR);
-            drawMark(graphics, option, left + CELL_PADDING + MARK_WIDTH / 2, top + CELL_HEIGHT / 2);
-            graphics.text(font, option.name(), left + 2 * CELL_PADDING + MARK_WIDTH, top + 5, selected ? TEXT : nameColor(option), true);
+            graphics.fill(left, top, right, top + CELL_HEIGHT, selected ? 0xFF53616C : rival ? RIVAL : SECTOR);
+            drawMark(graphics, option, left + CELL_PADDING + MARK_WIDTH / 2, top + CELL_HEIGHT / 2, rival);
+            graphics.text(font, option.name(), left + 2 * CELL_PADDING + MARK_WIDTH, top + 5, selected ? TEXT : nameColor(option, rival), true);
         }
         graphics.disableScissor();
         if (layout.moreLeft()) {
@@ -353,29 +378,31 @@ public final class ChooserScreen extends Screen {
         if (layout.moreRight()) {
             graphics.text(font, ">", width - TEXT_MARGIN - font.width(">"), top + 5, GOLD, true);
         }
-        Component text = stripIndex < 0 ? title : options.get(stripIndex).effect();
-        graphics.centeredText(font, fitted(text, width - 2 * TEXT_MARGIN), centerX, textTop, GOLD);
-        drawHint(graphics, hint, hintTop);
+        int belowTop = drawLines(graphics, effect, textTop, GOLD) + EFFECT_GAP;
+        drawLines(graphics, below, belowTop, stripIndex < 0 ? DIM : TEXT);
     }
 
-    private void drawHint(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y) {
+    /** Returns where the next line would go. */
+    private int drawLines(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int y, int color) {
         for (FormattedCharSequence line : lines) {
-            graphics.centeredText(font, line, centerX, y, DIM);
+            graphics.centeredText(font, line, centerX, y, color);
             y += LINE_HEIGHT;
         }
+        return y;
     }
 
     /** Centred on this point. */
-    private static void drawMark(GuiGraphicsExtractor graphics, ChooserOption option, int x, int y) {
+    private static void drawMark(GuiGraphicsExtractor graphics, ChooserOption option, int x, int y, boolean rival) {
         switch (option.mark()) {
-            case ON -> Glyphs.CHECK.drawCentred(graphics, x, y, 0, 0, option.canChoose() ? ON_COLOR : DIM);
-            case OFF -> Glyphs.CROSS.drawCentred(graphics, x, y, 0, 0, OFF_COLOR);
-            case RESTING -> graphics.fill(x - 3, y - 1, x + 4, y + 1, DIM);
+            case ON -> Glyphs.CHECK.drawCentred(graphics, x, y, 0, 0, option.canChoose() ? ON_COLOR : rival ? TEXT : DIM);
+            case OFF -> Glyphs.CROSS.drawCentred(graphics, x, y, 0, 0, rival ? TEXT : OFF_COLOR);
+            case RESTING -> graphics.fill(x - 3, y - 1, x + 4, y + 1, rival ? TEXT : DIM);
         }
     }
 
-    private static int nameColor(ChooserOption option) {
-        return option.mark() == ChooserOption.Mark.ON ? TEXT : DIM;
+    /** On red the usual grey would be hard to read. The mark still tells the state. */
+    private static int nameColor(ChooserOption option, boolean rival) {
+        return rival || option.mark() == ChooserOption.Mark.ON ? TEXT : DIM;
     }
 
     private String fitted(Component text, int room) {

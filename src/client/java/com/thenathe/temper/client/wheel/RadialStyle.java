@@ -12,6 +12,8 @@ final class RadialStyle {
     static final int TEXT_BAND = 0x99000000;
     static final int SECTOR = 0xDC263038;
     static final int SECTOR_HOVERED = 0xEE53616C;
+    /** Behind what can't be on together with the option under the cursor. */
+    static final int RIVAL = 0xEE8C2626;
 
     static final int MIN_RADIUS = 36;
     static final int MAX_RADIUS = 110;
@@ -25,7 +27,7 @@ final class RadialStyle {
     /** How far beyond the drawn rim the cursor still selects before it counts as outside. */
     static final int OUTSIDE_MARGIN = 16;
 
-    /** The text block under the radial, measured from the rim: the name, what choosing it does and the hint. */
+    /** The text block under the radial, measured from the rim: the name, what choosing it does and its description or the hint. */
     static final int NAME_OFFSET = 18;
     static final int EFFECT_OFFSET = 31;
     static final int HINT_OFFSET = 44;

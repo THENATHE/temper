@@ -123,9 +123,11 @@ public final class EnchantmentTooltips {
 
     /** What to say about an enchantment, on request. For one under another name that includes what it really is. */
     static List<Component> descriptions(ItemStack stack, Holder<Enchantment> enchantment, int level) {
-        if (!isShowingDescriptions()) {
-            return List.of();
-        }
+        return isShowingDescriptions() ? explanation(stack, enchantment, level) : List.of();
+    }
+
+    /** The same, whether or not descriptions are showing. */
+    static List<Component> explanation(ItemStack stack, Holder<Enchantment> enchantment, int level) {
         return EnchantmentNames.ownDescription(stack, enchantment).map(List::of)
                 .orElseGet(() -> EnchantmentDescriptions.of(stack, enchantment, level));
     }

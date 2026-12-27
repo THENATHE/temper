@@ -12,6 +12,7 @@ import com.thenathe.temper.swapping.EnchantmentSwaps.State;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import com.thenathe.temper.table.TableChoice.Status;
 import com.thenathe.temper.table.TemperTableMenu;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -66,6 +67,19 @@ public class SwitchOffGameTests {
     private static State state(Bench bench, ItemStack stack, ResourceKey<Enchantment> key) {
         return EnchantmentSwaps.entries(stack, registries(bench)).stream()
                 .filter(entry -> entry.enchantment().is(key)).map(EnchantmentSwaps.Entry::state).findFirst().orElse(null);
+    }
+
+    private static boolean canChange(Bench bench, ItemStack stack, ResourceKey<Enchantment> key) {
+        return EnchantmentSwaps.entries(stack, registries(bench)).stream().anyMatch(entry -> entry.enchantment().is(key) && entry.canChange());
+    }
+
+    private static ItemStack load(Bench bench, String saved) {
+        try {
+            var ops = registries(bench).createSerializationContext(NbtOps.INSTANCE);
+            return ItemStack.CODEC.parse(ops, TagParser.parseCompoundFully(saved)).getOrThrow();
+        } catch (CommandSyntaxException problem) {
+            throw new AssertionError(problem);
+        }
     }
 
     @GameTest
@@ -220,6 +234,70 @@ public class SwitchOffGameTests {
     }
 
     @GameTest
+    public void whatIsAlwaysOnCanOnlyBeSwapped(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> {
+            ItemStack sword = bench.hold(bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 3, Enchantments.UNBREAKING, 2, Enchantments.MENDING, 1,
+                    Enchantments.KNOCKBACK, 1));
+            EnchantmentSwaps.rest(sword, Enchantments.SMITE, 2);
+            ItemStack before = sword.copy();
+            for (var key : Set.of(Enchantments.SHARPNESS, Enchantments.UNBREAKING, Enchantments.MENDING)) {
+                EnchantmentSwaps.requestOff(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(key));
+                bench.isTrue(!canChange(bench, sword, key), key + " shouldn't be on offer");
+            }
+            int slot = InventoryMenu.USE_ROW_SLOT_START + bench.player.getInventory().getSelectedSlot();
+            EnchantmentSwaps.requestOff(bench.player, bench.player.inventoryMenu.containerId, slot, bench.enchantment(Enchantments.MENDING));
+            bench.isTrue(ItemStack.matches(bench.player.getMainHandItem(), before), "the sword should be as it was");
+            bench.isTrue(canChange(bench, sword, Enchantments.KNOCKBACK), "Knockback should still be on offer");
+
+            EnchantmentSwaps.request(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(Enchantments.SMITE));
+            bench.equal(state(bench, sword, Enchantments.SMITE), State.ON, "Smite");
+            bench.equal(state(bench, sword, Enchantments.SHARPNESS), State.RESTING, "Sharpness, which Smite took over from");
+        }));
+    }
+
+    @GameTest
+    public void whatWasSwitchedOffBeforeItWasAlwaysOnComesBack(GameTestHelper helper) {
+        run(helper, bench -> {
+            String saved = """
+                    {id: "minecraft:diamond_sword", count: 1, components: {
+                    "minecraft:enchantments": {"minecraft:looting": 2},
+                    "temper:resting_enchantments": {levels: {"minecraft:mending": 1, "minecraft:sharpness": 4},
+                    switched_off: ["minecraft:mending", "minecraft:sharpness"]}}}""";
+            ItemStack sword = bench.hold(load(bench, saved));
+            bench.player.doTick();
+            for (var key : Set.of(Enchantments.MENDING, Enchantments.SHARPNESS)) {
+                bench.equal(state(bench, sword, key), State.OFF, key + " as it was saved");
+                bench.isTrue(canChange(bench, sword, key), key + " should be on offer");
+            }
+            EnchantmentSwaps.request(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(Enchantments.MENDING));
+            Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, false, () ->
+                    EnchantmentSwaps.request(bench.player, 0, EnchantmentSwaps.HELD, bench.enchantment(Enchantments.SHARPNESS)));
+            bench.equal(bench.level(sword, Enchantments.MENDING), 1, "Mending once it is on again");
+            bench.equal(bench.level(sword, Enchantments.SHARPNESS), 4, "Sharpness once it is on again");
+            bench.isTrue(!sword.has(TemperComponents.RESTING_ENCHANTMENTS), "nothing should be left behind");
+            bench.isTrue(!switchOff(bench, sword, Enchantments.MENDING), "and then it should stay on");
+        });
+    }
+
+    @GameTest
+    public void theChooserPutsRivalsTogether(GameTestHelper helper) {
+        run(helper, bench -> {
+            ItemStack trident = bench.item(Items.TRIDENT, Enchantments.LOYALTY, 3, Enchantments.CHANNELING, 1, Enchantments.UNBREAKING, 3,
+                    Enchantments.IMPALING, 5);
+            EnchantmentSwaps.rest(trident, Enchantments.RIPTIDE, 2);
+            var order = List.of(Enchantments.CHANNELING, Enchantments.RIPTIDE, Enchantments.LOYALTY, Enchantments.IMPALING, Enchantments.UNBREAKING);
+            bench.equal(chooserOrder(bench, trident), order, "order in the chooser");
+            Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> bench.isTrue(switchOn(bench, trident, Enchantments.RIPTIDE), "Riptide should go on"));
+            bench.equal(chooserOrder(bench, trident), order, "order after a swap");
+        });
+    }
+
+    private static List<ResourceKey<Enchantment>> chooserOrder(Bench bench, ItemStack stack) {
+        return EnchantmentSwaps.rivalsTogether(EnchantmentSwaps.entries(stack, registries(bench))).stream()
+                .map(entry -> entry.enchantment().unwrapKey().orElseThrow()).toList();
+    }
+
+    @GameTest
     public void twoThatExcludeEachOtherNeverBothWork(GameTestHelper helper) {
         run(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, true, () -> {
             ItemStack pickaxe = bench.item(Items.DIAMOND_PICKAXE, Enchantments.FORTUNE, 2);
@@ -246,7 +324,7 @@ public class SwitchOffGameTests {
         run(helper, bench -> Bench.with(Settings.SWAPPABLE_ENCHANTMENTS, false, () -> {
             bench.player.setGameMode(GameType.CREATIVE);
             ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 3, Enchantments.LOOTING, 1);
-            switchOff(bench, sword, Enchantments.SHARPNESS);
+            bench.switchOffAsBefore(sword, Enchantments.SHARPNESS);
             TemperTableMenu table = WorkshopGameTests.openTable(bench, 20, true);
             table.getSlot(TemperTableMenu.ITEM_SLOT).set(sword.copy());
             bench.equal(WorkshopGameTests.status(bench, table, Enchantments.SMITE), Status.CONFLICTING, "Smite beside Sharpness that is off");
@@ -282,8 +360,8 @@ public class SwitchOffGameTests {
             ItemStack sword = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 3,
                     Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
             bench.isTrue(Pinnacle.isReady(sword, registries(bench)), "the sword should be finished");
-            switchOff(bench, sword, Enchantments.LOOTING);
-            switchOff(bench, sword, Enchantments.SHARPNESS);
+            bench.switchOffAsBefore(sword, Enchantments.LOOTING);
+            bench.switchOffAsBefore(sword, Enchantments.SHARPNESS);
             bench.isTrue(Pinnacle.isReady(sword, registries(bench)), "it should still be, with two of them off");
             for (int attempt = 0; attempt < 20; attempt++) {
                 ItemStack upgraded = sword.copy();
@@ -294,7 +372,7 @@ public class SwitchOffGameTests {
 
             ItemStack unfinished = bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 2,
                     Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 5);
-            switchOff(bench, unfinished, Enchantments.LOOTING);
+            bench.switchOffAsBefore(unfinished, Enchantments.LOOTING);
             bench.isTrue(!Pinnacle.isReady(unfinished, registries(bench)), "Looting II should still be in the way while it is off");
         });
     }
@@ -308,12 +386,7 @@ public class SwitchOffGameTests {
                     "minecraft:enchantments": {"minecraft:fortune": 2, "minecraft:efficiency": 3},
                     "temper:resting_enchantments": {levels: {"minecraft:silk_touch": 1}}}}""";
             var ops = registries(bench).createSerializationContext(NbtOps.INSTANCE);
-            ItemStack pickaxe;
-            try {
-                pickaxe = ItemStack.CODEC.parse(ops, TagParser.parseCompoundFully(saved)).getOrThrow();
-            } catch (CommandSyntaxException problem) {
-                throw new AssertionError(problem);
-            }
+            ItemStack pickaxe = load(bench, saved);
             bench.equal(RestingEnchantments.on(pickaxe), new RestingEnchantments(Map.of(Enchantments.SILK_TOUCH, 1), Set.of()), "what rests");
             bench.equal(ItemStack.CODEC.encodeStart(ops, pickaxe).getOrThrow().toString().contains("switched_off"), false, "saving something new for it");
             switchOff(bench, pickaxe, Enchantments.EFFICIENCY);

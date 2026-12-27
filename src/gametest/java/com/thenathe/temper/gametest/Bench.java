@@ -9,7 +9,10 @@ import com.thenathe.temper.leveling.ItemProgress;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -138,6 +141,16 @@ final class Bench implements AutoCloseable {
 
     int resting(ItemStack stack, ResourceKey<Enchantment> key) {
         return RestingEnchantments.on(stack).of(key);
+    }
+
+    /** Switches one off the way 0.5.0 could, which allowed it for all but curses. */
+    void switchOffAsBefore(ItemStack stack, ResourceKey<Enchantment> key) {
+        Map<ResourceKey<Enchantment>, Integer> resting = new HashMap<>(RestingEnchantments.on(stack).levels());
+        Set<ResourceKey<Enchantment>> off = new HashSet<>(RestingEnchantments.on(stack).switchedOff());
+        resting.put(key, level(stack, key));
+        off.add(key);
+        RestingEnchantments.put(stack, resting, off);
+        EnchantmentHelper.updateEnchantments(stack, levels -> levels.set(enchantment(key), 0));
     }
 
     int level(ItemStack stack, ResourceKey<Enchantment> key) {

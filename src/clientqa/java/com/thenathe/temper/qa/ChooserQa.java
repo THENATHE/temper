@@ -2,6 +2,7 @@ package com.thenathe.temper.qa;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thenathe.temper.client.TemperSettings;
+import com.thenathe.temper.client.wheel.ChooserOption;
 import com.thenathe.temper.client.wheel.ChooserScreen;
 import com.thenathe.temper.swapping.RestingEnchantments;
 import java.util.List;
@@ -46,6 +47,7 @@ final class ChooserQa {
         qa.command("time set noon");
         inHand();
         crowded();
+        rivals();
         swappingOnly();
         inInventory();
         if (FabricLoader.getInstance().isModLoaded("vanilla_plus_features")) {
@@ -268,13 +270,116 @@ final class ChooserQa {
         letGo();
         size(1000, 640, 2);
         hold();
-        int curse = context.computeOnClient(client -> com.thenathe.temper.swapping.EnchantmentSwaps.entries(client.player.getMainHandItem(),
-                client.player.registryAccess()).stream().map(entry -> entry.enchantment().is(net.minecraft.tags.EnchantmentTags.CURSE)).toList().indexOf(true));
+        int curse = context.computeOnClient(client -> com.thenathe.temper.swapping.EnchantmentSwaps.rivalsTogether(
+                com.thenathe.temper.swapping.EnchantmentSwaps.entries(client.player.getMainHandItem(), client.player.registryAccess())).stream()
+                .map(entry -> entry.enchantment().is(net.minecraft.tags.EnchantmentTags.CURSE)).toList().indexOf(true));
         RestingEnchantments before = resting(0);
         point(curse, 12);
         qa.shot("c18-curse");
         letGo();
         qa.check("a curse stays", resting(0).equals(before), resting(0));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<ChooserOption> options() {
+        return context.computeOnClient(client -> {
+            try {
+                var field = ChooserScreen.class.getDeclaredField("options");
+                field.setAccessible(true);
+                return (List<ChooserOption>) field.get(client.gui.screen());
+            } catch (ReflectiveOperationException problem) {
+                throw new AssertionError(problem);
+            }
+        });
+    }
+
+    private static int indexOf(List<ChooserOption> options, String name) {
+        return options.stream().map(option -> option.name().getString()).toList().indexOf(name);
+    }
+
+    private static List<String> rivalsOf(List<ChooserOption> options, String name) {
+        return options.get(indexOf(options, name)).rivals().stream().sorted().map(index -> options.get(index).name().getString()).toList();
+    }
+
+    /** Pictures of the same choice on the wheel and the strip. */
+    private void pictures(String name, String... pointedAt) {
+        hold();
+        List<ChooserOption> options = options();
+        for (int i = 0; i < pointedAt.length; i++) {
+            point(indexOf(options, pointedAt[i]), options.size());
+            qa.shot(name + "-wheel-" + (i + 1));
+        }
+        int at = -1;
+        for (int i = 0; i < pointedAt.length; i++) {
+            scroll(indexOf(options, pointedAt[i]) - at);
+            at = indexOf(options, pointedAt[i]);
+            qa.shot(name + "-strip-" + (i + 1));
+        }
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        letGo();
+    }
+
+    private void rivals() {
+        qa.command("temper settings swappable_enchantments true");
+        qa.give("hotbar.0", "netherite_sword[enchantments={sharpness:6,looting:3,unbreaking:3,mending:1,knockback:2,fire_aspect:3},"
+                + "temper:resting_enchantments={levels:{\"minecraft:smite\":3,\"minecraft:bane_of_arthropods\":4,\"temper:frost\":2}}]");
+        context.waitTicks(3);
+        hold();
+        List<ChooserOption> options = options();
+        List<String> names = options.stream().map(option -> option.name().getString()).toList();
+        String sharpness = names.stream().filter(name -> !name.contains(" ")).filter(name -> !name.equals("Mending")).findFirst().orElse("Sharpness VI");
+        List<String> damage = List.of(sharpness, "Smite III", "Bane of Arthropods IV");
+        List<Integer> places = damage.stream().map(names::indexOf).toList();
+        qa.check("the damage enchantments are side by side", places.equals(List.of(places.getFirst(), places.getFirst() + 1, places.getFirst() + 2)), names);
+        qa.check("so are Frost and Fire Aspect", Math.abs(names.indexOf("Frost II") - names.indexOf("Fire Aspect III")) == 1, names);
+        qa.check("Smite turns the other two red", rivalsOf(options, "Smite III").equals(List.of(sharpness, "Bane of Arthropods IV")), rivalsOf(options, "Smite III"));
+        qa.check("Mending turns nothing red", rivalsOf(options, "Mending").isEmpty(), rivalsOf(options, "Mending"));
+        qa.check("every enchantment says what it does", options.stream().noneMatch(option -> option.description().isEmpty()),
+                options.stream().map(option -> option.description().stream().map(Component::getString).toList()).toList());
+        RestingEnchantments before = resting(0);
+        point(names.indexOf("Unbreaking III"), names.size());
+        letGo();
+        qa.check("Unbreaking stays on", resting(0).equals(before) && !isOpen(), resting(0));
+
+        String[] pointedAt = {"Smite III", sharpness, "Frost II", "Fire Aspect III", "Mending"};
+        pictures("c1a-rivals", pointedAt);
+        size(640, 480, 2);
+        pictures("c1b-rivals-small", pointedAt);
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        qa.hover(qa.slotOf(0), 176, 166);
+        pictures("c1c-rivals-inventory-small", "Smite III", "Fire Aspect III");
+        qa.close();
+        size(1000, 640, 2);
+
+        hold();
+        point(names.indexOf("Smite III"), names.size());
+        letGo();
+        qa.check("Smite takes the place of Sharpness", resting(0).has(key("sharpness")) && !resting(0).has(key("smite")), resting(0));
+
+        qa.give("hotbar.0", "diamond_sword[enchantments={looting:2},temper:resting_enchantments={levels:{\"minecraft:unbreaking\":3},"
+                + "switched_off:[\"minecraft:unbreaking\"]}]");
+        context.waitTicks(3);
+        hold();
+        options = options();
+        point(indexOf(options, "Unbreaking III"), options.size());
+        qa.shot("c1d-off-since-before");
+        letGo();
+        qa.check("Unbreaking that was off from before can go on", resting(0).levels().isEmpty(), resting(0));
+        hold();
+        qa.check("with nothing left to change the key opens nothing", !isOpen(), qa.screenName());
+        letGo();
+
+        qa.give("hotbar.0", "mace[enchantments={density:5,wind_burst:3},temper:resting_enchantments={levels:{\"minecraft:sharpness\":3,"
+                + "\"minecraft:breach\":2,\"minecraft:smite\":1}}]");
+        context.waitTicks(3);
+        size(640, 480, 2);
+        pictures("c1e-mace-small", "Blunted III", "Density V");
+        qa.give("hotbar.0", "trident[enchantments={loyalty:3,channeling:1,impaling:5,unbreaking:3},"
+                + "temper:resting_enchantments={levels:{\"minecraft:riptide\":3}}]");
+        context.waitTicks(3);
+        pictures("c1f-trident-small", "Riptide III", "Loyalty III");
+        size(1000, 640, 2);
     }
 
     private void swappingOnly() {

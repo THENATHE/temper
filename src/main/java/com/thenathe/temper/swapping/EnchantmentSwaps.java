@@ -4,6 +4,7 @@ import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.EnchantmentOrder;
 import com.thenathe.temper.Temper;
 import com.thenathe.temper.TemperComponents;
+import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.WiderEnchantments;
 import com.thenathe.temper.advancement.TemperTriggers;
 import com.thenathe.temper.config.Settings;
@@ -14,6 +15,7 @@ import com.thenathe.temper.history.HistoryKeeper;
 import com.thenathe.temper.swapping.SwapRules.Arrangement;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -71,6 +73,11 @@ public final class EnchantmentSwaps {
         }
 
         @Override
+        public boolean maySwitchOff(Holder<Enchantment> enchantment) {
+            return mayRest(enchantment) && !enchantment.is(TemperTags.ALWAYS_ON);
+        }
+
+        @Override
         public boolean mayWake(Holder<Enchantment> enchantment) {
             return !DisabledEnchantments.isDisabled(enchantment);
         }
@@ -89,7 +96,7 @@ public final class EnchantmentSwaps {
     }
 
     /** Whether only one of them can be active. Unlike the game's question, this doesn't change when one is switched off. */
-    private static boolean excludeEachOther(Holder<Enchantment> first, Holder<Enchantment> second) {
+    public static boolean excludeEachOther(Holder<Enchantment> first, Holder<Enchantment> second) {
         return !first.equals(second) && !WiderEnchantments.isMendingWithInfinity(first, second)
                 && (first.value().exclusiveSet().contains(second) || second.value().exclusiveSet().contains(first));
     }
@@ -122,6 +129,12 @@ public final class EnchantmentSwaps {
             }
         }
         return entries;
+    }
+
+    /** The same entries with those that exclude each other side by side. */
+    public static List<Entry> rivalsTogether(List<Entry> entries) {
+        List<Holder<Enchantment>> order = SwapRules.rivalsTogether(entries.stream().map(Entry::enchantment).toList(), TRAITS);
+        return entries.stream().sorted(Comparator.comparingInt(entry -> order.indexOf(entry.enchantment()))).toList();
     }
 
     /** What is switched off can come back while either setting is on, so that turning off one of them strands nothing. */
@@ -210,7 +223,7 @@ public final class EnchantmentSwaps {
         return true;
     }
 
-    /** False, with nothing changed, if the setting is off, or this enchantment isn't on or is a curse. */
+    /** False, with nothing changed, if the setting is off, or this enchantment isn't on, is a curse or is always on. */
     public static boolean switchOff(ItemStack stack, Holder<Enchantment> enchantment, HolderLookup.Provider registries) {
         if (!canSwitchOff()) {
             return false;

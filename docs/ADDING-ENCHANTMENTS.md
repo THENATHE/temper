@@ -33,6 +33,8 @@ Take `<name>` as in the spec, in lower case with underscores. All lists: append 
    - exactly one of `data/temper/tags/enchantment/loot/common`, `uncommon`, `rare` or `unique`: where it is found.
    - `data/minecraft/tags/enchantment/tooltip_order.json`.
    - `data/minecraft/tags/enchantment/non_treasure.json`, for worlds with `loot_rework` off. Leave out unique ones.
+   - `data/temper/tags/enchantment/always_on.json`, if nobody would ever want it off. Leave it out if it changes the world,
+     how the player moves or who gets hurt. Those in the tag can't be switched off with the swap key, only swapped.
 5. Enchantments it excludes: `exclusive_set` in its JSON, an id, a list or a tag. One side is enough, and swapping and the
    pinnacle groups follow. To join a set the game has, add to that tag, as `exclusive_set/mining.json` does.
 6. Texts in `en_us.json`: `enchantment.temper.<name>` and `enchantment.temper.<name>.desc`, one short sentence.

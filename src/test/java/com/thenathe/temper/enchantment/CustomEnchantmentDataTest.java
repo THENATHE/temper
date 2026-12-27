@@ -1,6 +1,7 @@
 package com.thenathe.temper.enchantment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,6 +60,15 @@ class CustomEnchantmentDataTest {
             String id = "temper:" + name;
             assertEquals(1, CATEGORIES.stream().filter(category -> isInTag(category, id)).count(), id + " needs exactly one category");
             assertTrue(isInTag("minecraft/tags/enchantment/tooltip_order", id), id + " has no place in the tooltip order");
+        }
+    }
+
+    @Test
+    void whatIsAlwaysOnExistsAndIsNoCurse() {
+        for (var entry : read("/data/temper/tags/enchantment/always_on.json").getAsJsonArray("values")) {
+            String[] id = entry.getAsString().split(":");
+            read("/data/" + id[0] + "/enchantment/" + id[1] + ".json");
+            assertFalse(isInTag("minecraft/tags/enchantment/curse", entry.getAsString()), entry.getAsString());
         }
     }
 

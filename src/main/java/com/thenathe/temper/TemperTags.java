@@ -48,6 +48,8 @@ public final class TemperTags {
 
     /** Enchantments that keep vanilla's way of getting levels. */
     public static final TagKey<Enchantment> KEEPS_VANILLA_LEVELS = enchantment("keeps_vanilla_levels");
+    /** Enchantments that nobody would want off, so players can't switch them off. They can still be swapped for a rival. */
+    public static final TagKey<Enchantment> ALWAYS_ON = enchantment("always_on");
     public static final TagKey<Enchantment> COMMON = enchantment("loot/common");
     public static final TagKey<Enchantment> UNCOMMON = enchantment("loot/uncommon");
     public static final TagKey<Enchantment> RARE = enchantment("loot/rare");

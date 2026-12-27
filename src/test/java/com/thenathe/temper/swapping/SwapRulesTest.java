@@ -26,6 +26,11 @@ class SwapRulesTest {
         }
 
         @Override
+        public boolean maySwitchOff(String enchantment) {
+            return mayRest(enchantment) && !Set.of("sharpness", "smite").contains(enchantment);
+        }
+
+        @Override
         public boolean mayWake(String enchantment) {
             return !enchantment.equals("silk_touch_off");
         }
@@ -92,6 +97,30 @@ class SwapRulesTest {
         Arrangement<String> item = withOff(Map.of("clumsiness", 1, "looting", 2), Map.of("grace", 1), "looting");
         for (String enchantment : List.of("clumsiness", "looting", "grace", "sharpness")) {
             assertTrue(SwapRules.switchOff(item, enchantment, TRAITS).isEmpty(), enchantment);
+        }
+    }
+
+    @Test
+    void whatIsAlwaysOnOnlyMakesWayForARival() {
+        Arrangement<String> on = new Arrangement<>(Map.of("sharpness", 5), Map.of("smite", 2));
+        assertTrue(SwapRules.switchOff(on, "sharpness", TRAITS).isEmpty());
+        assertEquals(new Arrangement<>(Map.of("smite", 2), Map.of("sharpness", 5)), SwapRules.activate(on, "smite", TRAITS).orElseThrow());
+        // Version 0.5.0 let players switch it off.
+        assertEquals(on, SwapRules.activate(withOff(Map.of("sharpness", 5), Map.of("smite", 2), "sharpness"), "sharpness", TRAITS).orElseThrow());
+    }
+
+    @Test
+    void rivalsStandSideBySide() {
+        assertEquals(List.of("sharpness", "smite", "bane", "fortune", "silk_touch", "looting", "unbreaking"),
+                SwapRules.rivalsTogether(List.of("looting", "sharpness", "fortune", "smite", "unbreaking", "silk_touch", "bane"), TRAITS));
+        assertEquals(List.of("looting", "smite", "unbreaking"), SwapRules.rivalsTogether(List.of("looting", "smite", "unbreaking"), TRAITS));
+        assertEquals(List.of(), SwapRules.rivalsTogether(List.of(), TRAITS));
+    }
+
+    @Test
+    void theOneThatOthersShareAsARivalStandsBetweenThem() {
+        for (List<String> trident : List.of(List.of("riptide", "channeling", "impaling", "loyalty"), List.of("channeling", "impaling", "riptide", "loyalty"))) {
+            assertEquals(List.of("channeling", "riptide", "loyalty", "impaling"), SwapRules.rivalsTogether(trident, TRAITS));
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.thenathe.temper.swapping;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,6 +32,9 @@ public final class SwapRules {
         /** False for one that can't be put out of action, such as a curse. */
         boolean mayRest(T enchantment);
 
+        /** False for one that only ever makes way for another. */
+        boolean maySwitchOff(T enchantment);
+
         /** False for one that would do nothing if it were active, and so can't be chosen. */
         boolean mayWake(T enchantment);
     }
@@ -58,10 +63,10 @@ public final class SwapRules {
         return Optional.of(wake(new Arrangement<>(active, resting, off), traits));
     }
 
-    /** Switches an active enchantment off. Nothing wakes in its place. Empty if it isn't on or has to stay on. */
+    /** Switches an active enchantment off. Nothing wakes in its place. Empty if it isn't on or can't be switched off. */
     public static <T> Optional<Arrangement<T>> switchOff(Arrangement<T> before, T chosen, Traits<T> traits) {
         Set<T> off = new LinkedHashSet<>(before.off());
-        if (!before.active().containsKey(chosen) || !traits.mayRest(chosen) || !off.add(chosen)) {
+        if (!before.active().containsKey(chosen) || !traits.maySwitchOff(chosen) || !off.add(chosen)) {
             return Optional.empty();
         }
         return Optional.of(new Arrangement<>(before.active(), before.resting(), off));
@@ -77,6 +82,49 @@ public final class SwapRules {
             }
         }
         return new Arrangement<>(active, resting, before.off());
+    }
+
+    /**
+     * The same enchantments with those that exclude each other side by side, one group after another, and then the rest.
+     * Which of them are active makes no difference, so nothing moves when they are swapped.
+     */
+    public static <T> List<T> rivalsTogether(List<T> enchantments, Traits<T> traits) {
+        Map<T, List<T>> rivals = new LinkedHashMap<>();
+        for (T enchantment : enchantments) {
+            rivals.put(enchantment, enchantments.stream()
+                    .filter(other -> !other.equals(enchantment) && !traits.areCompatible(enchantment, other)).toList());
+        }
+        Set<T> ordered = new LinkedHashSet<>();
+        for (T enchantment : enchantments) {
+            if (!rivals.get(enchantment).isEmpty() && !ordered.contains(enchantment)) {
+                ordered.addAll(groupOf(enchantment, rivals));
+            }
+        }
+        ordered.addAll(enchantments);
+        return List.copyOf(ordered);
+    }
+
+    /**
+     * Everything linked to this one. Not all of a group need exclude each other, as with Channeling, Riptide and Loyalty.
+     * Starting from the one with the fewest rivals puts the one they share in the middle.
+     */
+    private static <T> List<T> groupOf(T member, Map<T, List<T>> rivals) {
+        Set<T> group = new LinkedHashSet<>(List.of(member));
+        List<T> toVisit = new ArrayList<>(group);
+        while (!toVisit.isEmpty()) {
+            rivals.get(toVisit.removeFirst()).stream().filter(group::add).forEach(toVisit::add);
+        }
+        List<T> left = new ArrayList<>(rivals.keySet());
+        left.retainAll(group);
+        Comparator<T> fewestRivals = Comparator.comparingInt(enchantment -> rivals.get(enchantment).size());
+        List<T> ordered = new ArrayList<>();
+        while (!left.isEmpty()) {
+            List<T> next = ordered.isEmpty() ? left : left.stream().filter(rivals.get(ordered.getLast())::contains).toList();
+            T chosen = (next.isEmpty() ? left : next).stream().min(fewestRivals).orElseThrow();
+            left.remove(chosen);
+            ordered.add(chosen);
+        }
+        return ordered;
     }
 
     public static <T> List<T> excludedBy(T enchantment, Map<T, Integer> active, Traits<T> traits) {

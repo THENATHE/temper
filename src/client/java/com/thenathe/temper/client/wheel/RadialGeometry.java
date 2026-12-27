@@ -34,14 +34,14 @@ final class RadialGeometry {
     }
 
     /**
-     * Places a radial on a screen of this size, with its hint taking {@code hintLines} lines. Where the text block
+     * Places a radial on a screen of this size, with its hint or description taking {@code lines} lines. Where the text block
      * under it already clears the hearts and hotbar, it keeps its usual place and size. On shorter screens it moves
      * up, and shrinks only as far as needed, so the text ends above the hearts and the title stays on screen.
      */
-    static Layout layout(int width, int height, int hintLines) {
+    static Layout layout(int width, int height, int lines) {
         int centerY = (height - 32) / 2;
         int radius = Math.clamp(Math.min(width / 2 - 22, (height - 90) / 2), RadialStyle.MIN_RADIUS, RadialStyle.MAX_RADIUS);
-        int textBelow = RadialStyle.HINT_OFFSET + RadialStyle.LINE_HEIGHT * (hintLines - 1) + 9;
+        int textBelow = RadialStyle.HINT_OFFSET + RadialStyle.LINE_HEIGHT * (lines - 1) + 9;
         int hudTop = height - RadialStyle.HUD_HEIGHT;
         if (centerY + radius + textBelow <= hudTop) {
             return new Layout(centerY, radius);

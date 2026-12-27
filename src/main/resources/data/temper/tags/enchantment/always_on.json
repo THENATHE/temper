@@ -1,0 +1,29 @@
+{
+  "values": [
+    "minecraft:sharpness",
+    "minecraft:smite",
+    "minecraft:bane_of_arthropods",
+    "minecraft:impaling",
+    "minecraft:density",
+    "minecraft:breach",
+    "minecraft:power",
+    "minecraft:quick_charge",
+    "minecraft:infinity",
+    "minecraft:protection",
+    "minecraft:blast_protection",
+    "minecraft:fire_protection",
+    "minecraft:projectile_protection",
+    "minecraft:feather_falling",
+    "minecraft:respiration",
+    "minecraft:aqua_affinity",
+    "minecraft:looting",
+    "minecraft:luck_of_the_sea",
+    "minecraft:lure",
+    "minecraft:unbreaking",
+    "minecraft:mending",
+    "temper:cleaving",
+    "temper:brace",
+    "temper:double_catch",
+    "temper:cushion"
+  ]
+}

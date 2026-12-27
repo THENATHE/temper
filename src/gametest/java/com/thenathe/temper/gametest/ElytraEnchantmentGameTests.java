@@ -154,7 +154,7 @@ public class ElytraEnchantmentGameTests {
                     Enchantments.VANISHING_CURSE, 1);
             elytra.set(TemperComponents.PROGRESS, new UseProgress(Map.of(Enchantments.UNBREAKING, 40, SWIFTNESS.key(), 7)));
             EnchantmentSwaps.rest(elytra, CUSHION.key(), 3);
-            bench.isTrue(EnchantmentSwaps.switchOff(elytra, bench.enchantment(Enchantments.MENDING), registries), "Mending should go off");
+            bench.switchOffAsBefore(elytra, Enchantments.MENDING);
             Tag saved = ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), elytra).getOrThrow();
 
             ItemStack chestplate = joinedByHand(bench, saved);

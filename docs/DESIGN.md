@@ -118,6 +118,9 @@ Swapping
   excludes it, so choosing Loyalty brings Channeling back too.
 - The client asks for a swap by slot. The server checks the menu, that the slot's item is the player's to change (which rules
   out result slots), the setting and the swap itself.
+- What is in the tag `temper:always_on` can rest but not be switched off. The server refuses it, and the chooser goes by the
+  same tag. An item from before 0.5.1 that has one switched off keeps it so until the player switches it on.
+- The chooser puts enchantments that exclude each other side by side, whatever their state, so that nothing moves in a swap.
 - Curses never rest. Books never hold anything at rest. A grindstone strips resting enchantments too.
 - An active enchantment put on by a command that the item already has at rest merges with it at the higher level.
 

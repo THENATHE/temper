@@ -1,6 +1,7 @@
 package com.thenathe.temper.client;
 
 import com.thenathe.temper.EnchantmentNames;
+import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.client.mixin.AbstractContainerScreenAccessor;
 import com.thenathe.temper.client.wheel.ChooserOption;
 import com.thenathe.temper.client.wheel.ChooserScreen;
@@ -10,6 +11,9 @@ import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.swapping.EnchantmentSwaps.Entry;
 import com.thenathe.temper.swapping.EnchantmentSwaps.State;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -81,10 +85,10 @@ final class EnchantmentSwapping {
             change(sleeping.getFirst(), containerId, slot);
             return true;
         }
-        List<Entry> shown = canSwitchOff ? entries : entries.stream()
+        List<Entry> shown = EnchantmentSwaps.rivalsTogether(canSwitchOff ? entries : entries.stream()
                 .filter(entry -> sleeping.contains(entry) || sleeping.stream().anyMatch(other -> excludes(stack, other, entry, registries)))
-                .toList();
-        List<ChooserOption> options = shown.stream().map(entry -> option(stack, entry, canSwitchOff, registries)).toList();
+                .toList());
+        List<ChooserOption> options = shown.stream().map(entry -> option(stack, entry, shown, canSwitchOff, registries)).toList();
         boolean strip = ClientSettings.get().swapChooser() == SwapChooser.STRIP;
         new ChooserScreen(Component.translatable("temper.swap.title"), screen, options, strip, TemperKeys.swapKey(), keyHeld,
                 index -> change(shown.get(index), containerId, slot), TemperKeys::waitForSwapRelease).open();
@@ -103,7 +107,7 @@ final class EnchantmentSwapping {
         }
     }
 
-    private static ChooserOption option(ItemStack stack, Entry entry, boolean canSwitchOff, HolderLookup.Provider registries) {
+    private static ChooserOption option(ItemStack stack, Entry entry, List<Entry> shown, boolean canSwitchOff, HolderLookup.Provider registries) {
         ChooserOption.Mark mark = switch (entry.state()) {
             case ON -> ChooserOption.Mark.ON;
             case OFF -> ChooserOption.Mark.OFF;
@@ -111,13 +115,25 @@ final class EnchantmentSwapping {
         };
         boolean canChoose = entry.canChange() && (entry.state() != State.ON || canSwitchOff);
         Component name = EnchantmentNames.full(stack, entry.enchantment(), entry.level());
-        return new ChooserOption(name, mark, effect(stack, entry, canChoose, registries), canChoose);
+        Set<Integer> rivals = IntStream.range(0, shown.size())
+                .filter(index -> EnchantmentSwaps.excludeEachOther(entry.enchantment(), shown.get(index).enchantment()))
+                .boxed().collect(Collectors.toUnmodifiableSet());
+        boolean canBeReplaced = rivals.stream().map(shown::get).anyMatch(rival -> rival.state() != State.ON && rival.canChange());
+        Component effect = effect(stack, entry, canChoose, canBeReplaced, registries);
+        List<Component> description = EnchantmentTooltips.explanation(stack, entry.enchantment(), entry.level());
+        return new ChooserOption(name, mark, effect, description, canChoose, rivals);
     }
 
-    private static Component effect(ItemStack stack, Entry entry, boolean canChoose, HolderLookup.Provider registries) {
+    private static Component effect(ItemStack stack, Entry entry, boolean canChoose, boolean canBeReplaced, HolderLookup.Provider registries) {
         if (entry.state() == State.ON) {
-            boolean curse = entry.enchantment().is(EnchantmentTags.CURSE);
-            return Component.translatable(canChoose ? "temper.swap.switches_off" : curse ? "temper.swap.curse" : "temper.swap.active");
+            if (canChoose) {
+                return Component.translatable("temper.swap.switches_off");
+            }
+            if (entry.enchantment().is(EnchantmentTags.CURSE)) {
+                return Component.translatable("temper.swap.curse");
+            }
+            boolean alwaysOn = EnchantmentSwaps.canSwitchOff() && entry.enchantment().is(TemperTags.ALWAYS_ON);
+            return Component.translatable(!alwaysOn ? "temper.swap.active" : canBeReplaced ? "temper.swap.always_on.swap" : "temper.swap.always_on");
         }
         if (!canChoose) {
             return Component.translatable(EnchantmentSwaps.areOn() ? "temper.swap.stuck" : "temper.swap.swapping_off");

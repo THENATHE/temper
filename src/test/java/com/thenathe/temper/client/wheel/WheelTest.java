@@ -43,6 +43,18 @@ class WheelTest {
     }
 
     @Test
+    void aLongDescriptionEndsAboveTheHearts() {
+        for (int height : new int[] {240, 320, 540}) {
+            for (int lines = 1; lines <= 6; lines++) {
+                RadialGeometry.Layout layout = RadialGeometry.layout(320, height, lines);
+                int textBottom = layout.centerY() + layout.radius() + RadialStyle.HINT_OFFSET + RadialStyle.LINE_HEIGHT * (lines - 1) + 9;
+                assertTrue(textBottom <= height - RadialStyle.HUD_HEIGHT, lines + " lines on " + height);
+                assertTrue(layout.centerY() - layout.radius() >= RadialStyle.TITLE_ABOVE, lines + " lines on " + height);
+            }
+        }
+    }
+
+    @Test
     void aWideStripKeepsTheSelectedCellInView() {
         List<Integer> widths = List.of(90, 60, 120, 80, 100, 70, 110, 90, 60, 100, 80);
         for (int selected = 0; selected < widths.size(); selected++) {
