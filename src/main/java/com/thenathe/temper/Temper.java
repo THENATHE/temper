@@ -17,6 +17,7 @@ import com.thenathe.temper.network.TemperNetworking;
 import com.thenathe.temper.pinnacle.Pinnacle;
 import com.thenathe.temper.pinnacle.PinnacleRecipe;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
+import com.thenathe.temper.pinnacle.RainbowNames;
 import com.thenathe.temper.pinnacle.behaviour.WornPinnacles;
 import com.thenathe.temper.repair.AnvilBlockRepair;
 import com.thenathe.temper.repair.ClickToMend;
@@ -52,6 +53,7 @@ public final class Temper implements ModInitializer {
         TemperTableMenu.register();
         PinnacleTemplate.register();
         PinnacleRecipe.register();
+        RainbowNames.register();
         TemperNetworking.register();
         ProgressEvents.register();
         WornCurses.register();

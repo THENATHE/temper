@@ -1,6 +1,7 @@
 package com.thenathe.temper.pinnacle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -383,6 +384,62 @@ class PinnacleRulesTest {
         levels = PinnacleRules.upgrade(Kind.ORDINARY, levels, 3, TRAITS, bound -> 0);
         assertEquals(List.of("protection", "fire_protection"), raised(levels));
         assertEquals(Problem.NOTHING_TO_RAISE, PinnacleRules.judge(Kind.ORDINARY, levels, ARMOR, 3, TRAITS).problem());
+    }
+
+    private static boolean isComplete(Levels<String> levels, int allowed) {
+        return PinnacleRules.isComplete(Kind.ORDINARY, levels, SWORD, allowed, TRAITS);
+    }
+
+    private static Map<String, Integer> raisedTo(Map<String, Integer> levels, String... enchantments) {
+        for (String enchantment : enchantments) {
+            levels.put(enchantment, MAXIMUM.get(enchantment) + 1);
+        }
+        return levels;
+    }
+
+    @Test
+    void anItemIsCompleteOnceEveryPlaceIsTaken() {
+        String[] sword = {"sharpness", "looting", "sweeping_edge", "unbreaking"};
+        assertFalse(isComplete(new Levels<>(atMaximum(sword)), 1));
+        Levels<String> one = new Levels<>(raisedTo(atMaximum(sword), "sharpness"));
+        assertTrue(isComplete(one, 1));
+        assertFalse(isComplete(one, 2));
+        Levels<String> two = new Levels<>(raisedTo(atMaximum(sword), "sharpness", "looting"));
+        assertTrue(isComplete(two, 2));
+        assertFalse(isComplete(two, 0));
+        // Unbreaking can't go higher, so nothing is left even without a limit.
+        Levels<String> all = new Levels<>(raisedTo(atMaximum(sword), "sharpness", "looting", "sweeping_edge"));
+        assertTrue(isComplete(all, 0));
+        assertTrue(isComplete(all, 64));
+    }
+
+    @Test
+    void whatAnUpgradeNeverPicksDoesNotKeepAnItemFromBeingComplete() {
+        Levels<String> levels = new Levels<>(raisedTo(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking", "mending", "knockback"),
+                "sharpness", "looting", "sweeping_edge"));
+        assertTrue(isComplete(levels, 0));
+        assertFalse(PinnacleRules.isComplete(Kind.ORDINARY, levels, SWORD, 0, new Rules(false, true)));
+    }
+
+    @Test
+    void anUnfinishedOrCursedItemIsNotComplete() {
+        assertFalse(isComplete(new Levels<>(raisedTo(atMaximum("sharpness", "looting", "unbreaking"), "sharpness")), 1));
+        Map<String, Integer> below = raisedTo(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking"), "sharpness");
+        below.put("looting", 2);
+        assertFalse(isComplete(new Levels<>(below), 1));
+        assertFalse(isComplete(new Levels<>(raisedTo(atMaximum("sharpness", "looting", "sweeping_edge", "unbreaking", "binding_curse"),
+                "sharpness")), 1));
+    }
+
+    @Test
+    void aGroupThatSharesAPlaceHasToBeRaisedAsAWhole() {
+        Map<String, Integer> active = raisedTo(atMaximum("smite", "looting", "sweeping_edge", "unbreaking"), "smite");
+        assertFalse(isComplete(new Levels<>(active, atMaximum("sharpness")), 1));
+        assertFalse(isComplete(new Levels<>(active, Map.of("sharpness", 2)), 1));
+        assertTrue(isComplete(new Levels<>(active, raisedTo(atMaximum("sharpness"), "sharpness")), 1));
+        // Smite and Sharpness have no place of their own while Looting has the only one.
+        Map<String, Integer> elsewhere = raisedTo(atMaximum("smite", "looting", "sweeping_edge", "unbreaking"), "looting");
+        assertTrue(isComplete(new Levels<>(elsewhere, atMaximum("sharpness")), 1));
     }
 
     @Test

@@ -249,4 +249,33 @@ public class PinnacleChoiceGameTests {
         }
         helper.succeed();
     }
+
+    private static boolean isRainbow(ItemStack stack) {
+        long colors = stack.getStyledHoverName().getSiblings().stream().map(part -> part.getStyle().getColor()).distinct().count();
+        return colors > 1;
+    }
+
+    /** Upgrading for as long as another enchantment can still go up is what the name promises to have been done. */
+    @GameTest
+    public void aCompleteItemHasARainbowName(GameTestHelper helper) {
+        helper.setBlock(WORKPLACE, Blocks.SMITHING_TABLE);
+        try (Bench bench = new Bench(helper)) {
+            for (Item item : List.of(Items.DIAMOND_SWORD, Items.DIAMOND_AXE, Items.TRIDENT, Items.DIAMOND_BOOTS, Items.BOW, Items.DIAMOND_HORSE_ARMOR)) {
+                ItemStack finished = new ItemStack(item);
+                Pinnacle.finish(finished, helper.getLevel().registryAccess());
+                bench.isTrue(!isRainbow(finished), item + " without an upgrade");
+                Bench.with(Settings.PINNACLE_PER_ITEM, 0, () -> {
+                    ItemStack complete = upgradeAll(bench, finished.copy());
+                    bench.isTrue(isRainbow(complete), item + " with every upgrade");
+                    bench.equal(complete.getStyledHoverName().getString(), complete.getHoverName().getString(), "the text of the name");
+                    bench.isTrue(complete.getHoverName().getStyle().isEmpty() && complete.getHoverName().getSiblings().isEmpty(), "the name others see");
+                    bench.isTrue(complete.getDisplayName().getStyle().getHoverEvent() != null, "what a name in chat shows");
+                    Bench.with(Settings.PINNACLE_NAMES_RAINBOW, false, () -> bench.isTrue(!isRainbow(complete), "rainbow names switched off"));
+                    set(bench, complete, Enchantments.VANISHING_CURSE, 1);
+                    bench.isTrue(!isRainbow(complete), "a cursed " + item);
+                });
+            }
+        }
+        helper.succeed();
+    }
 }

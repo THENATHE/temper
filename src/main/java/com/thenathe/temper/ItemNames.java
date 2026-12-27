@@ -3,6 +3,7 @@ package com.thenathe.temper;
 import com.thenathe.temper.curse.Curses;
 import com.thenathe.temper.durability.BrokenItems;
 import com.thenathe.temper.pinnacle.Pinnacle;
+import com.thenathe.temper.pinnacle.RainbowNames;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +25,9 @@ public final class ItemNames {
         if (Curses.hasRedName(stack)) {
             return name.copy().withStyle(ChatFormatting.RED);
         }
-        return Pinnacle.isPinnacle(stack) ? name.copy().withStyle(ChatFormatting.LIGHT_PURPLE) : name;
+        if (!Pinnacle.isPinnacle(stack)) {
+            return name;
+        }
+        return RainbowNames.has(stack) ? RainbowNames.color(name) : name.copy().withStyle(ChatFormatting.LIGHT_PURPLE);
     }
 }
