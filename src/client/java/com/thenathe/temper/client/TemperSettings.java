@@ -22,10 +22,12 @@ import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.network.TemperNetworking.ChangeSettingsPayload;
 import com.thenathe.temper.repair.RepairOverride;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -237,6 +239,7 @@ public final class TemperSettings {
         return page("own")
                 .caption("own_tooltips")
                 .add(ownFlag("always_show_descriptions", false, () -> own.alwaysShowDescriptions, value -> own.alwaysShowDescriptions = value))
+                .add(ownChoice("disabled_descriptions", DisabledDescriptions.class, own::disabledDescriptions, own::setDisabledDescriptions))
                 .add(ownFlag("own_progress", false, () -> own.alwaysShowProgress, value -> own.alwaysShowProgress = value))
                 .add(SettingRow.slider(RowText.of("progress_bar_width"), RowRules.FREE, new ClientSettings().progressBarWidth(),
                         ClientSettings.NARROWEST_BAR, ClientSettings.WIDEST_BAR, value -> Component.translatable("temper.settings.value.pixels", value),
@@ -248,11 +251,20 @@ public final class TemperSettings {
                 .add(ownFlag("sounds", true, () -> own.sounds, value -> own.sounds = value))
                 .add(ownFlag("particles", true, () -> own.particles, value -> own.particles = value))
                 .caption("own_screens")
+                .add(ownChoice("swap_chooser", SwapChooser.class, own::swapChooser, own::setSwapChooser))
                 .add(ownFlag("show_prior_work", true, () -> own.showPriorWork, value -> own.showPriorWork = value));
     }
 
     private static SettingRow ownFlag(String key, boolean defaultValue, BooleanSupplier getter, Consumer<Boolean> setter) {
         return SettingRow.toggle(RowText.of(key), RowRules.FREE, defaultValue, () -> getter.getAsBoolean() ? 1 : 0, value -> setter.accept(value != 0));
+    }
+
+    /** The first of the choices is the default. */
+    private static <T extends Enum<T>> SettingRow ownChoice(String key, Class<T> type, Supplier<T> getter, Consumer<T> setter) {
+        T[] choices = type.getEnumConstants();
+        List<Component> names = Arrays.stream(choices).<Component>map(choice ->
+                Component.translatable("temper.settings.value." + key + "." + choice.name().toLowerCase(Locale.ROOT))).toList();
+        return SettingRow.choice(RowText.of(key), RowRules.FREE, 0, names, () -> getter.get().ordinal(), index -> setter.accept(choices[index]));
     }
 
     private SettingsPage helpPage() {

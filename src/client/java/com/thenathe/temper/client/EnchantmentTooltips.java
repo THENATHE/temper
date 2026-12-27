@@ -15,7 +15,7 @@ import com.thenathe.temper.swapping.EnchantmentSwaps;
 import com.thenathe.temper.table.TableChoices;
 import com.thenathe.temper.trading.UnidentifiedBooks;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -85,13 +85,18 @@ public final class EnchantmentTooltips {
 
     /** Lines that go right below one enchantment. */
     public static void addBelow(Holder<Enchantment> enchantment, int level, Consumer<Component> lines) {
+        addBelow(enchantment, level, true, lines);
+    }
+
+    /** @param working false for one that is switched off or at rest */
+    private static void addBelow(Holder<Enchantment> enchantment, int level, boolean working, Consumer<Component> lines) {
         ItemStack stack = described;
         if (stack == null || level <= 0) {
             return;
         }
         boolean onBook = TableChoices.isBook(stack);
-        boolean neverWears = !onBook && enchantment.is(Enchantments.UNBREAKING) && NeverWears.isLevel(level) && !Curses.isBrittle(stack);
-        if (!neverWears) {
+        boolean neverWears = working && !onBook && enchantment.is(Enchantments.UNBREAKING) && NeverWears.isLevel(level) && !Curses.isBrittle(stack);
+        if (!neverWears && ClientSettings.get().disabledDescriptions().explains(isShowingDescriptions(), working)) {
             descriptions(stack, enchantment, level).forEach(text -> wrap(text).forEach(line -> lines.accept(INDENT.copy().append(line))));
         }
         if (onBook) {
@@ -101,30 +106,22 @@ public final class EnchantmentTooltips {
             String key = PvpArmorWear.concerns(stack) ? "temper.tooltip.wears_by_players" : "temper.tooltip.never_wears";
             lines.accept(INDENT.copy().append(Component.translatable(key).withStyle(ChatFormatting.BLUE)));
         }
-        int maximum = enchantment.value().getMaxLevel();
-        if (!isShowingProgress() || maximum <= 1 || !ItemProgress.holdsProgress(stack, enchantment)) {
+        if (!isShowingProgress() || !ItemProgress.canProgress(stack, enchantment, level)) {
             return;
         }
         int width = ClientSettings.get().progressBarWidth();
-        if (level >= maximum) {
-            lines.accept(line(width, 1.0F, Component.translatable("temper.tooltip.maximum")));
-            return;
-        }
         int points = enchantment.unwrapKey().map(ItemProgress.get(stack)::of).orElse(0);
         int needed = ItemProgress.pointsNeeded(stack, enchantment, level + 1);
         lines.accept(line(width, (float) points / needed, Component.literal(points + " / " + needed)));
     }
 
-    /**
-     * What to say about an enchantment. One under another name always gets the line that says what it really is; the
-     * others are only explained on request.
-     */
+    /** What to say about an enchantment, on request. For one under another name that includes what it really is. */
     static List<Component> descriptions(ItemStack stack, Holder<Enchantment> enchantment, int level) {
-        Optional<Component> own = EnchantmentNames.ownDescription(stack, enchantment);
-        if (own.isPresent()) {
-            return List.of(own.get());
+        if (!isShowingDescriptions()) {
+            return List.of();
         }
-        return isShowingDescriptions() ? EnchantmentDescriptions.of(stack, enchantment, level) : List.of();
+        return EnchantmentNames.ownDescription(stack, enchantment).map(List::of)
+                .orElseGet(() -> EnchantmentDescriptions.of(stack, enchantment, level));
     }
 
     /** The game would break long lines too, but without the indent. */
@@ -138,18 +135,20 @@ public final class EnchantmentTooltips {
         return INDENT.copy().append(TooltipGlyphs.bar(width, progress)).append(" ").append(label.copy().withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /** What the item has at rest goes under everything that is active, and darker. */
+    /** What the item has at rest or switched off goes under everything that is active, and darker. */
     public static void addResting(HolderLookup.@Nullable Provider registries, Consumer<Component> lines) {
         ItemStack stack = described;
         if (stack == null || registries == null) {
             return;
         }
+        Set<Holder<Enchantment>> switchedOff = EnchantmentSwaps.switchedOff(stack, registries).keySet();
         EnchantmentSwaps.resting(stack, registries).forEach((enchantment, level) -> {
             ChatFormatting color = Pinnacle.isRaised(enchantment, level) ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY;
             String name = EnchantmentNames.full(stack, enchantment, level).getString();
-            Component line = Component.translatable("temper.tooltip.resting", name).withStyle(color);
+            String key = switchedOff.contains(enchantment) ? "temper.tooltip.switched_off" : "temper.tooltip.resting";
+            Component line = Component.translatable(key, name).withStyle(color);
             lines.accept(withStarIfItFits(line, stack, enchantment, level));
-            addBelow(enchantment, level, lines);
+            addBelow(enchantment, level, false, lines);
         });
         if (ClientSettings.get().showKeyHint && TemperKeys.canSwap() && !EnchantmentSwaps.choices(stack, registries).isEmpty()) {
             lines.accept(Component.translatable("temper.tooltip.swap_hint", TemperKeys.swapKeyName()).withStyle(ChatFormatting.DARK_GRAY));
@@ -196,7 +195,8 @@ public final class EnchantmentTooltips {
     }
 
     private static boolean levelsUp(ItemStack stack) {
-        return stack.getEnchantments().keySet().stream().anyMatch(enchantment -> ItemProgress.holdsProgress(stack, enchantment));
+        return stack.getEnchantments().entrySet().stream()
+                .anyMatch(entry -> ItemProgress.canProgress(stack, entry.getKey(), entry.getIntValue()));
     }
 
     /** The key shows them, or hides them for players who would rather have them there all the time. */

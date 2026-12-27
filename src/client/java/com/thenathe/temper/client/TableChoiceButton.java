@@ -2,6 +2,7 @@ package com.thenathe.temper.client;
 
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.Temper;
+import com.thenathe.temper.swapping.RestingEnchantments;
 import com.thenathe.temper.table.BookFeeding;
 import com.thenathe.temper.table.TableChoice;
 import com.thenathe.temper.table.TableChoice.Status;
@@ -103,7 +104,8 @@ final class TableChoiceButton extends Button {
         EnchantmentTooltips.descriptions(item, choice.enchantment(), level).forEach(text -> lines.add(text.copy().withStyle(ChatFormatting.GRAY)));
         switch (choice.status()) {
             case APPLIED -> lines.add(Component.translatable("temper.table.applied").withStyle(ChatFormatting.GRAY));
-            case RESTING -> lines.add(Component.translatable("temper.table.resting").withStyle(ChatFormatting.GRAY));
+            case RESTING -> lines.add(Component.translatable(isSwitchedOff(item, choice.enchantment()) ? "temper.table.switched_off" : "temper.table.resting")
+                    .withStyle(ChatFormatting.GRAY));
             case CONFLICTING -> lines.add(Component.translatable("temper.table.conflict", EnchantmentTooltips.names(item, choice.conflicts())).withStyle(ChatFormatting.RED));
             case NEEDS_PAYMENT -> lines.add(Component.translatable("temper.table.needs_payment").withStyle(ChatFormatting.RED));
             case RAISED -> lines.add(Component.translatable("temper.table.raised").withStyle(ChatFormatting.RED));
@@ -125,10 +127,14 @@ final class TableChoiceButton extends Button {
                         .withStyle(choice.status() == Status.NEEDS_LEVELS ? ChatFormatting.RED : ChatFormatting.GRAY));
             }
         }
-        if (EnchantmentTooltips.mayHintAtDescriptions() && EnchantmentNames.ownDescription(item, choice.enchantment()).isEmpty()) {
+        if (EnchantmentTooltips.mayHintAtDescriptions()) {
             lines.add(EnchantmentTooltips.descriptionsHint());
         }
         return CommonComponents.joinLines(lines);
+    }
+
+    private static boolean isSwitchedOff(ItemStack item, Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey().filter(RestingEnchantments.on(item)::isSwitchedOff).isPresent();
     }
 
     /** Only buying takes lapis lazuli as well. */

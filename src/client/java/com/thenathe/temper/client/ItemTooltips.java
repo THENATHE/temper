@@ -40,7 +40,7 @@ final class ItemTooltips {
         if (Pinnacle.isPreview(stack)) {
             lines.add(afterName(lines), Component.translatable("temper.tooltip.pinnacle_preview").withStyle(ChatFormatting.LIGHT_PURPLE));
         } else if (registries != null && Pinnacle.isReady(stack, registries)) {
-            lines.add(afterName(lines), readyMarker(stack));
+            lines.add(afterName(lines), readyMarker(stack, registries));
         }
         if (EnchantmentTooltips.isShowingProgress() && TemperConfig.get(Settings.MATERIAL_REPAIR)) {
             for (RepairOption option : RepairTable.optionsFor(stack)) {
@@ -54,18 +54,18 @@ final class ItemTooltips {
         return Math.min(1, lines.size());
     }
 
-    static Component readyMarker(ItemStack stack) {
+    static Component readyMarker(ItemStack stack, HolderLookup.Provider registries) {
         MutableComponent line = Component.empty();
-        for (String icon : icons(stack)) {
+        for (String icon : icons(stack, registries)) {
             line.append(TooltipGlyphs.icon(icon)).append(" ");
         }
         return line.append(Component.translatable("temper.tooltip.pinnacle_ready").withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
-    private static List<String> icons(ItemStack stack) {
+    private static List<String> icons(ItemStack stack, HolderLookup.Provider registries) {
         if (stack.is(ItemTags.AXES)) {
-            boolean combat = Pinnacle.serves(stack, Purpose.COMBAT);
-            boolean utility = Pinnacle.serves(stack, Purpose.UTILITY);
+            boolean combat = Pinnacle.serves(stack, Purpose.COMBAT, registries);
+            boolean utility = Pinnacle.serves(stack, Purpose.UTILITY, registries);
             if (combat && utility) {
                 return List.of(TooltipGlyphs.SWORD, TooltipGlyphs.PICKAXE);
             }

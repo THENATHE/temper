@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.sdl.SDLMouse;
 
 /** Temper's keys, which also work over the items of an open screen. */
 final class TemperKeys {
@@ -25,6 +26,9 @@ final class TemperKeys {
     private static final KeyMapping SETTINGS = register("settings", InputConstants.UNKNOWN.getValue());
     private static final KeyMapping TOGGLE_PROGRESS = register("toggle_progress", InputConstants.UNKNOWN.getValue());
     private static final KeyMapping SWAP = register("swap_enchantment", InputConstants.KEY_Y);
+
+    /** Whether the swap key has done its work and is still down. The game repeats a held key, which must not do it again. */
+    private static boolean swapSpent;
 
     private TemperKeys() {
     }
@@ -45,8 +49,13 @@ final class TemperKeys {
             while (SETTINGS.consumeClick()) {
                 client.gui.setScreen(TemperSettings.create(null));
             }
+            swapSpent = swapSpent && isDown(SWAP);
             while (SWAP.consumeClick()) {
-                EnchantmentSwapping.swapHeld(client);
+                // Another mod can press this key too, and then it isn't down.
+                if (!swapSpent && client.gui.screen() == null) {
+                    EnchantmentSwapping.swapHeld(client, isDown(SWAP));
+                    waitForSwapRelease();
+                }
             }
         });
         // Key mappings don't hear about keys while a screen is open.
@@ -76,6 +85,10 @@ final class TemperKeys {
         return isPressed.test(SWAP) && EnchantmentSwapping.swapUnderCursor(client, screen);
     }
 
+    static void waitForSwapRelease() {
+        swapSpent = true;
+    }
+
     private static void toggleProgress(Minecraft client) {
         boolean shown = ClientSettings.get().toggleAlwaysShowProgress();
         client.gui.hud.setOverlayMessage(Component.translatable(shown ? "temper.progress.always" : "temper.progress.on_key"), false);
@@ -86,6 +99,18 @@ final class TemperKeys {
         InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(key);
         boolean onKeyboard = !key.isUnbound() && bound.getType() == InputConstants.Type.KEYBOARD;
         return onKeyboard ? InputConstants.isKeyDown(bound.getValue()) : key.isDown();
+    }
+
+    /** Whether the player is really holding the key or mouse button, whatever the key mapping was told. */
+    private static boolean isDown(KeyMapping key) {
+        InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(key);
+        if (key.isUnbound()) {
+            return false;
+        }
+        if (bound.getType() == InputConstants.Type.MOUSE) {
+            return (SDLMouse.SDL_GetMouseState(null, null) & 1 << bound.getValue() - 1) != 0;
+        }
+        return InputConstants.isKeyDown(bound.getValue());
     }
 
     static boolean isShowingProgress() {
@@ -110,6 +135,10 @@ final class TemperKeys {
 
     static Component progressKeyName() {
         return SHOW_PROGRESS.getTranslatedKeyMessage();
+    }
+
+    static InputConstants.Key swapKey() {
+        return KeyMappingHelper.getBoundKeyOf(SWAP);
     }
 
     static boolean canSwap() {

@@ -53,4 +53,16 @@ class SettingPagesTest {
             page.groups().forEach(group -> assertSaid("temper.settings.caption." + group.name()));
         }
     }
+
+    @Test
+    void everyChoiceOfThePlayersOwnHasAName() {
+        for (Enum<?>[] choices : List.of(SwapChooser.values(), DisabledDescriptions.values())) {
+            String key = choices[0] instanceof SwapChooser ? "swap_chooser" : "disabled_descriptions";
+            assertSaid("temper.settings.setting." + key);
+            assertSaid("temper.settings.setting." + key + ".description");
+            for (Enum<?> choice : choices) {
+                assertSaid("temper.settings.value." + key + "." + choice.name().toLowerCase(Locale.ROOT));
+            }
+        }
+    }
 }

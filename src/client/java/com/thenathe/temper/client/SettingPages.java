@@ -16,7 +16,7 @@ enum SettingPages {
     LEVELLING(
             group("progress", Settings.PROGRESS_SOURCE, Settings.ALWAYS_SHOW_PROGRESS, Settings.ITEM_HISTORY),
             group("gold", Settings.GOLD_LEVELS_FASTER, Settings.GOLD_LEVELING_SPEED, Settings.GILDED_UPGRADE),
-            group("swapping", Settings.SWAPPABLE_ENCHANTMENTS)),
+            group("swapping", Settings.SWAPPABLE_ENCHANTMENTS, Settings.DISABLE_ENCHANTMENTS)),
     DURABILITY(
             group("unbreaking", Settings.DURABILITY_REWORK, Settings.UNBREAKING_FIVE_NEVER_WEARS, Settings.PVP_ARMOR_WEAR),
             group("mending", Settings.MENDING, Settings.MENDING_GROWTH_REPAIRS, Settings.CLICK_TO_MEND, Settings.MENDING_FROM_MATERIAL,
@@ -31,7 +31,7 @@ enum SettingPages {
             folded("repair_rules", Settings.REPAIR_OVERRIDES)),
     PINNACLE(
             group("upgrades", Settings.PINNACLE, Settings.PINNACLE_BASE_COST, Settings.PINNACLE_COST_STEP, Settings.PINNACLE_PER_ITEM,
-                    Settings.PINNACLE_EXCLUDED, Settings.PINNACLE_REQUIRES_SOUL_SPEED),
+                    Settings.PINNACLE_EXCLUDED, Settings.PINNACLE_REQUIRES_SOUL_SPEED, Settings.PINNACLE_NAMES_RAINBOW),
             group("silk_touch", Settings.SILK_TOUCH_PINNACLE, Settings.SILK_TOUCH_PINNACLE_BLOCKS)),
     BEHAVIOURS(
             named("weapons", "pinnacle.", "butcher", "beheading", "bane_of_arthropods", "sweeping_edge", "fire_aspect", "knockback", "looting",

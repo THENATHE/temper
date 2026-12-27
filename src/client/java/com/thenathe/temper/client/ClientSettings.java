@@ -33,6 +33,10 @@ final class ClientSettings implements LookPreferences {
     /** The key then hides the descriptions instead of showing them. */
     @SerializedName("always_show_descriptions")
     boolean alwaysShowDescriptions = false;
+    @SerializedName("disabled_descriptions")
+    private DisabledDescriptions disabledDescriptions = DisabledDescriptions.ALL;
+    @SerializedName("swap_chooser")
+    private SwapChooser swapChooser = SwapChooser.WHEEL;
     @SerializedName("maximum_stars")
     boolean maximumStars = true;
     @SerializedName("sounds")
@@ -68,7 +72,23 @@ final class ClientSettings implements LookPreferences {
         progressBarWidth = width;
     }
 
-    /** A name in the file that means nothing is read as null. */
+    /** Here and below, a name in the file that means nothing is read as null. */
+    DisabledDescriptions disabledDescriptions() {
+        return disabledDescriptions != null ? disabledDescriptions : DisabledDescriptions.ALL;
+    }
+
+    void setDisabledDescriptions(DisabledDescriptions choice) {
+        disabledDescriptions = choice;
+    }
+
+    SwapChooser swapChooser() {
+        return swapChooser != null ? swapChooser : SwapChooser.WHEEL;
+    }
+
+    void setSwapChooser(SwapChooser chooser) {
+        swapChooser = chooser;
+    }
+
     @Override
     public SettingsStyle style() {
         return settingsLook != null ? settingsLook : SettingsStyle.HOUSE;

@@ -1,10 +1,15 @@
 package com.thenathe.temper.client;
 
+import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.client.mixin.AbstractContainerScreenAccessor;
+import com.thenathe.temper.client.wheel.ChooserOption;
+import com.thenathe.temper.client.wheel.ChooserScreen;
 import com.thenathe.temper.network.TemperNetworking.SwapEnchantmentPayload;
+import com.thenathe.temper.network.TemperNetworking.SwitchOffEnchantmentPayload;
 import com.thenathe.temper.swapping.EnchantmentSwaps;
+import com.thenathe.temper.swapping.EnchantmentSwaps.Entry;
+import com.thenathe.temper.swapping.EnchantmentSwaps.State;
 import java.util.List;
-import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -12,25 +17,30 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 
-/** What the swap key does: asks the server for a swap, after letting the player choose if there is more than one. */
+/**
+ * What the swap key does. Where enchantments can be switched off, it shows all of an item's and changes the chosen one.
+ * Otherwise it shows those that can take each other's place, or swaps at once if there is only one to swap in.
+ */
 final class EnchantmentSwapping {
     private static final int NO_SLOT = -2;
 
     private EnchantmentSwapping() {
     }
 
-    static void swapHeld(Minecraft client) {
-        if (client.player == null || client.player.isSpectator() || !EnchantmentSwaps.areOn()) {
+    static void swapHeld(Minecraft client, boolean keyHeld) {
+        if (client.player == null || client.player.isSpectator() || !EnchantmentSwaps.areOn() && !EnchantmentSwaps.canSwitchOff()) {
             return;
         }
-        if (!swap(client, null, client.player.getMainHandItem(), 0, EnchantmentSwaps.HELD)) {
+        if (!swap(client, null, client.player.getMainHandItem(), 0, EnchantmentSwaps.HELD, keyHeld)) {
             client.gui.hud.setOverlayMessage(Component.translatable("temper.swap.nothing"), false);
         }
     }
@@ -45,7 +55,7 @@ final class EnchantmentSwapping {
         boolean creative = screen instanceof CreativeModeInventoryScreen;
         int slotIndex = creative ? inventoryMenuSlot(client, (CreativeModeInventoryScreen) screen, slot) : slot.index;
         int containerId = creative ? client.player.inventoryMenu.containerId : screen.getMenu().containerId;
-        return slotIndex != NO_SLOT && slot.allowModification(client.player) && swap(client, screen, slot.getItem(), containerId, slotIndex);
+        return slotIndex != NO_SLOT && slot.allowModification(client.player) && swap(client, screen, slot.getItem(), containerId, slotIndex, true);
     }
 
     /** The creative screen has a menu of its own that the server knows nothing about. The server sees the ordinary inventory. */
@@ -56,18 +66,64 @@ final class EnchantmentSwapping {
         return screen.isInventoryOpen() ? slot.getContainerSlot() : InventoryMenu.USE_ROW_SLOT_START + slot.getContainerSlot();
     }
 
-    private static boolean swap(Minecraft client, @Nullable Screen screen, ItemStack stack, int containerId, int slot) {
-        List<Holder<Enchantment>> choices = EnchantmentSwaps.choices(stack, client.player.registryAccess());
-        if (choices.isEmpty() || !ClientPlayNetworking.canSend(SwapEnchantmentPayload.TYPE)) {
+    private static boolean swap(Minecraft client, @Nullable Screen screen, ItemStack stack, int containerId, int slot, boolean keyHeld) {
+        if (!ClientPlayNetworking.canSend(SwapEnchantmentPayload.TYPE)) {
             return false;
         }
-        Consumer<Holder<Enchantment>> send = enchantment ->
-                ClientPlayNetworking.send(new SwapEnchantmentPayload(containerId, slot, enchantment));
-        if (choices.size() == 1) {
-            send.accept(choices.getFirst());
-        } else {
-            client.gui.setScreen(new SwapScreen(screen, client.player, stack, choices, send));
+        HolderLookup.Provider registries = client.player.registryAccess();
+        boolean canSwitchOff = EnchantmentSwaps.canSwitchOff() && ClientPlayNetworking.canSend(SwitchOffEnchantmentPayload.TYPE);
+        List<Entry> entries = EnchantmentSwaps.entries(stack, registries);
+        List<Entry> sleeping = entries.stream().filter(entry -> entry.state() != State.ON && entry.canChange()).toList();
+        if (sleeping.isEmpty() && !(canSwitchOff && entries.stream().anyMatch(Entry::canChange))) {
+            return false;
         }
+        if (!canSwitchOff && sleeping.size() == 1) {
+            change(sleeping.getFirst(), containerId, slot);
+            return true;
+        }
+        List<Entry> shown = canSwitchOff ? entries : entries.stream()
+                .filter(entry -> sleeping.contains(entry) || sleeping.stream().anyMatch(other -> excludes(stack, other, entry, registries)))
+                .toList();
+        List<ChooserOption> options = shown.stream().map(entry -> option(stack, entry, canSwitchOff, registries)).toList();
+        boolean strip = ClientSettings.get().swapChooser() == SwapChooser.STRIP;
+        new ChooserScreen(Component.translatable("temper.swap.title"), screen, options, strip, TemperKeys.swapKey(), keyHeld,
+                index -> change(shown.get(index), containerId, slot), TemperKeys::waitForSwapRelease).open();
         return true;
+    }
+
+    private static boolean excludes(ItemStack stack, Entry chosen, Entry other, HolderLookup.Provider registries) {
+        return EnchantmentSwaps.excludedBy(stack, chosen.enchantment(), registries).contains(other.enchantment());
+    }
+
+    private static void change(Entry entry, int containerId, int slot) {
+        if (entry.state() == State.ON) {
+            ClientPlayNetworking.send(new SwitchOffEnchantmentPayload(containerId, slot, entry.enchantment()));
+        } else {
+            ClientPlayNetworking.send(new SwapEnchantmentPayload(containerId, slot, entry.enchantment()));
+        }
+    }
+
+    private static ChooserOption option(ItemStack stack, Entry entry, boolean canSwitchOff, HolderLookup.Provider registries) {
+        ChooserOption.Mark mark = switch (entry.state()) {
+            case ON -> ChooserOption.Mark.ON;
+            case OFF -> ChooserOption.Mark.OFF;
+            case RESTING -> ChooserOption.Mark.RESTING;
+        };
+        boolean canChoose = entry.canChange() && (entry.state() != State.ON || canSwitchOff);
+        Component name = EnchantmentNames.full(stack, entry.enchantment(), entry.level());
+        return new ChooserOption(name, mark, effect(stack, entry, canChoose, registries), canChoose);
+    }
+
+    private static Component effect(ItemStack stack, Entry entry, boolean canChoose, HolderLookup.Provider registries) {
+        if (entry.state() == State.ON) {
+            boolean curse = entry.enchantment().is(EnchantmentTags.CURSE);
+            return Component.translatable(canChoose ? "temper.swap.switches_off" : curse ? "temper.swap.curse" : "temper.swap.active");
+        }
+        if (!canChoose) {
+            return Component.translatable(EnchantmentSwaps.areOn() ? "temper.swap.stuck" : "temper.swap.swapping_off");
+        }
+        List<Holder<Enchantment>> excluded = EnchantmentSwaps.excludedBy(stack, entry.enchantment(), registries);
+        return excluded.isEmpty() ? Component.translatable("temper.swap.switches_on")
+                : Component.translatable("temper.swap.rests", EnchantmentTooltips.names(stack, excluded));
     }
 }
