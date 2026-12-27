@@ -56,7 +56,12 @@ public final class TemperQa implements FabricClientGameTest {
         try (TestSingleplayerContext opened = context.worldBuilder().adjustSettings(world -> world.setAllowCommands(true)).create()) {
             world = opened;
             context.waitTicks(40);
-            // TEMPER_QA_PART=screens leaves out everything but the newer screens and tooltips.
+            // TEMPER_QA_PART=chooser runs only what the swap key opens and what changed with it. TEMPER_QA_PART=screens leaves
+            // out everything but the newer screens and tooltips.
+            if ("chooser".equals(System.getenv("TEMPER_QA_PART"))) {
+                new ChooserQa(this, context).look();
+                return;
+            }
             if (!"screens".equals(System.getenv("TEMPER_QA_PART"))) {
                 look();
             }
@@ -493,6 +498,7 @@ public final class TemperQa implements FabricClientGameTest {
 
     private void swap() {
         command("temper settings swappable_enchantments true");
+        command("temper settings disable_enchantments false");
         give("hotbar.0", "diamond_pickaxe[enchantments={efficiency:3,fortune:2},temper:resting_enchantments={levels:{\"minecraft:silk_touch\":1}},"
                 + "temper:progress={points:{\"minecraft:efficiency\":300,\"minecraft:fortune\":400}}]");
         give("hotbar.1", "netherite_sword[enchantments={sharpness:5,looting:3,sweeping_edge:3,unbreaking:5},"
@@ -512,7 +518,7 @@ public final class TemperQa implements FabricClientGameTest {
         shot("15-resting-pinnacle");
         context.getInput().pressKey(InputConstants.KEY_Y);
         context.waitTicks(5);
-        check("with several choices the key asks", screenName().equals("SwapScreen"), screenName());
+        check("with several choices the key asks", screenName().equals("ChooserScreen"), screenName());
         shot("16-chooser");
         context.getInput().pressKey(InputConstants.KEY_2);
         context.waitTicks(5);
@@ -532,6 +538,7 @@ public final class TemperQa implements FabricClientGameTest {
         check("the key works in the creative inventory", activeLevel(0, "fortune") == 2, screenName());
         shot("18-creative");
         close();
+        command("temper settings disable_enchantments true");
         command("gamemode survival @a");
     }
 

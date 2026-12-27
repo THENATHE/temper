@@ -86,10 +86,9 @@ final class ScreensQa {
             context.getInput().releaseKey(InputConstants.KEY_LALT);
             qa.check("the key shows descriptions on the " + names[i], shown.size() > hidden.size() || names[i].equals("book"), shown);
             if (names[i].equals("mace") || names[i].equals("butcher")) {
-                for (List<String> lines : List.of(hidden, shown)) {
-                    long brackets = lines.stream().filter(line -> line.contains("(Sharpness V)")).count();
-                    qa.check("the real name is said once on the " + names[i], brackets == 1, lines);
-                }
+                qa.check("the " + names[i] + " says its real name with the description only",
+                        hidden.stream().noneMatch(line -> line.contains("(Sharpness V)"))
+                                && shown.stream().filter(line -> line.contains("(Sharpness V)")).count() == 1, shown);
             }
         }
         context.getInput().holdKey(InputConstants.KEY_LALT);
@@ -225,12 +224,28 @@ final class ScreensQa {
 
     private void pages(String prefix, List<String> pages) {
         for (int i = 0; i < pages.size(); i++) {
+            showPageButton(pages.get(i));
             click(pages.get(i));
             // Onto the first row, so that the description has something to say.
             context.runOnClient(client -> client.gui.screen().setFocused(null));
             context.getInput().setCursorPos(context.computeOnClient(client -> client.getWindow().getScreenWidth()) * 0.45, 150);
             context.waitTicks(2);
             qa.shot(prefix + "-" + (i + 1));
+        }
+    }
+
+    private boolean isShown(String label) {
+        return context.computeOnClient(client -> client.gui.screen().children().stream()
+                .anyMatch(child -> child instanceof AbstractWidget widget && widget.isVisible() && widget.getMessage().getString().equals(label)));
+    }
+
+    /** On a small screen the list of pages scrolls. */
+    private void showPageButton(String page) {
+        for (int direction : new int[] {1, -1}) {
+            for (int turn = 0; turn < PAGES.size() && !isShown(page); turn++) {
+                context.runOnClient(client -> client.gui.screen().mouseScrolled(30, 80, 0, direction));
+                context.waitTicks(1);
+            }
         }
     }
 
@@ -256,6 +271,7 @@ final class ScreensQa {
         search("Fire Protection: Safe in Lava");
         context.waitTicks(3);
         qa.shot("s6-small-longest-name");
+        showPageButton("Enchanting Table");
         click("Enchanting Table");
         qa.shot("s6-small-page-name");
         size(1000, 640, 1);
