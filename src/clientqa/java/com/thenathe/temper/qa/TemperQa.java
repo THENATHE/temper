@@ -28,9 +28,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -639,6 +641,49 @@ public final class TemperQa implements FabricClientGameTest {
         float quick = viewWhileDrawing(2, "22-quick-bow");
         float plain = viewWhileDrawing(3, "23-plain-bow");
         check("the view closes in faster with Quick Charge", quick < plain, quick + " and " + plain);
+        shootWithoutArrows();
+    }
+
+    private void shootWithoutArrows() {
+        // The bow drawn last is only let go of on the next tick.
+        context.waitTicks(5);
+        command("kill @e[type=arrow]");
+        command("clear @p");
+        give("hotbar.2", "bow[enchantments={infinity:1}]");
+        give("hotbar.3", "bow");
+        give("hotbar.4", "crossbow[enchantments={infinity:1,multishot:1}]");
+        check("a bow with Infinity can be drawn without arrows", drawsAfterHolding(2, 25, "24-infinity-bow"), "");
+        check("its arrow flies", arrowsShot() == 1, arrowsShot());
+        check("a bow without it can't be drawn", !drawsAfterHolding(3, 10, "25-no-arrows"), "");
+        command("temper settings infinity_needs_no_arrow false");
+        check("nor one with it while the setting is off", !drawsAfterHolding(2, 10, "26-setting-off"), "");
+        command("temper settings infinity_needs_no_arrow true");
+
+        command("kill @e[type=arrow]");
+        check("a crossbow with Infinity loads without arrows", drawsAfterHolding(4, 40, "27-infinity-crossbow"), "");
+        context.waitTicks(5);
+        check("it is loaded on the client too", context.computeOnClient(client -> CrossbowItem.isCharged(client.player.getMainHandItem())), "");
+        drawsAfterHolding(4, 2, "28-crossbow-shot");
+        check("with three arrows for Multishot", arrowsShot() == 3, arrowsShot());
+        command("kill @e[type=arrow]");
+    }
+
+    /** Holds the use button for some ticks, and says whether the player was drawing or loading halfway through. */
+    private boolean drawsAfterHolding(int hotbarSlot, int ticks, String picture) {
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(hotbarSlot));
+        context.waitTicks(10);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(ticks / 2);
+        boolean drawing = context.computeOnClient(client -> client.player.isUsingItem());
+        shot(picture);
+        context.waitTicks(ticks - ticks / 2);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+        return drawing;
+    }
+
+    private long arrowsShot() {
+        return context.computeOnClient(client -> client.level.getEntitiesOfClass(AbstractArrow.class, client.player.getBoundingBox().inflate(64)).size());
     }
 
     /** How far the view has closed in a few ticks into drawing the bow in this slot. */

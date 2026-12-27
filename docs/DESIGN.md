@@ -222,6 +222,8 @@ Tax Free Levels
 Item types
 - What bows, crossbows and animals' armour take on top is in the enchantment tags `temper:on_bows`, `temper:on_crossbows` and
   `temper:on_animal_armor`, so data packs can add to it. `temper:animal_armor` lists the armour.
+- Infinity without arrows answers the game's own question for what a player has to shoot (`Player.getProjectile`), which the
+  client asks before drawing and the server before shooting. So whatever is carried comes first, and creatures aren't asked.
 - Quick Charge takes the same share off drawing a bow as off loading a crossbow. Only players draw faster; creatures keep
   their own rhythm.
 - Frost Walker, Soul Speed and Depth Strider only work on feet in the game's data. Their definitions get the body slot as a world loads,

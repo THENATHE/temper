@@ -38,6 +38,8 @@ public final class Settings {
     public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_AXES = Setting.flag("sword_enchantments_on_axes", true);
     public static final Setting<Boolean> SWORD_ENCHANTMENTS_ON_TRIDENTS = Setting.flag("sword_enchantments_on_tridents", true);
     public static final Setting<Boolean> MENDING_WITH_INFINITY = Setting.flag("mending_with_infinity", true);
+    /** Tipped and spectral arrows still have to be carried. */
+    public static final Setting<Boolean> INFINITY_NEEDS_NO_ARROW = Setting.flag("infinity_needs_no_arrow", true);
 
     /** An item can hold enchantments that exclude each other, with all but one of them at rest. */
     public static final Setting<Boolean> SWAPPABLE_ENCHANTMENTS = Setting.flag("swappable_enchantments", false);
@@ -172,7 +174,7 @@ public final class Settings {
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
-            SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, SWAPPABLE_ENCHANTMENTS,
+            SWORD_ENCHANTMENTS_ON_AXES, SWORD_ENCHANTMENTS_ON_TRIDENTS, MENDING_WITH_INFINITY, INFINITY_NEEDS_NO_ARROW, SWAPPABLE_ENCHANTMENTS,
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED, PINNACLE_REQUIRES_SOUL_SPEED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,

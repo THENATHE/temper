@@ -1,7 +1,9 @@
 package com.thenathe.temper.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.thenathe.temper.durability.BrokenItems;
+import com.thenathe.temper.ranged.InfinityArrows;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -19,6 +21,11 @@ public abstract class PlayerMixin {
             target = "Lnet/minecraft/world/item/ItemStack;is(Lnet/minecraft/tags/TagKey;)Z"))
     private boolean temper$dontSweepWhenBroken(boolean isSword) {
         return isSword && !BrokenItems.isBroken(((Player) (Object) this).getMainHandItem());
+    }
+
+    @ModifyReturnValue(method = "getProjectile", at = @At("RETURN"))
+    private ItemStack temper$shootWithoutArrows(ItemStack projectile, ItemStack weapon) {
+        return InfinityArrows.orPlain((Player) (Object) this, weapon, projectile);
     }
 
     @Inject(method = "interactOn", at = @At("HEAD"), cancellable = true)

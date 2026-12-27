@@ -392,6 +392,8 @@
   "temper.settings.setting.sword_enchantments_on_tridents.description": "Tridents take every sword enchantment except Sweeping Edge.",
   "temper.settings.setting.mending_with_infinity": "Mending with Infinity",
   "temper.settings.setting.mending_with_infinity.description": "One bow can have both.",
+  "temper.settings.setting.infinity_needs_no_arrow": "Infinity Needs No Arrow",
+  "temper.settings.setting.infinity_needs_no_arrow.description": "A bow or crossbow with Infinity shoots plain arrows even when you carry none.",
   "temper.settings.setting.swappable_enchantments": "Swappable Enchantments",
   "temper.settings.setting.swappable_enchantments.description": "An item can hold enchantments that exclude each other. One works, the others rest, and a key swaps them.",
   "temper.settings.setting.material_repair": "Repairs without Experience",

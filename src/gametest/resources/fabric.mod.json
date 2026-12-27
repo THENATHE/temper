@@ -36,6 +36,7 @@
             "com.thenathe.temper.gametest.ElytraEnchantmentGameTests",
             "com.thenathe.temper.gametest.SwiftnessGameTests",
             "com.thenathe.temper.gametest.VanillaPlusGameTests",
+            "com.thenathe.temper.gametest.InfinityArrowGameTests",
             "com.thenathe.temper.gametest.ItemTypeGameTests",
             "com.thenathe.temper.gametest.DurabilityGameTests",
             "com.thenathe.temper.gametest.DeedGameTests",

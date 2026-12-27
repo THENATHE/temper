@@ -61,7 +61,7 @@ enum SettingPages {
     ITEMS(
             group("weapons", Settings.SWORD_ENCHANTMENTS_ON_AXES, Settings.SWORD_ENCHANTMENTS_ON_SPEARS, Settings.SWORD_ENCHANTMENTS_ON_TRIDENTS,
                     Settings.SWORD_ENCHANTMENTS_ON_MACES, Settings.BLUNTED_MACES),
-            group("ranged", Settings.SHARED_RANGED_ENCHANTMENTS, Settings.MENDING_WITH_INFINITY),
+            group("ranged", Settings.SHARED_RANGED_ENCHANTMENTS, Settings.MENDING_WITH_INFINITY, Settings.INFINITY_NEEDS_NO_ARROW),
             group("tridents", Settings.LOYALTY_RETURNS_FROM_VOID, Settings.LOYALTY_RETURNS_TO_SLOT, Settings.IMPALING_HURTS_WET_TARGETS),
             group("armor", Settings.ANIMAL_ARMOR_ENCHANTMENTS, Settings.WOLF_ARMOR_NEVER_WEARS, Settings.FEATHER_FALLING_SPARES_FARMLAND)),
     LOOT(
