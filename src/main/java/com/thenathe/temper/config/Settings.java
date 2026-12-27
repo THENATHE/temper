@@ -72,6 +72,9 @@ public final class Settings {
     public static final Setting<List<String>> SILK_TOUCH_PINNACLE_BLOCKS = Setting.names("silk_touch_pinnacle_blocks", List.of(
             "minecraft:budding_amethyst", "minecraft:spawner", "minecraft:farmland", "minecraft:dirt_path"));
 
+    /** The share of Fortune's extra drops that Auto-Smelt II gives. Its switch is defined with the other behaviours. */
+    public static final Setting<Integer> AUTO_SMELT_FORTUNE_PERCENT = Setting.number("auto_smelt_fortune_percent", 50, 0, 100);
+
     /** How far any smash attack counts as having fallen, at least, once Density has its pinnacle. */
     public static final Setting<Double> PINNACLE_DENSITY_FLOOR = Setting.decimal("pinnacle_density_floor", 4.0, 0, 100);
     /** How often an axe with Beheading takes a head. */
@@ -173,7 +176,7 @@ public final class Settings {
             MATERIAL_REPAIR, FREE_RENAMES, REPAIR_OVERRIDES, SCRAP_CLEARS_COST, SCRAP_ANVIL_COST, CURSE_CLEANSER,
             PINNACLE, PINNACLE_BASE_COST, PINNACLE_COST_STEP, PINNACLE_PER_ITEM, PINNACLE_EXCLUDED, PINNACLE_REQUIRES_SOUL_SPEED,
             SILK_TOUCH_PINNACLE, SILK_TOUCH_PINNACLE_BLOCKS,
-            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT,
+            PINNACLE_DENSITY_FLOOR, PINNACLE_BEHEADING_PERCENT, AUTO_SMELT_FORTUNE_PERCENT,
             FIRE_PROTECTION_LAVA_SECONDS, FIRE_PROTECTION_LAVA_COOLDOWN, FROST_WALKER_CRUST_SECONDS,
             SWIFTNESS_ON_ELYTRA, SWIFTNESS_ON_ANIMAL_ARMOR,
             CURSED_BARGAINS, CURSED_NAMES_RED, CURSED_LOOT_PERCENT, CURSED_PRICE_PERCENT, CURSE_PURCHASE, CURSE_PRICE_LEVELS,

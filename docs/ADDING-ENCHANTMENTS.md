@@ -84,6 +84,7 @@ As above, except:
 
    Its switch is `pinnacle.butcher`, and Temper's tooltips and screens show the enchantment as `temper.pinnacle.butcher`.
    They get every name from `EnchantmentNames`, which only looks at the item and never changes it.
+   Auto-Smelt goes by a setting of its own, `auto_smelt_fortune`, which is off by default.
 2. A class `pinnacle/behaviour/<Enchantment>Pinnacle` with the rule and a mixin that calls it. Ask
    `BehaviourPinnacles.has(stack, Enchantments.X)`, or `BehaviourPinnacles.equipped(entity, Enchantments.X)` for something
    held or worn, which gives the item or an empty stack.

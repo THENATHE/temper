@@ -2,6 +2,7 @@ package com.thenathe.temper.client;
 
 import com.thenathe.temper.config.Setting;
 import com.thenathe.temper.config.Settings;
+import com.thenathe.temper.pinnacle.behaviour.BehaviourPinnacles;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -40,6 +41,7 @@ enum SettingPages {
             named("armor", "pinnacle.", "fire_protection", "blast_protection", "projectile_protection", "feather_falling", "respiration",
                     "aqua_affinity", "depth_strider", "frost_walker", "soul_speed", "swift_sneak", "thorns"),
             named("tools", "pinnacle.", "efficiency", "lure", "luck_of_the_sea"),
+            group("auto_smelt", BehaviourPinnacles.AUTO_SMELT_FORTUNE, Settings.AUTO_SMELT_FORTUNE_PERCENT),
             folded("numbers", Settings.PINNACLE_BEHEADING_PERCENT, Settings.PINNACLE_DENSITY_FLOOR, Settings.FIRE_PROTECTION_LAVA_SECONDS,
                     Settings.FIRE_PROTECTION_LAVA_COOLDOWN, Settings.FROST_WALKER_CRUST_SECONDS)),
     ENCHANTMENTS(

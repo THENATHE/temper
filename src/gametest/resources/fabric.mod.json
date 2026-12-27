@@ -13,6 +13,7 @@
             "com.thenathe.temper.gametest.CursePurchaseGameTests",
             "com.thenathe.temper.gametest.CursesGameTests",
             "com.thenathe.temper.gametest.CustomEnchantmentGameTests",
+            "com.thenathe.temper.gametest.AutoSmeltPinnacleGameTests",
             "com.thenathe.temper.gametest.BehaviourPinnacleGameTests",
             "com.thenathe.temper.gametest.WeaponPinnacleGameTests",
             "com.thenathe.temper.gametest.WornPinnacleGameTests",

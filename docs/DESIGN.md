@@ -131,6 +131,9 @@ Temper's own enchantments
 - Replanting looks for a property called `age` and takes its highest value as ripe. The seed comes from the crop's own drops,
   then from the player's inventory; with neither the spot stays empty. Every crop goes through Fabric's block break events, so
   land protection has its say. Creative players replant and get no drops.
+- Auto-Smelt II counts every drop twice from the same random seed, with Fortune and without, and adds the share of the
+  difference. So luck without Fortune never counts as Fortune's, and loot runs only once. What comes by chance, such as flint,
+  gets Fortune's chance as often as the share says. The Fortune is read from the item whether or not it rests.
 - Auto-Smelt works where a broken block drops its items. Drops that carry data of their own stay as they are.
 
 Pinnacle behaviours
