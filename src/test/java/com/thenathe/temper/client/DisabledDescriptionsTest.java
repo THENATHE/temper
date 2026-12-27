@@ -21,13 +21,22 @@ class DisabledDescriptionsTest {
 
     @Test
     void theFileUsesItsOwnNamesAndUnknownOnesMeanTheDefault() {
-        ClientSettings settings = new Gson().fromJson("{\"disabled_descriptions\": \"hide\", \"swap_chooser\": \"strip\"}", ClientSettings.class);
+        ClientSettings settings = new Gson().fromJson("{\"disabled_descriptions\": \"hide\", \"swap_chooser\": \"menu\"}", ClientSettings.class);
         assertEquals(DisabledDescriptions.HIDE, settings.disabledDescriptions());
-        assertEquals(SwapChooser.STRIP, settings.swapChooser());
+        assertEquals(SwapChooser.MENU, settings.swapChooser());
         for (String file : new String[] {"{}", "{\"disabled_descriptions\": \"some\", \"swap_chooser\": \"list\"}"}) {
             settings = new Gson().fromJson(file, ClientSettings.class);
             assertEquals(DisabledDescriptions.ALL, settings.disabledDescriptions());
             assertEquals(SwapChooser.WHEEL, settings.swapChooser());
         }
+    }
+
+    @Test
+    void whoChoseTheStripGetsTheMenu() {
+        Gson gson = new Gson();
+        ClientSettings settings = gson.fromJson("{\"swap_chooser\": \"strip\", \"sounds\": false}", ClientSettings.class);
+        assertEquals(SwapChooser.MENU, settings.swapChooser());
+        assertFalse(settings.sounds);
+        assertTrue(gson.toJson(settings).contains("\"swap_chooser\":\"menu\""));
     }
 }

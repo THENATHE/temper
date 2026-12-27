@@ -3,6 +3,7 @@ package com.thenathe.temper.client;
 import com.thenathe.temper.EnchantmentNames;
 import com.thenathe.temper.TemperTags;
 import com.thenathe.temper.client.mixin.AbstractContainerScreenAccessor;
+import com.thenathe.temper.client.wheel.ChooserMenuScreen;
 import com.thenathe.temper.client.wheel.ChooserOption;
 import com.thenathe.temper.client.wheel.ChooserScreen;
 import com.thenathe.temper.network.TemperNetworking.SwapEnchantmentPayload;
@@ -12,6 +13,7 @@ import com.thenathe.temper.swapping.EnchantmentSwaps.Entry;
 import com.thenathe.temper.swapping.EnchantmentSwaps.State;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -89,9 +91,14 @@ final class EnchantmentSwapping {
                 .filter(entry -> sleeping.contains(entry) || sleeping.stream().anyMatch(other -> excludes(stack, other, entry, registries)))
                 .toList());
         List<ChooserOption> options = shown.stream().map(entry -> option(stack, entry, shown, canSwitchOff, registries)).toList();
-        boolean strip = ClientSettings.get().swapChooser() == SwapChooser.STRIP;
-        new ChooserScreen(Component.translatable("temper.swap.title"), screen, options, strip, TemperKeys.swapKey(), keyHeld,
-                index -> change(shown.get(index), containerId, slot), TemperKeys::waitForSwapRelease).open();
+        Component title = Component.translatable("temper.swap.title");
+        IntConsumer onChosen = index -> change(shown.get(index), containerId, slot);
+        if (ClientSettings.get().swapChooser() == SwapChooser.MENU) {
+            client.gui.setScreen(new ChooserMenuScreen(title, stack.getStyledHoverName(), screen, options, TemperKeys.swapKey(), onChosen,
+                    TemperKeys::waitForSwapRelease));
+        } else {
+            new ChooserScreen(title, screen, options, TemperKeys.swapKey(), keyHeld, onChosen, TemperKeys::waitForSwapRelease).open();
+        }
         return true;
     }
 

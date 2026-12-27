@@ -2,6 +2,7 @@ package com.thenathe.temper.qa;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thenathe.temper.client.TemperSettings;
+import com.thenathe.temper.client.wheel.ChooserMenuScreen;
 import com.thenathe.temper.client.wheel.ChooserOption;
 import com.thenathe.temper.client.wheel.ChooserScreen;
 import com.thenathe.temper.swapping.RestingEnchantments;
@@ -12,8 +13,11 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -31,6 +35,8 @@ final class ChooserQa {
     private static final String CROWDED = "netherite_sword[enchantments={sharpness:5,sweeping_edge:2,unbreaking:3,mending:1,knockback:2,"
             + "fire_aspect:2,vanishing_curse:1,\"temper:brittle\":1},temper:resting_enchantments={levels:{\"minecraft:smite\":3,"
             + "\"minecraft:bane_of_arthropods\":4,\"temper:frost\":1,\"minecraft:looting\":3},switched_off:[\"minecraft:looting\",\"temper:frost\"]}]";
+    private static final String RIVALS = "netherite_sword[enchantments={sharpness:6,looting:3,unbreaking:3,mending:1,knockback:2,fire_aspect:3},"
+            + "temper:resting_enchantments={levels:{\"minecraft:smite\":3,\"minecraft:bane_of_arthropods\":4,\"temper:frost\":2}}]";
     private static final int TAP_IS_OVER = 10;
 
     private final TemperQa qa;
@@ -48,6 +54,7 @@ final class ChooserQa {
         inHand();
         crowded();
         rivals();
+        menu();
         swappingOnly();
         inInventory();
         if (FabricLoader.getInstance().isModLoaded("vanilla_plus_features")) {
@@ -55,6 +62,7 @@ final class ChooserQa {
         }
         if (FabricLoader.getInstance().isModLoaded("hotkey-wheel") || FabricLoader.getInstance().isModLoaded("hotkey_wheel")) {
             throughHotkeyWheel();
+            menuThroughHotkeyWheel();
             otherKeysThroughHotkeyWheel();
         }
         rainbow();
@@ -164,13 +172,6 @@ final class ChooserQa {
         context.waitTicks(2);
     }
 
-    private void scroll(int turns) {
-        for (int i = 0; i < Math.abs(turns); i++) {
-            context.runOnClient(client -> client.gui.screen().mouseScrolled(0, 0, 0, -Integer.signum(turns)));
-        }
-        context.waitTicks(2);
-    }
-
     private void hold() {
         context.getInput().holdKey(InputConstants.KEY_Y);
         context.waitTicks(TAP_IS_OVER);
@@ -220,15 +221,9 @@ final class ChooserQa {
         context.waitTicks(3);
         qa.check("and a click chooses", !isOpen() && resting(0).switchedOff().size() == 1, resting(0));
 
-        hold();
-        scroll(1);
-        qa.shot("c06-strip-hand");
-        letGo();
-        qa.check("the strip chooses by letting go", resting(0).levels().isEmpty(), resting(0));
-
         // The game repeats a held key.
         hold();
-        point(0, 3);
+        point(1, 3);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(20);
         qa.check("it doesn't open again while the key is still held", !isOpen(), qa.screenName());
@@ -242,18 +237,12 @@ final class ChooserQa {
         qa.shot("c10-crowded-wheel");
         point(4, 12);
         qa.shot("c11-crowded-pointing");
-        scroll(1);
-        qa.shot("c12-crowded-strip-start");
-        scroll(6);
-        qa.shot("c13-crowded-strip-middle");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         letGo();
         size(640, 480, 2);
         hold();
         point(2, 12);
         qa.shot("c14-crowded-small");
-        scroll(5);
-        qa.shot("c15-crowded-small-strip");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         letGo();
         context.getInput().pressKey(InputConstants.KEY_Y);
@@ -284,7 +273,7 @@ final class ChooserQa {
     private List<ChooserOption> options() {
         return context.computeOnClient(client -> {
             try {
-                var field = ChooserScreen.class.getDeclaredField("options");
+                var field = ChooserScreen.class.getSuperclass().getDeclaredField("options");
                 field.setAccessible(true);
                 return (List<ChooserOption>) field.get(client.gui.screen());
             } catch (ReflectiveOperationException problem) {
@@ -301,7 +290,7 @@ final class ChooserQa {
         return options.get(indexOf(options, name)).rivals().stream().sorted().map(index -> options.get(index).name().getString()).toList();
     }
 
-    /** Pictures of the same choice on the wheel and the strip. */
+    /** Pictures of the wheel with the pointer on each of these. */
     private void pictures(String name, String... pointedAt) {
         hold();
         List<ChooserOption> options = options();
@@ -309,20 +298,13 @@ final class ChooserQa {
             point(indexOf(options, pointedAt[i]), options.size());
             qa.shot(name + "-wheel-" + (i + 1));
         }
-        int at = -1;
-        for (int i = 0; i < pointedAt.length; i++) {
-            scroll(indexOf(options, pointedAt[i]) - at);
-            at = indexOf(options, pointedAt[i]);
-            qa.shot(name + "-strip-" + (i + 1));
-        }
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         letGo();
     }
 
     private void rivals() {
         qa.command("temper settings swappable_enchantments true");
-        qa.give("hotbar.0", "netherite_sword[enchantments={sharpness:6,looting:3,unbreaking:3,mending:1,knockback:2,fire_aspect:3},"
-                + "temper:resting_enchantments={levels:{\"minecraft:smite\":3,\"minecraft:bane_of_arthropods\":4,\"temper:frost\":2}}]");
+        qa.give("hotbar.0", RIVALS);
         context.waitTicks(3);
         hold();
         List<ChooserOption> options = options();
@@ -382,6 +364,134 @@ final class ChooserQa {
         size(1000, 640, 2);
     }
 
+    private boolean isMenu() {
+        return context.computeOnClient(client -> client.gui.screen() instanceof ChooserMenuScreen);
+    }
+
+    private static Stream<GuiEventListener> widgets(GuiEventListener widget) {
+        return Stream.concat(Stream.of(widget), widget instanceof ContainerEventHandler container
+                ? container.children().stream().flatMap(ChooserQa::widgets) : Stream.empty());
+    }
+
+    private static List<AbstractWidget> rows(Screen screen) {
+        return widgets(screen).filter(widget -> widget.getClass().getSimpleName().equals("Row")).map(AbstractWidget.class::cast).toList();
+    }
+
+    private List<String> labels() {
+        return context.computeOnClient(client -> rows(client.gui.screen()).stream()
+                .map(row -> row.getMessage().getString() + (row.active ? "" : " (inactive)")).toList());
+    }
+
+    /** Scrolls to a button of the menu, counted from 0 through both sections, and points at it. */
+    private void pointAtRow(int number) {
+        double[] position = context.computeOnClient(client -> {
+            AbstractWidget row = rows(client.gui.screen()).get(number);
+            AbstractScrollArea area = widgets(client.gui.screen()).filter(AbstractScrollArea.class::isInstance).map(AbstractScrollArea.class::cast)
+                    .findFirst().orElseThrow();
+            if (row.getY() < area.getY() || row.getBottom() > area.getBottom()) {
+                area.setScrollAmount(area.scrollAmount() + row.getY() - area.getY() - area.getHeight() / 2.0);
+            }
+            double scale = client.getWindow().getGuiScale();
+            return new double[] {(row.getX() + row.getWidth() / 2.0) * scale, (row.getY() + row.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.waitTicks(2);
+    }
+
+    private void openMenu() {
+        context.getInput().pressKey(InputConstants.KEY_Y);
+        context.waitTicks(4);
+    }
+
+    private void menuPictures(String name) {
+        openMenu();
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
+        qa.shot(name);
+        int count = labels().size();
+        for (int i = 0; i < count; i++) {
+            pointAtRow(i);
+            qa.shot(name + "-row-" + (i + 1));
+        }
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
+    }
+
+    private void menu() {
+        choose("Swap Key Opens", "Menu");
+        qa.command("temper settings swappable_enchantments true");
+        qa.give("hotbar.0", RIVALS);
+        context.waitTicks(3);
+        openMenu();
+        List<String> labels = labels();
+        qa.check("the key opens the menu", isMenu(), qa.screenName());
+        qa.check("the menu has both sections", labels.equals(List.of("1: Butcher (inactive)", "2: Smite III", "3: Bane of Arthropods IV",
+                "4: Fire Aspect III (inactive)", "5: Frost II", "6: Fire Aspect III", "7: Knockback II")), labels);
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitTicks(3);
+        qa.check("no other key gets through the menu", isMenu(), qa.screenName());
+        context.getInput().pressKey(InputConstants.KEY_Y);
+        context.waitTicks(3);
+        qa.check("the swap key closes it", qa.screenName().equals("none"), qa.screenName());
+
+        menuPictures("m1-menu");
+        size(640, 480, 2);
+        menuPictures("m2-menu-small");
+        qa.give("hotbar.0", CROWDED);
+        context.waitTicks(3);
+        menuPictures("m3-menu-crowded-small");
+        size(1000, 640, 2);
+
+        qa.give("hotbar.0", RIVALS);
+        context.waitTicks(3);
+        openMenu();
+        pointAtRow(1);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+        qa.check("a click swaps", qa.screenName().equals("none") && resting(0).has(key("sharpness")) && !resting(0).has(key("smite")), resting(0));
+        openMenu();
+        context.getInput().pressKey(InputConstants.KEY_7);
+        context.waitTicks(3);
+        qa.check("a number toggles", qa.screenName().equals("none") && isOff(0, "knockback"), resting(0));
+        openMenu();
+        qa.shot("m4-menu-one-off");
+        context.getInput().pressKey(InputConstants.KEY_7);
+        context.waitTicks(3);
+        qa.check("and toggles back", !resting(0).has(key("knockback")), resting(0));
+        openMenu();
+        RestingEnchantments before = resting(0);
+        context.getInput().pressKey(InputConstants.KEY_2);
+        context.waitTicks(3);
+        qa.check("the number of the active one does nothing", isMenu() && resting(0).equals(before), qa.screenName());
+        click("Cancel");
+        qa.check("Cancel closes it", qa.screenName().equals("none"), qa.screenName());
+
+        qa.give("hotbar.0", "diamond_sword[enchantments={looting:2},temper:resting_enchantments={levels:{\"minecraft:unbreaking\":3},"
+                + "switched_off:[\"minecraft:unbreaking\"]}]");
+        context.waitTicks(3);
+        openMenu();
+        qa.check("only what was off before is there to toggle", labels().equals(List.of("1: Unbreaking III")), labels());
+        pointAtRow(0);
+        qa.shot("m5-menu-off-since-before");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+        qa.check("and goes on", resting(0).levels().isEmpty(), resting(0));
+
+        qa.give("hotbar.0", RIVALS);
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        qa.hover(qa.slotOf(0), 176, 166);
+        openMenu();
+        qa.check("the menu opens over the inventory", isMenu(), qa.screenName());
+        pointAtRow(4);
+        qa.shot("m6-menu-inventory");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+        qa.check("and goes back to it", qa.screenName().equals("InventoryScreen") && resting(0).has(key("fire_aspect")), qa.screenName());
+        qa.close();
+        choose("Swap Key Opens", "Wheel");
+    }
+
     private void swappingOnly() {
         qa.command("temper settings disable_enchantments false");
         qa.command("temper settings swappable_enchantments true");
@@ -397,8 +507,6 @@ final class ChooserQa {
         qa.shot("c20-swap-three");
         point(1, 3);
         qa.shot("c21-swap-three-pointing");
-        scroll(1);
-        qa.shot("c22-swap-three-strip");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         letGo();
         qa.command("temper settings swappable_enchantments false");
@@ -428,8 +536,6 @@ final class ChooserQa {
         size(700, 520, 2);
         qa.shot("c33-inventory-resized");
         size(1000, 640, 2);
-        scroll(2);
-        qa.shot("c34-inventory-strip");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         letGo();
         qa.close();
@@ -570,6 +676,30 @@ final class ChooserQa {
         pickInHotkeyWheel("c55-hotkey-wheel-swap");
         qa.check("with one to swap in, the slot swaps once", qa.screenName().equals("none") && resting(0).has(key("fortune")), resting(0));
         qa.command("temper settings disable_enchantments true");
+    }
+
+    private void menuThroughHotkeyWheel() {
+        choose("Swap Key Opens", "Menu");
+        qa.give("hotbar.0", TOOL);
+        context.waitTicks(3);
+        pickInHotkeyWheel("m7-hotkey-wheel");
+        qa.check("the slot opens the menu", isMenu(), qa.screenName());
+        qa.shot("m7-menu-from-hotkey-wheel");
+        context.getInput().pressKey(InputConstants.KEY_G);
+        context.waitTicks(3);
+        qa.check("its key opens nothing over the menu", isMenu(), qa.screenName());
+        pointAtRow(0);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(TAP_IS_OVER);
+        qa.check("a click in the menu closes both", isPlaying() && resting(0).switchedOff().size() == 1, resting(0));
+        for (int key : new int[] {InputConstants.KEY_ESCAPE, InputConstants.KEY_Y}) {
+            pickInHotkeyWheel("m7-hotkey-wheel-again-" + key);
+            qa.check("the slot opens the menu again", isMenu(), qa.screenName());
+            context.getInput().pressKey(key);
+            context.waitTicks(TAP_IS_OVER);
+            qa.check("a key closes it without a change", isPlaying() && resting(0).switchedOff().size() == 1, qa.screenName());
+        }
+        choose("Swap Key Opens", "Wheel");
     }
 
     private KeyMapping mapping(net.minecraft.client.Minecraft client, String key) {
@@ -847,15 +977,5 @@ final class ChooserQa {
             click("Look: " + look);
             click("Done");
         }
-        size(640, 480, 2);
-        choose("Swap Key Opens", "Strip");
-        size(1000, 640, 2);
-        qa.give("hotbar.0", TOOL);
-        context.waitTicks(3);
-        hold();
-        qa.shot("c80-opens-as-strip");
-        letGo();
-        qa.check("the strip starts with nothing chosen", resting(0).levels().isEmpty(), resting(0));
-        choose("Swap Key Opens", "Wheel");
     }
 }

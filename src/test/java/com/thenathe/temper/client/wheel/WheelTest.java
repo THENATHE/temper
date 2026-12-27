@@ -1,7 +1,6 @@
 package com.thenathe.temper.client.wheel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.thenathe.temper.client.wheel.WheelLabels.Label;
@@ -52,29 +51,5 @@ class WheelTest {
                 assertTrue(layout.centerY() - layout.radius() >= RadialStyle.TITLE_ABOVE, lines + " lines on " + height);
             }
         }
-    }
-
-    @Test
-    void aWideStripKeepsTheSelectedCellInView() {
-        List<Integer> widths = List.of(90, 60, 120, 80, 100, 70, 110, 90, 60, 100, 80);
-        for (int selected = 0; selected < widths.size(); selected++) {
-            StripLayout layout = StripLayout.of(widths, selected, 320, 16);
-            int left = layout.lefts()[selected];
-            assertTrue(left >= 16 && left + widths.get(selected) <= 304, "cell " + selected);
-        }
-        assertFalse(StripLayout.of(widths, 0, 320, 16).moreLeft());
-        assertTrue(StripLayout.of(widths, 0, 320, 16).moreRight());
-        assertFalse(StripLayout.of(widths, 10, 320, 16).moreRight());
-        StripLayout narrow = StripLayout.of(List.of(50, 49), -1, 320, 16);
-        assertEquals(110, narrow.lefts()[0]);
-        assertFalse(narrow.moreLeft() || narrow.moreRight());
-    }
-
-    @Test
-    void scrollingPassesAStopWithNothingSelected() {
-        assertEquals(0, StripLayout.step(-1, 1, 3));
-        assertEquals(2, StripLayout.step(-1, -1, 3));
-        assertEquals(-1, StripLayout.step(2, 1, 3));
-        assertEquals(-1, StripLayout.step(0, -1, 3));
     }
 }

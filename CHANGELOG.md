@@ -7,9 +7,12 @@ Items, worlds and settings from 0.5.0 carry over unchanged.
 - Enchantments that nobody would want off, such as Mending, Unbreaking, Sharpness and Protection, can no longer be switched
   off. They can still be swapped for one they exclude. Anything already switched off stays that way until you switch it on.
   Data packs can change which these are with the enchantment tag `temper:always_on`.
-- Enchantments that exclude each other are side by side on the wheel and the strip.
+- The strip is gone. In its place the swap key can open a menu in the style from before 0.5.0 (`swap_chooser` set to `menu`),
+  with one section to switch between enchantments that exclude each other and one to toggle them on and off. Whoever chose
+  the strip gets the menu.
+- Enchantments that exclude each other are side by side on the wheel and in the menu.
 - Pointing at an enchantment there turns those it can't be on together with red.
-- Under what choosing an enchantment does, the wheel and the strip say what the enchantment itself does, whatever is chosen
+- Under what choosing an enchantment does, the wheel and the menu say what the enchantment itself does, whatever is chosen
   for descriptions in tooltips.
 
 ## 0.5.0+26.4
