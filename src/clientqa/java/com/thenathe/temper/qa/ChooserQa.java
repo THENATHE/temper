@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -52,6 +53,7 @@ final class ChooserQa {
         }
         if (FabricLoader.getInstance().isModLoaded("hotkey-wheel") || FabricLoader.getInstance().isModLoaded("hotkey_wheel")) {
             throughHotkeyWheel();
+            otherKeysThroughHotkeyWheel();
         }
         rainbow();
         tooltips();
@@ -381,8 +383,8 @@ final class ChooserQa {
         qa.command("clear @p");
     }
 
-    /** Puts the swap key into the first slot of the first wheel, which points up, as the player would in its editor. */
-    private void bindInHotkeyWheel() {
+    /** Puts a key into the first slot of the first wheel, which points up, as the player would in its editor. */
+    private void bindInHotkeyWheel(String key, String icon, boolean held) {
         context.runOnClient(client -> {
             try {
                 Class<?> config = Class.forName("com.thenathe.hotkeywheel.WheelConfig");
@@ -390,8 +392,9 @@ final class ChooserQa {
                     try {
                         Object wheel = ((List<?>) config.getField("wheels").get(settings)).getFirst();
                         Object entry = ((List<?>) wheel.getClass().getField("entries").get(wheel)).getFirst();
-                        entry.getClass().getField("control").set(entry, "key.temper.swap_enchantment");
-                        entry.getClass().getField("icon").set(entry, "minecraft:enchanted_book");
+                        entry.getClass().getField("control").set(entry, "key.temper." + key);
+                        entry.getClass().getField("icon").set(entry, "minecraft:" + icon);
+                        entry.getClass().getField("holdAction").set(entry, held);
                     } catch (ReflectiveOperationException problem) {
                         throw new AssertionError(problem);
                     }
@@ -404,6 +407,13 @@ final class ChooserQa {
     }
 
     private void pickInHotkeyWheel(String picture) {
+        openHotkeyWheel(picture);
+        context.getInput().releaseKey(InputConstants.KEY_G);
+        context.waitTicks(TAP_IS_OVER);
+    }
+
+    /** Opens it and points at its first slot, with its key still held. */
+    private void openHotkeyWheel(String picture) {
         context.getInput().holdKey(InputConstants.KEY_G);
         context.waitTicks(5);
         qa.check("Hotkey Wheel opens its own wheel", qa.screenName().equals("WheelScreen"), qa.screenName());
@@ -411,12 +421,10 @@ final class ChooserQa {
                 context.computeOnClient(client -> client.getWindow().getScreenHeight()) * 0.16);
         context.waitTicks(3);
         qa.shot(picture);
-        context.getInput().releaseKey(InputConstants.KEY_G);
-        context.waitTicks(TAP_IS_OVER);
     }
 
     private void throughHotkeyWheel() {
-        bindInHotkeyWheel();
+        bindInHotkeyWheel("swap_enchantment", "enchanted_book", false);
         qa.give("hotbar.0", TOOL);
         context.waitTicks(3);
         pickInHotkeyWheel("c50-hotkey-wheel");
@@ -457,6 +465,151 @@ final class ChooserQa {
         pickInHotkeyWheel("c55-hotkey-wheel-swap");
         qa.check("with one to swap in, the slot swaps once", qa.screenName().equals("none") && resting(0).has(key("fortune")), resting(0));
         qa.command("temper settings disable_enchantments true");
+    }
+
+    private KeyMapping mapping(net.minecraft.client.Minecraft client, String key) {
+        return Stream.of(client.options.keyMappings).filter(each -> each.getName().equals("key.temper." + key)).findFirst().orElseThrow();
+    }
+
+    private boolean isKeyDown(String key) {
+        return context.computeOnClient(client -> mapping(client, key).isDown());
+    }
+
+    private boolean isUnbound(String key) {
+        return context.computeOnClient(client -> mapping(client, key).isUnbound());
+    }
+
+    private void bind(String key, int code) {
+        context.runOnClient(client -> {
+            mapping(client, key).setKey(code == InputConstants.UNKNOWN.getValue() ? InputConstants.UNKNOWN
+                    : InputConstants.Type.KEYBOARD.getOrCreate(code));
+            KeyMapping.resetMapping();
+        });
+    }
+
+    private boolean isPlaying() {
+        return context.computeOnClient(client -> client.gui.screen() == null && client.mouseHandler.isMouseGrabbed());
+    }
+
+    /** The tooltip of the item in hand as the inventory shows it, with a picture. */
+    private List<String> lookInInventory(String picture) {
+        context.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+        context.waitTicks(5);
+        qa.hover(qa.slotOf(0), 176, 166);
+        List<String> lines = qa.tooltip(qa.slotOf(0));
+        qa.shot(picture);
+        qa.close();
+        return lines;
+    }
+
+    private static boolean hasBars(List<String> tooltip) {
+        return tooltip.stream().anyMatch(line -> line.matches(".* \\d+ / \\d+"));
+    }
+
+    private static boolean hasDescriptions(List<String> tooltip) {
+        return tooltip.stream().anyMatch(line -> line.contains("Mines faster"));
+    }
+
+    private void otherKeysThroughHotkeyWheel() {
+        qa.give("hotbar.0", "diamond_pickaxe[enchantments={efficiency:3,fortune:2,unbreaking:2},"
+                + "temper:progress={points:{\"minecraft:efficiency\":300,\"minecraft:fortune\":90}}]");
+        context.waitTicks(3);
+        qa.check("the bars show by default", hasBars(lookInInventory("c56-bars-before")), "");
+
+        qa.check("the key for the bars has no key", isUnbound("toggle_progress"), "");
+        bindInHotkeyWheel("toggle_progress", "experience_bottle", false);
+        qa.command("temper settings always_show_progress true");
+        pickInHotkeyWheel("c56-hotkey-wheel-bars-for-everyone");
+        qa.shot("c56-bars-for-everyone-message");
+        qa.command("temper settings always_show_progress false");
+        List<String> own = lookInInventory("c56-bars-own-choice");
+        qa.check("where everyone has bars the slot leaves the player's own choice alone", hasBars(own), own);
+
+        pickInHotkeyWheel("c57-hotkey-wheel-toggle-bars");
+        qa.shot("c57-toggle-bars-message");
+        List<String> without = lookInInventory("c57-toggle-bars-off");
+        qa.check("its slot hides the bars", !hasBars(without) && !isKeyDown("toggle_progress") && isPlaying(), without);
+
+        heldKeyThroughHotkeyWheel("show_progress", "clock", InputConstants.KEY_LCONTROL, "c58-bars", ChooserQa::hasBars);
+        pickInHotkeyWheel("c58-hotkey-wheel-bars-back");
+        bindInHotkeyWheel("toggle_progress", "experience_bottle", false);
+        pickInHotkeyWheel("c57-hotkey-wheel-toggle-bars-again");
+        List<String> between = lookInInventory("c57-toggle-bars-between");
+        qa.check("both slots switch the same thing", !hasBars(between), between);
+        pickInHotkeyWheel("c57-hotkey-wheel-toggle-bars-on");
+        List<String> with = lookInInventory("c57-toggle-bars-on");
+        qa.check("and the slot shows the bars again", hasBars(with), with);
+
+        heldKeyThroughHotkeyWheel("show_descriptions", "writable_book", InputConstants.KEY_LALT, "c59-descriptions", ChooserQa::hasDescriptions);
+        settingsThroughHotkeyWheel();
+        qa.command("temper settings always_show_progress true");
+    }
+
+    /** A key that is meant to be held, starting and ending with what it shows switched off. */
+    private void heldKeyThroughHotkeyWheel(String key, String icon, int code, String picture, java.util.function.Predicate<List<String>> isShown) {
+        List<String> lines = lookInInventory(picture + "-before");
+        qa.check(key + ": nothing shows at first", !isShown.test(lines), lines);
+        context.getInput().pressKey(code);
+        context.waitTicks(3);
+        context.getInput().holdKey(code);
+        context.waitTicks(TAP_IS_OVER);
+        context.getInput().releaseKey(code);
+        context.waitTicks(3);
+        lines = lookInInventory(picture + "-after-real-key");
+        qa.check(key + ": the real key switches nothing in the world", !isShown.test(lines), lines);
+
+        bindInHotkeyWheel(key, icon, false);
+        pickInHotkeyWheel(picture + "-hotkey-wheel");
+        qa.shot(picture + "-message");
+        qa.check(key + ": a tap in the slot leaves no key down", !isKeyDown(key) && isPlaying(), qa.screenName());
+        lines = lookInInventory(picture + "-shown");
+        qa.check(key + ": and shows it", isShown.test(lines), lines);
+        pickInHotkeyWheel(picture + "-hotkey-wheel-again");
+        lines = lookInInventory(picture + "-hidden");
+        qa.check(key + ": another hides it", !isShown.test(lines), lines);
+
+        bindInHotkeyWheel(key, icon, true);
+        openHotkeyWheel(picture + "-hotkey-wheel-hold");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(TAP_IS_OVER);
+        qa.check(key + ": a Hold slot holds the key", isKeyDown(key) && isPlaying(), qa.screenName());
+        lines = lookInInventory(picture + "-hold-slot");
+        qa.check(key + ": and switches it once", isShown.test(lines), lines);
+        context.getInput().releaseKey(InputConstants.KEY_G);
+        context.waitTicks(3);
+        qa.check(key + ": letting go leaves no key down", !isKeyDown(key) && isPlaying(), qa.screenName());
+
+        bind(key, InputConstants.UNKNOWN.getValue());
+        bindInHotkeyWheel(key, icon, false);
+        pickInHotkeyWheel(picture + "-hotkey-wheel-unbound");
+        lines = lookInInventory(picture + "-unbound");
+        qa.check(key + ": the slot works without a key too", !isShown.test(lines) && !isKeyDown(key), lines);
+        bind(key, code);
+    }
+
+    private void settingsThroughHotkeyWheel() {
+        qa.check("the key for the settings has no key", isUnbound("settings"), "");
+        bindInHotkeyWheel("settings", "comparator", false);
+        pickInHotkeyWheel("c5a-hotkey-wheel-settings");
+        String settings = context.computeOnClient(client -> TemperSettings.create(null).getClass().getSimpleName());
+        qa.check("its slot opens the settings", qa.screenName().equals(settings) && !isKeyDown("settings")
+                && !context.computeOnClient(client -> client.mouseHandler.isMouseGrabbed()), qa.screenName());
+        qa.shot("c5a-settings");
+        context.getInput().holdKey(InputConstants.KEY_G);
+        context.waitTicks(5);
+        qa.check("Hotkey Wheel's key opens nothing over them", qa.screenName().equals(settings), qa.screenName());
+        qa.shot("c5a-settings-wheel-key");
+        context.getInput().releaseKey(InputConstants.KEY_G);
+        context.waitTicks(3);
+        click("Done");
+        context.waitTicks(TAP_IS_OVER);
+        qa.check("Done goes back to the game", isPlaying(), qa.screenName());
+        pickInHotkeyWheel("c5a-hotkey-wheel-settings-again");
+        qa.check("the slot opens them again", qa.screenName().equals(settings), qa.screenName());
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(TAP_IS_OVER);
+        qa.check("and Escape goes back too", isPlaying() && !isKeyDown("settings"), qa.screenName());
+        qa.shot("c5a-settings-closed");
     }
 
     private void choose(String setting, String value) {
