@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2+26.4
+
+Items, worlds and settings from 0.5.1 carry over unchanged.
+
+- With `price_by_result` on and `no_anvil_books` off, one enchanted book in an anvil enchanted a whole stack, such as
+  sixteen compasses. A stack is refused again, as the game itself refuses it.
+
 ## 0.5.1+26.4
 
 Items, worlds and settings from 0.5.0 carry over unchanged.
