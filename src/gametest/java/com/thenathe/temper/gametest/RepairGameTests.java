@@ -119,6 +119,22 @@ public class RepairGameTests {
     }
 
     @GameTest
+    public void aBookThatAddsNothingIsRefused(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(Settings.NO_ANVIL_BOOKS, false, () -> {
+            bench.player.setExperienceLevels(100);
+            ItemStack book = bench.item(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 3);
+            AnvilMenu same = WorkshopGameTests.anvil(bench, sword(bench, 0, 3), book.copy());
+            bench.isTrue(!same.getSlot(AnvilMenu.RESULT_SLOT).hasItem(), "a book of the level the sword has should be refused");
+            same.setItemName("Blade");
+            bench.isTrue(same.getSlot(AnvilMenu.RESULT_SLOT).hasItem(), "a new name is still a change");
+            AnvilMenu lower = WorkshopGameTests.anvil(bench, sword(bench, 0, 4), book.copy());
+            bench.isTrue(!lower.getSlot(AnvilMenu.RESULT_SLOT).hasItem(), "a book of a lower level should be refused");
+            ItemStack raised = WorkshopGameTests.anvil(bench, sword(bench, 0, 2), book.copy()).getSlot(AnvilMenu.RESULT_SLOT).getItem();
+            bench.equal(bench.level(raised, Enchantments.SHARPNESS), 3, "a book of a higher level should go on");
+        }));
+    }
+
+    @GameTest
     public void thePriceCanGoByTheResult(GameTestHelper helper) {
         run(helper, bench -> Bench.with(values -> values.with(Settings.PRICE_BY_RESULT, true).with(Settings.SWAPPABLE_ENCHANTMENTS, true), () -> {
             bench.player.setExperienceLevels(100);

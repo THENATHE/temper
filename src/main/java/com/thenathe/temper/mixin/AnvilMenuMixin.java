@@ -139,6 +139,12 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
             }
         } else if (addition.has(DataComponents.STORED_ENCHANTMENTS)) {
             temper$setAside.forEach((enchantment, level) -> EnchantmentSwaps.rest(result, enchantment, level));
+            if (temper$changesNothing(input, result)) {
+                resultSlots.setItem(0, ItemStack.EMPTY);
+                cost.set(0);
+                broadcastChanges();
+                return;
+            }
         } else if (!addition.isEmpty()) {
             ItemProgress.combine(input, addition, result, temper$setAside.keySet(), player.registryAccess());
             EnchantmentSwaps.wake(result, player.registryAccess());
@@ -152,6 +158,14 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         }
         HistoryKeeper.noteAnvil(input, result, player);
         temper$result = result.copy();
+    }
+
+    /** A book that adds nothing the item lacks would only cost levels and the book. */
+    @Unique
+    private static boolean temper$changesNothing(ItemStack input, ItemStack result) {
+        ItemStack compared = result.copy();
+        compared.set(DataComponents.REPAIR_COST, input.get(DataComponents.REPAIR_COST));
+        return ItemStack.isSameItemSameComponents(input, compared);
     }
 
     /** A new name goes on as well, like with any other job. The game takes the levels and one scrap when the item is taken. */

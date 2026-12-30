@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3+26.4
+
+Items, worlds and settings from 0.5.2 carry over unchanged.
+
+- With `no_anvil_books` off, an anvil no longer takes a book that would add nothing, such as Sharpness III onto a sword
+  that has Sharpness III. Before, it cost levels and the book for an unchanged item. A new name with it still works.
+
 ## 0.5.2+26.4
 
 Items, worlds and settings from 0.5.1 carry over unchanged.
