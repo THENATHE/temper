@@ -217,9 +217,11 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
         return Math.min(price, AnvilPrices.HIGHEST);
     }
 
+    /** Not for a stack, which has to keep the price the game refuses it with. */
     @Unique
     private boolean temper$pricedByResult(ItemStack addition) {
-        return TemperConfig.get(Settings.PRICE_BY_RESULT) && temper$repair == null && !addition.isEmpty();
+        return TemperConfig.get(Settings.PRICE_BY_RESULT) && temper$repair == null && !addition.isEmpty()
+                && inputSlots.getItem(0).getCount() == 1;
     }
 
     @Unique

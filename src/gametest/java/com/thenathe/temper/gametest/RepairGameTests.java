@@ -23,6 +23,8 @@ import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -98,6 +100,22 @@ public class RepairGameTests {
             Bench.with(Settings.PRICE_BY_RESULT, true, () -> bench.equal(
                     ((PriorWork) WorkshopGameTests.anvil(bench, sword(bench, 7, 1), sword(bench, 7, 1))).temper$priorWork(), 0, "priced by the result"));
         });
+    }
+
+    @GameTest
+    public void oneBookNeverEnchantsAStack(GameTestHelper helper) {
+        run(helper, bench -> Bench.with(values -> values.with(Settings.PRICE_BY_RESULT, true).with(Settings.NO_ANVIL_BOOKS, false), () -> {
+            bench.player.setExperienceLevels(100);
+            ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(bench.enchantment(Enchantments.VANISHING_CURSE), 1));
+            AnvilMenu one = WorkshopGameTests.anvil(bench, new ItemStack(Items.COMPASS), book.copy());
+            bench.isTrue(one.getSlot(AnvilMenu.RESULT_SLOT).hasItem(), "a single compass should take the book");
+            for (boolean limited : new boolean[] {false, true}) {
+                Bench.with(Settings.TOO_EXPENSIVE, limited, () -> {
+                    AnvilMenu stack = WorkshopGameTests.anvil(bench, new ItemStack(Items.COMPASS, 16), book.copy());
+                    bench.isTrue(!stack.getSlot(AnvilMenu.RESULT_SLOT).hasItem(), "a stack should be refused, with the limit " + limited);
+                });
+            }
+        }));
     }
 
     @GameTest
