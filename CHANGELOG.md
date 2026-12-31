@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5+26.4
+
+- New icon: an enchanting table with its book, a levelling bar and the pinnacle sparkles. Nothing else changed.
+
 ## 0.5.4+26.4
 
 Items and worlds from 0.5.3 carry over unchanged. Chests that were already generated and offers villagers already have stay as they

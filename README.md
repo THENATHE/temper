@@ -1,6 +1,6 @@
 # Temper
 
-<img src="src/main/resources/assets/temper/icon.png" alt="Temper icon: a diamond sword on an anvil" width="96">
+<img src="src/main/resources/assets/temper/icon.png" alt="Temper icon: an enchanting table with a levelling bar and sparkles" width="96">
 
 Gear that gets better the more you use it, for Minecraft 26.4 (Fabric). Enchantments start at level I and level up through
 use, the enchanting table lets you pick what you want, anvil repairs cost materials instead of experience, and a finished
