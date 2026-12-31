@@ -706,7 +706,8 @@ Temper is written from scratch. The ideas behind these parts come from other mod
   elytra.
 - **Tax Free Levels** by Fourmisain: Temper calls it to charge levels when it is installed.
 
-No code, files, text or art from any of them is in Temper, and its names and numbers are its own.
+No code, files, text or art from any of them is in Temper. Its settings, tiers, loot places and prices are its own; some
+rules of play keep Penchant's figures, such as how many books an enchantment needs.
 
 Lifting curses comes from the author's own [Amethyst Curse Cleanser](https://github.com/THENATHE/amethyst-curse-cleanser) (MIT),
 and clearing the repair cost with netherite scrap from the author's own Vanilla+ Features (MIT), both fitted to Temper.
