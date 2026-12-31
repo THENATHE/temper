@@ -585,9 +585,8 @@ A repair rule names an item, a material and how many make a full repair. Tags st
 
 An entry with a mistake in it is left out. The log and `/temper reload` say which one and why.
 
-Seven settings had other names before 0.5.4: `table_rework`, `bookshelf_placement`, `durability_rework`, `loot_rework`,
-`no_anvil_books`, `guaranteed_drops` and `randomized_librarians`. A file that has them keeps its values and gets the new
-names by itself, and `/temper settings` still takes the old ones. The [changelog](CHANGELOG.md) has the list.
+Seven settings had other names before 0.5.4. A file that has them keeps its values and gets the new names by itself, and
+`/temper settings` still takes the old ones. The [changelog](CHANGELOG.md) has the list.
 
 Each player's own choices are on the "Just for You" page and in `config/temper-client.json`: `always_show_progress`,
 `always_show_descriptions`, `maximum_stars`, `show_key_hint`, `progress_bar_width`, `level_up_notice`, `sounds`,
