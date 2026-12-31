@@ -82,9 +82,33 @@ was repaired and broken, and who named it first. Its tooltip shows it. These are
 
 ### Finding enchantments
 
-Enchantments are sorted into common, uncommon, rare and unique ones. Common ones come from the table, uncommon ones from
-librarians and chests, rare ones from chests in fitting places, and unique ones only from their own structures.
-Librarians sell unidentified books that show their enchantment once you have bought them.
+How often the game itself would hand out an enchantment, its weight, decides how you come by it:
+
+- **Common** ones (a weight of 5 or more) are known to every table: Sharpness, Smite, Protection, Efficiency, Unbreaking,
+  Power, Feather Falling and the like.
+- **Rare** ones (2 to 4), such as Fortune, Looting, Respiration and Flame, need their book first. Librarians sell them, and
+  any chest that can have an enchanted book has one of these.
+- **Unique** ones (1, and the game's own treasure) are only found at home:
+
+| Enchantment | Easy to reach | Dangerous |
+|---|---|---|
+| Silk Touch | Village tanneries | The ice box in ancient cities |
+| Frost Walker | Houses in snowy villages | The ice box in ancient cities |
+| Infinity | Pillager outposts | End cities |
+| Channeling | Supply chests in shipwrecks | Chests at trial chamber intersections |
+| Thorns | Jungle temples | Hoglin stables in bastions |
+| Auto-Smelt | Village weaponsmiths | Bastion treasure |
+| Soul Speed | | Bastions, and bartering with piglins |
+| Swift Sneak | | Ancient cities |
+| Wind Burst | | Ominous vaults |
+
+For the first six, about every fourth visit to the easy place gives the book, and every second to the dangerous one.
+
+Librarians sell unidentified books that show their enchantment once you have bought them, for 19 emeralds and a book from a
+novice down to 12 at level 4. They have as many as their level.
+
+Mending is where the game has it. Data packs can move enchantments with the tags `temper:loot/common`, `temper:loot/rare` and
+`temper:loot/unique`, and change which ones chests put in books with `temper:found_in_books`.
 
 Books also turn up in a few other places, always at level I:
 
@@ -450,8 +474,8 @@ the next time the world is loaded.
 
 | Setting | Default | |
 |---|---|---|
-| `table_rework` | `true` | The table where you choose. Off: the unmodded table. |
-| `bookshelf_placement` | `true` | Shelves count from further away, and chiseled shelves and lecterns count too. |
+| `pick_at_table` | `true` | The table where you choose. Off: the unmodded table. |
+| `distant_shelves_count` | `true` | Shelves count from further away, and chiseled shelves and lecterns count too. |
 | `feed_books` | `true` | The table takes books of what an item already has as progress. |
 | `feed_books_percent` | `25` | What such a book is worth, in percent of the next level. |
 | `feed_books_common_percent` | `10` | The same for enchantments any table sells. |
@@ -463,7 +487,7 @@ the next time the world is loaded.
 | `gold_leveling_speed` | `2` | How many times as fast. |
 | `item_history` | `true` | Named gear remembers what it has been through. |
 | `always_show_progress` | `true` | Progress bars always show, for everyone. |
-| `durability_rework` * | `true` | Unbreaking up to V. |
+| `unbreaking_up_to_five` * | `true` | Unbreaking up to V. |
 | `unbreaking_five_never_wears` * | `true` | Off: Unbreaking V ignores 80% of wear. |
 | `broken_for_all` | `false` | Every item stays when it breaks. Only while `mending` is `vanilla` or `off`. |
 | `pvp_armor_wear` | `false` | Hits from other players wear armour with Unbreaking V, and can break it. |
@@ -481,7 +505,7 @@ the next time the world is loaded.
 | `material_repair` | `true` | The free repairs and the table above. |
 | `free_renames` | `true` | |
 | `repair_overrides` | `[]` | Your own repair rules, see below. |
-| `no_anvil_books` | `true` | Anvils refuse enchanted books, also with other books. |
+| `anvils_refuse_books` | `true` | Anvils refuse enchanted books, also with other books. |
 | `too_expensive` | `false` | On: anvils refuse work of 40 levels or more, as in the unmodded game. |
 | `price_by_result` | `false` | Combining costs by the finished item, not by earlier work. |
 | `anvil_block_repair` | `true` | An iron ingot mends a chipped or damaged anvil. |
@@ -498,7 +522,7 @@ the next time the world is loaded.
 | `curse_purchase` | `true` | The enchanting table sells curses by themselves. Needs `cursed_bargains`. |
 | `curse_price_levels` | `10` | Levels a curse costs by itself, 0 to 1000. |
 | `cursed_price_percent` | `50` | What a cursed bargain costs, as a share of the normal price. |
-| `cursed_loot_percent` | `20` | Chance that the best loot is cursed and a level better. Needs `loot_rework`. |
+| `cursed_loot_percent` | `20` | Chance that the best loot is cursed and a level better. Needs `enchantments_have_places`. |
 | `curse_vanishing_progress_percent` | `25` | How much faster enchantments level beside Curse of Vanishing. |
 | `curse_weight_slowdown_percent` | `5` | Speed lost for each piece with Weight. |
 | `curse_weight_knockback_percent` | `15` | Knockback resistance for each piece with Weight. |
@@ -507,9 +531,9 @@ the next time the world is loaded.
 | `curse_recklessness_percent` | `25` | Extra damage dealt and taken with Recklessness. |
 | `curse_vampiric_health` | `4` | Health lost with Vampiric; 2 is one heart. |
 | `curse_vampiric_heal_percent` | `25` | Share of melee damage that heals with Vampiric. |
-| `loot_rework` * | `true` | Where each enchantment is found. |
-| `guaranteed_drops` | `false` | Creatures always drop special enchanted gear, and tridents. |
-| `randomized_librarians` | `true` | Librarians sell unidentified books. |
+| `enchantments_have_places` * | `true` | Where each enchantment is found. |
+| `special_gear_always_drops` | `false` | Creatures always drop special enchanted gear, and tridents. |
+| `unidentified_books` | `true` | Librarians sell unidentified books. |
 | `structure_shelf_books` | `true` | Enchanted books in the shelves of newly generated structures. |
 | `structure_shelf_books_percent` | `1.0` | The chance for each shelf there that can be reached from a side, 0 to 100. |
 | `end_city_templates` * | `true` | Pinnacle templates in End city chests, while `pinnacle` is on. |
@@ -560,6 +584,10 @@ A repair rule names an item, a material and how many make a full repair. Tags st
 ```
 
 An entry with a mistake in it is left out. The log and `/temper reload` say which one and why.
+
+Seven settings had other names before 0.5.4: `table_rework`, `bookshelf_placement`, `durability_rework`, `loot_rework`,
+`no_anvil_books`, `guaranteed_drops` and `randomized_librarians`. A file that has them keeps its values and gets the new
+names by itself, and `/temper settings` still takes the old ones. The [changelog](CHANGELOG.md) has the list.
 
 Each player's own choices are on the "Just for You" page and in `config/temper-client.json`: `always_show_progress`,
 `always_show_descriptions`, `maximum_stars`, `show_key_hint`, `progress_bar_width`, `level_up_notice`, `sounds`,
@@ -625,10 +653,11 @@ later upgrade in a smithing table moves one of them and leaves the others.
 
 ## Testing
 
-Tested on Minecraft 26.4. Everything but the first two lines was run on 0.4.0; 0.4.1 only adds a recipe:
+Tested on Minecraft 26.4. The first two lines were run on 0.5.4, the rest on 0.4.0; each
+[release](https://github.com/THENATHE/temper/releases) says what was run for it:
 
-- 105 unit tests.
-- 288 tests on a running server, run alone and together with Vanilla+ Features 1.3.3, Tax Free Levels 1.5.5 (its build for
+- 148 unit tests and 324 tests on a running server on 0.5.4.
+- 288 tests on a running server on 0.4.0, run alone and together with Vanilla+ Features 1.3.3, Tax Free Levels 1.5.5 (its build for
   26.1) and Cloth Config. Earlier in this version's development an almost complete set also ran in vanilla's Mending mode
   and beside Vanilla+ Features 1.3.2.
 - Vanilla+ Features 1.3.3's own 44 server tests beside this version, with the shared settings on and off.
@@ -670,14 +699,15 @@ city.
 
 Temper is written from scratch. The ideas behind these parts come from other mods:
 
-- **Penchant** by ThePotatoArchivist: levelling through use, choosing at the table, enchantments by rarity, the durability
-  rework.
+- **Penchant** by ThePotatoArchivist: levelling through use, choosing at the table and its bookshelf rules, moving
+  enchantments onto books, anvils that refuse books, enchantments found by rarity, unidentified books from librarians,
+  special gear that always drops, the durability rework.
 - **Simple Smithing Overhaul** by pajic: pinnacle upgrades, broken items, netherite repaired with diamonds.
 - **Swift Flight** by Jodek: a speed enchantment for the happy ghast's harness, which Swiftness widens to animal armour and
   elytra.
 - **Tax Free Levels** by Fourmisain: Temper calls it to charge levels when it is installed.
 
-No code, data, text or art from any of them is in Temper.
+No code, files, text or art from any of them is in Temper, and its names and numbers are its own.
 
 Lifting curses comes from the author's own [Amethyst Curse Cleanser](https://github.com/THENATHE/amethyst-curse-cleanser) (MIT),
 and clearing the repair cost with netherite scrap from the author's own Vanilla+ Features (MIT), both fitted to Temper.
