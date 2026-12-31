@@ -397,7 +397,7 @@ final class ScreensQa {
         pages("s8-title", List.of("Enchanting Table"));
         toggle("Enchantments Have Places");
         click("Done");
-        qa.check("with no world open a change applies at once", !TemperConfig.get(Settings.LOOT_REWORK), "");
+        qa.check("with no world open a change applies at once", !TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES), "");
         context.runOnClient(client -> client.gui.setScreen(TemperSettings.create(client.gui.screen())));
         context.waitTicks(5);
         toggle("Enchantments Have Places");

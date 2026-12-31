@@ -9,28 +9,33 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The loot rework's rules on where each group of enchantments can be found. They are applied to the game's own
+ * Where each tier of enchantments can be found: every table knows the common ones, whoever deals in books or hides them
+ * has the rare ones, and a unique one is only in its home, see {@link AddedRolls}. This is applied to the game's own
  * enchantment tags as those are loaded, so everything that reads the tags follows, including other mods.
  */
 public final class LootCategories {
     public enum Category {
-        COMMON, UNCOMMON, RARE, UNIQUE, CURSE
+        COMMON, RARE, UNIQUE, CURSE
     }
 
     private static final Map<String, Set<Category>> PLACES = Map.of(
+            // What the table knows is what the game calls not treasure, as in the game's own tags.
             "minecraft:in_enchanting_table", Set.of(Category.COMMON),
-            "minecraft:tradeable", Set.of(Category.UNCOMMON),
-            "minecraft:on_traded_equipment", Set.of(Category.COMMON, Category.UNCOMMON),
-            "minecraft:on_random_loot", Set.of(Category.COMMON, Category.UNCOMMON, Category.RARE, Category.CURSE),
-            "temper:on_random_loot_books", Set.of(Category.UNCOMMON, Category.RARE),
-            "minecraft:on_mob_spawn_equipment", Set.of(Category.COMMON, Category.UNCOMMON, Category.RARE),
-            "minecraft:non_treasure", Set.of(Category.COMMON, Category.UNCOMMON),
-            "minecraft:treasure", Set.of(Category.RARE, Category.UNIQUE, Category.CURSE));
+            "minecraft:non_treasure", Set.of(Category.COMMON),
+            "minecraft:treasure", Set.of(Category.RARE, Category.UNIQUE, Category.CURSE),
+            // A smith sells what any table could have made.
+            "minecraft:on_traded_equipment", Set.of(Category.COMMON),
+            // Books are only worth finding or buying for what the table doesn't know yet.
+            "minecraft:tradeable", Set.of(Category.RARE),
+            "temper:found_in_books", Set.of(Category.RARE),
+            // Gear that was used by somebody else can have either.
+            "minecraft:on_mob_spawn_equipment", Set.of(Category.COMMON, Category.RARE),
+            "minecraft:on_random_loot", Set.of(Category.COMMON, Category.RARE, Category.CURSE));
 
     /** The tags that make an enchantment obtainable. */
     private static final Set<String> SOURCES = Set.of(
             "minecraft:in_enchanting_table", "minecraft:tradeable", "minecraft:on_traded_equipment", "minecraft:on_random_loot",
-            "temper:on_random_loot_books", "minecraft:on_mob_spawn_equipment");
+            "temper:found_in_books", "minecraft:on_mob_spawn_equipment");
 
     private LootCategories() {
     }
@@ -42,7 +47,7 @@ public final class LootCategories {
     public static <T> void rearrange(Map<String, List<T>> tags, Map<Category, List<T>> categories) {
         Set<T> categorised = new HashSet<>();
         categories.values().forEach(categorised::addAll);
-        tags.put("temper:on_random_loot_books", tags.getOrDefault("minecraft:on_random_loot", List.of()));
+        tags.put("temper:found_in_books", tags.getOrDefault("minecraft:on_random_loot", List.of()));
 
         PLACES.forEach((tag, allowed) -> {
             Set<T> members = new LinkedHashSet<>(tags.getOrDefault(tag, List.of()));

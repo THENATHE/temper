@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /** Which blocks around an enchanting table count, and for how many books. */
 public final class Shelves {
@@ -40,7 +41,7 @@ public final class Shelves {
     }
 
     public static List<BlockPos> offsets(List<BlockPos> vanilla) {
-        return TemperConfig.get(Settings.BOOKSHELF_PLACEMENT) ? WIDE_AREA : vanilla;
+        return TemperConfig.get(Settings.DISTANT_SHELVES_COUNT) ? WIDE_AREA : vanilla;
     }
 
     /** Whether the block counts as one bookshelf for the vanilla table and gives off glyphs, under the wider rules. */
@@ -53,7 +54,7 @@ public final class Shelves {
             return 0;
         }
         if (state.getBlock() instanceof ChiseledBookShelfBlock) {
-            return (int) ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.stream().filter(state::getValue).count();
+            return booksInside(state);
         }
         if (state.getBlock() instanceof LecternBlock) {
             return BOOKS_PER_LECTERN + (state.getValue(LecternBlock.HAS_BOOK) ? 1 : 0);
@@ -61,8 +62,18 @@ public final class Shelves {
         return BOOKS_PER_SHELF;
     }
 
+    private static int booksInside(BlockState chiseledShelf) {
+        int books = 0;
+        for (BooleanProperty slotOccupied : ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES) {
+            if (chiseledShelf.getValue(slotOccupied)) {
+                books++;
+            }
+        }
+        return books;
+    }
+
     public static TableSurroundings survey(Level level, BlockPos table) {
-        boolean wide = TemperConfig.get(Settings.BOOKSHELF_PLACEMENT);
+        boolean wide = TemperConfig.get(Settings.DISTANT_SHELVES_COUNT);
         int books = 0;
         boolean canMove = false;
         Set<ResourceKey<Enchantment>> shelved = new HashSet<>();

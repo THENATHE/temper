@@ -11,15 +11,15 @@ import net.minecraft.resources.Identifier;
 
 /** Every setting Temper has, in the order the file lists them. The README describes each one for players. */
 public final class Settings {
-    public static final Setting<Boolean> TABLE_REWORK = Setting.flag("table_rework", true);
-    public static final Setting<Boolean> BOOKSHELF_PLACEMENT = Setting.flag("bookshelf_placement", true);
-    public static final Setting<Boolean> DURABILITY_REWORK = Setting.flag("durability_rework", true).onWorldLoad();
-    public static final Setting<Boolean> LOOT_REWORK = Setting.flag("loot_rework", true).onWorldLoad();
-    public static final Setting<Boolean> NO_ANVIL_BOOKS = Setting.flag("no_anvil_books", true);
-    public static final Setting<Boolean> GUARANTEED_DROPS = Setting.flag("guaranteed_drops", false);
+    public static final Setting<Boolean> PICK_AT_TABLE = Setting.flag("pick_at_table", true);
+    public static final Setting<Boolean> DISTANT_SHELVES_COUNT = Setting.flag("distant_shelves_count", true);
+    public static final Setting<Boolean> UNBREAKING_UP_TO_FIVE = Setting.flag("unbreaking_up_to_five", true).onWorldLoad();
+    public static final Setting<Boolean> ENCHANTMENTS_HAVE_PLACES = Setting.flag("enchantments_have_places", true).onWorldLoad();
+    public static final Setting<Boolean> ANVILS_REFUSE_BOOKS = Setting.flag("anvils_refuse_books", true);
+    public static final Setting<Boolean> SPECIAL_GEAR_ALWAYS_DROPS = Setting.flag("special_gear_always_drops", false);
     /** Shows the progress bars to everyone, whatever they chose themselves. */
     public static final Setting<Boolean> ALWAYS_SHOW_PROGRESS = Setting.flag("always_show_progress", true);
-    public static final Setting<Boolean> RANDOMIZED_LIBRARIANS = Setting.flag("randomized_librarians", true);
+    public static final Setting<Boolean> UNIDENTIFIED_BOOKS = Setting.flag("unidentified_books", true);
 
     public static final Setting<MendingMode> MENDING = Setting.mending("mending", MendingMode.KEEPS).onWorldLoad();
     /** How often over an item's full durability has to be repaired before Mending reaches II, in the mode where it grows. */
@@ -178,7 +178,7 @@ public final class Settings {
     public static final Setting<Boolean> ITEM_HISTORY = Setting.flag("item_history", true);
 
     private static final List<Setting<?>> GENERAL = List.of(
-            TABLE_REWORK, BOOKSHELF_PLACEMENT, DURABILITY_REWORK, LOOT_REWORK, NO_ANVIL_BOOKS, GUARANTEED_DROPS, RANDOMIZED_LIBRARIANS,
+            PICK_AT_TABLE, DISTANT_SHELVES_COUNT, UNBREAKING_UP_TO_FIVE, ENCHANTMENTS_HAVE_PLACES, ANVILS_REFUSE_BOOKS, SPECIAL_GEAR_ALWAYS_DROPS, UNIDENTIFIED_BOOKS,
             ALWAYS_SHOW_PROGRESS, MENDING, MENDING_GROWTH_REPAIRS, UNBREAKING_FIVE_NEVER_WEARS,
             MENDING_PERKS, MENDING_PERK_EXPERIENCE_PERCENT, MENDING_PERK_LOOTING_PERCENT, MENDING_PERK_FORTUNE_PERCENT,
             MENDING_PERK_NO_DESPAWN, MENDING_PERK_LAVA_PROOF,
@@ -211,8 +211,9 @@ public final class Settings {
     private Settings() {
     }
 
-    /** The setting with this key, or null. */
+    /** The setting with this key, which may be one it had in an earlier version, or null. */
     public static Setting<?> byKey(String key) {
-        return ALL.stream().filter(setting -> setting.key().equals(key)).findFirst().orElse(null);
+        String current = FormerKeys.current(key);
+        return ALL.stream().filter(setting -> setting.key().equals(current)).findFirst().orElse(null);
     }
 }

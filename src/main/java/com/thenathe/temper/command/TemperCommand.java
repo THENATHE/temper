@@ -44,6 +44,8 @@ public final class TemperCommand {
 
     private static final DynamicCommandExceptionType BAD_VALUE =
             new DynamicCommandExceptionType(reason -> Component.translatable("commands.temper.set.invalid", String.valueOf(reason)));
+    private static final DynamicCommandExceptionType NO_SUCH_SETTING =
+            new DynamicCommandExceptionType(name -> Component.translatable("commands.temper.settings.unknown", String.valueOf(name)));
     private static final SimpleCommandExceptionType UNREADABLE =
             new SimpleCommandExceptionType(Component.translatable("commands.temper.reload.failed"));
     private static final SimpleCommandExceptionType NOTHING_ENCHANTED =
@@ -72,6 +74,11 @@ public final class TemperCommand {
             }
             settings.then(named);
         }
+        // Without suggestions, so that names from earlier versions work but nobody is pointed to them.
+        settings.then(Commands.argument("former_name", StringArgument.word())
+                .executes(context -> show(context.getSource(), byFormerName(context)))
+                .then(Commands.argument("value", StringArgument.greedyString())
+                        .executes(context -> change(context.getSource(), byFormerName(context), StringArgument.getString(context, "value")))));
         dispatcher.register(Commands.literal("temper")
                 .requires(REQUIREMENT)
                 .then(settings)
@@ -94,6 +101,15 @@ public final class TemperCommand {
                 .then(Commands.literal("progress")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("points", IntegerArgument.integer(1)).executes(TemperCommand::addProgress)))));
+    }
+
+    private static Setting<?> byFormerName(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        String name = StringArgument.getString(context, "former_name");
+        Setting<?> setting = Settings.byKey(name);
+        if (setting == null) {
+            throw NO_SUCH_SETTING.create(name);
+        }
+        return setting;
     }
 
     private static int list(CommandSourceStack source) {

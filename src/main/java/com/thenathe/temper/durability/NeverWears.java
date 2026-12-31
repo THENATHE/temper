@@ -18,7 +18,7 @@ public final class NeverWears {
 
     public static boolean isLevel(int unbreaking) {
         return unbreaking >= UnbreakingRule.MAX_LEVEL
-                && TemperConfig.get(Settings.DURABILITY_REWORK) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
+                && TemperConfig.get(Settings.UNBREAKING_UP_TO_FIVE) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
     }
 
     /** Brittle has its price at any level of Unbreaking. */

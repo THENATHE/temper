@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.5.4+26.4
+
+Items and worlds from 0.5.3 carry over unchanged. Chests that were already generated and offers villagers already have stay as they
+are. A settings file keeps every value; seven settings in it get new names by themselves.
+
+Finding enchantments:
+
+- There are three tiers now, and an enchantment's own weight decides which it is in. Common ones, which every table knows, are
+  those with a weight of 5 or more. New among them: Smite, Bane of Arthropods, Knockback, Lunge, Feather Falling, Fire and
+  Projectile Protection, Replanting, Cleaving, Spikes and Cushion. Impaling and Lure now need their book first.
+- Rare ones are sold by librarians and turn up in any chest that has an enchanted book.
+- Unique ones are only found at home. Silk Touch, Frost Walker, Infinity, Channeling, Thorns and Auto-Smelt each have two
+  structures: one that is easy to reach, where about every fourth visit gives the book, and a dangerous one with even odds. The
+  extra books that some other chests had are gone.
+- Librarians ask 19, 17, 15 and 12 emeralds for an unidentified book from level 1 to 4 and have 1, 2, 3 and 4 of them.
+- The advancement "The Whole Catalogue" asks for the books that have to be found now. Whoever has it keeps it.
+
+Settings with new names. The old ones still work in the file and in `/temper settings`, and the file is brought up to date when it
+is read:
+
+| Before | Now |
+|---|---|
+| `table_rework` | `pick_at_table` |
+| `bookshelf_placement` | `distant_shelves_count` |
+| `durability_rework` | `unbreaking_up_to_five` |
+| `loot_rework` | `enchantments_have_places` |
+| `no_anvil_books` | `anvils_refuse_books` |
+| `guaranteed_drops` | `special_gear_always_drops` |
+| `randomized_librarians` | `unidentified_books` |
+
+For data packs:
+
+- The enchantment tag `temper:on_random_loot_books` is called `temper:found_in_books`.
+- The enchantment tag `temper:loot/uncommon` is gone. Use `temper:loot/common` or `temper:loot/rare`.
+
 ## 0.5.3+26.4
 
 Items, worlds and settings from 0.5.2 carry over unchanged.

@@ -30,7 +30,7 @@ public final class LootEnchantments {
         }
         HolderSet<Enchantment> chosen = options.get();
         boolean isOrdinaryLoot = chosen.unwrapKey().filter(EnchantmentTags.ON_RANDOM_LOOT::equals).isPresent();
-        if (isOrdinaryLoot && stack.is(Items.BOOK) && TemperConfig.get(Settings.LOOT_REWORK)) {
+        if (isOrdinaryLoot && stack.is(Items.BOOK) && TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES)) {
             chosen = booksForAnyChest(registries).orElse(chosen);
         }
         HolderSet<Enchantment> enabled = withoutDisabled(chosen);
@@ -42,7 +42,7 @@ public final class LootEnchantments {
     }
 
     private static Optional<HolderSet<Enchantment>> booksForAnyChest(HolderLookup.Provider registries) {
-        return registries.lookupOrThrow(Registries.ENCHANTMENT).get(TemperTags.ON_RANDOM_LOOT_BOOKS).map(books -> books);
+        return registries.lookupOrThrow(Registries.ENCHANTMENT).get(TemperTags.FOUND_IN_BOOKS).map(books -> books);
     }
 
     /** A loot table that names no enchantments picks from all of them, which only needs a list when some are switched off. */

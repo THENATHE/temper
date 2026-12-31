@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /** Each of Temper's own enchantments and each pinnacle behaviour has all the files it needs. */
 class CustomEnchantmentDataTest {
-    private static final List<String> CATEGORIES = List.of("temper/tags/enchantment/loot/common", "temper/tags/enchantment/loot/uncommon",
+    private static final List<String> CATEGORIES = List.of("temper/tags/enchantment/loot/common",
             "temper/tags/enchantment/loot/rare", "temper/tags/enchantment/loot/unique", "minecraft/tags/enchantment/curse");
 
     private static JsonObject read(String path) {

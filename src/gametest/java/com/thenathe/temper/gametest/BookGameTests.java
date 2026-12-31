@@ -7,6 +7,7 @@ import com.thenathe.temper.durability.MendingMode;
 import com.thenathe.temper.loot.EnchantmentBooks;
 import com.thenathe.temper.loot.StructureShelves;
 import com.thenathe.temper.pinnacle.PinnacleTemplate;
+import com.thenathe.temper.trading.UnidentifiedBooks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -75,8 +76,8 @@ public class BookGameTests {
     public void booksFollowRarityAndIncludeOtherMods(GameTestHelper helper) {
         Map<String, Integer> found = draw(helper, 5000);
         helper.assertTrue(found.containsKey(MODDED), "another mod's enchantment should come up, found " + found);
-        helper.assertTrue(found.get("minecraft:smite") > found.get("minecraft:fortune"), "Smite should be more common than Fortune");
-        helper.assertTrue(!found.containsKey("minecraft:sharpness"), "every table has Sharpness, so no book of it is needed");
+        helper.assertTrue(found.containsKey("minecraft:fortune") && found.containsKey("temper:frost"), "rare ones should come up, found " + found);
+        helper.assertTrue(!found.containsKey("minecraft:smite"), "every table has Smite, so no book of it is needed");
         Bench.with(Settings.MENDING, MendingMode.OFF, () ->
                 helper.assertTrue(!draw(helper, 2000).containsKey("minecraft:mending"), "a switched-off Mending was picked"));
         helper.succeed();
@@ -168,14 +169,32 @@ public class BookGameTests {
 
     @GameTest
     public void mastersSellABookForTheirTrade(GameTestHelper helper) {
-        checkMaster(helper, VillagerProfession.FLETCHER, Set.of("minecraft:punch", "minecraft:flame", "minecraft:infinity", "minecraft:multishot"));
-        checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea", "temper:double_catch", "temper:sear"));
+        checkMaster(helper, VillagerProfession.FLETCHER, Set.of("minecraft:punch", "minecraft:flame", "minecraft:multishot"));
+        checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea", "minecraft:lure", "temper:double_catch", "temper:sear"));
         Bench.with(CustomEnchantments.DOUBLE_CATCH.setting(), false, () -> Bench.with(CustomEnchantments.SEAR.setting(), false,
-                () -> checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea"))));
+                () -> checkMaster(helper, VillagerProfession.FISHERMAN, Set.of("minecraft:luck_of_the_sea", "minecraft:lure"))));
         helper.assertTrue(bookOffers(helper, VillagerProfession.FLETCHER, 4).isEmpty(), "only masters should sell one");
         helper.assertTrue(bookOffers(helper, VillagerProfession.TOOLSMITH, 5).isEmpty(), "toolsmiths have none");
         Bench.with(Settings.MASTER_VILLAGER_BOOKS, false, () ->
                 helper.assertTrue(bookOffers(helper, VillagerProfession.FLETCHER, 5).isEmpty(), "the setting should stop it"));
+        helper.succeed();
+    }
+
+    /** The test server has the game's Trade Rebalance on, where masters sell books and librarians of level 4 don't. */
+    @GameTest
+    public void librariansSellUnidentifiedBooksByTheirLevel(GameTestHelper helper) {
+        Map.of(1, List.of(19, 1, 12), 2, List.of(17, 2, 30), 3, List.of(15, 3, 40), 5, List.of(12, 4, 45)).forEach((level, expected) -> {
+            int seen = 0;
+            for (int i = 0; i < 30; i++) {
+                for (MerchantOffer offer : bookOffers(helper, VillagerProfession.LIBRARIAN, level)) {
+                    helper.assertTrue(UnidentifiedBooks.isUnidentified(offer.getResult()), "the offer shouldn't say what it is");
+                    helper.assertValueEqual(List.of(offer.getBaseCostA().getCount(), offer.getMaxUses(), offer.getXp()), expected,
+                            "price, stock and experience at level " + level);
+                    seen++;
+                }
+            }
+            helper.assertTrue(seen > 0, "no librarian of level " + level + " had a book");
+        });
         helper.succeed();
     }
 

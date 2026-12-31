@@ -22,7 +22,7 @@ public abstract class ZombieMixin {
     @Inject(method = "populateDefaultEquipmentSlots", at = @At("TAIL"))
     private void temper$sometimesPickaxe(RandomSource random, DifficultyInstance difficulty, CallbackInfo callback) {
         Zombie zombie = (Zombie) (Object) this;
-        if (TemperConfig.get(Settings.LOOT_REWORK) && zombie.getMainHandItem().is(Items.IRON_SHOVEL) && random.nextInt(SHOVELS_PER_PICKAXE) == 0) {
+        if (TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES) && zombie.getMainHandItem().is(Items.IRON_SHOVEL) && random.nextInt(SHOVELS_PER_PICKAXE) == 0) {
             zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
         }
     }

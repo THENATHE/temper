@@ -12,7 +12,7 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The game's own table, used when the table rework is off: wider shelves, and everything starts at level I. */
+/** The game's own table, used when players don't pick at it: wider shelves, and everything starts at level I. */
 @Mixin(EnchantmentMenu.class)
 public abstract class EnchantmentMenuMixin {
     @ModifyExpressionValue(method = "lambda$slotsChanged$0", at = @At(value = "FIELD",

@@ -18,7 +18,7 @@ import net.minecraft.server.MinecraftServer;
  * them either. They stay loaded, because the game would otherwise drop them from the files of players who do.
  */
 public final class HiddenAdvancements {
-    private static final Predicate<SettingValues> TABLE = on(Settings.TABLE_REWORK);
+    private static final Predicate<SettingValues> TABLE = on(Settings.PICK_AT_TABLE);
     private static final Predicate<SettingValues> PINNACLE = on(Settings.PINNACLE);
 
     /** What each advancement needs. Those that aren't here can always be reached. */

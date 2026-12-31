@@ -96,7 +96,7 @@ public class ScrapResetGameTests {
 
     @GameTest
     public void anAnvilTakesItsPriceOnce(GameTestHelper helper) {
-        run(helper, Blocks.ANVIL, bench -> Bench.with(values -> values.with(Settings.SWAPPABLE_ENCHANTMENTS, true).with(Settings.NO_ANVIL_BOOKS, true), () -> {
+        run(helper, Blocks.ANVIL, bench -> Bench.with(values -> values.with(Settings.SWAPPABLE_ENCHANTMENTS, true).with(Settings.ANVILS_REFUSE_BOOKS, true), () -> {
             ItemStack sword = CurseCleanserGameTests.cursed(bench, CurseCleanserGameTests.storiedSword(bench));
             AnvilMenu menu = WorkshopGameTests.anvil(bench, sword.copy(), scrap(3));
             bench.equal(menu.getCost(), 1, "price by default");

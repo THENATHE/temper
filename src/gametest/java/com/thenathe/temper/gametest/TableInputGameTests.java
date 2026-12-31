@@ -13,8 +13,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 /** What lies in an enchanting table's second slot, and whether a grindstone is near, decides which one thing it does. */
 public class TableInputGameTests {
-    /** What the table made of its input, told by what Smite and Sharpness look like for a sword that has Sharpness II. */
-    private record Reading(Status sharpness, Status smite, boolean bargains) {
+    /** What the table made of its input, told by what Fire Aspect and Sharpness look like for a sword that has Sharpness II. */
+    private record Reading(Status sharpness, Status fireAspect, boolean bargains) {
     }
 
     private static final Reading NOTHING = new Reading(null, null, false);
@@ -25,7 +25,7 @@ public class TableInputGameTests {
         menu.getSlot(TemperTableMenu.ITEM_SLOT).set(bench.item(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 2));
         menu.getSlot(TemperTableMenu.INGREDIENT_SLOT).set(second.get());
         Reading reading = new Reading(WorkshopGameTests.status(bench, menu, Enchantments.SHARPNESS),
-                WorkshopGameTests.status(bench, menu, Enchantments.SMITE), !menu.possibleCurses().isEmpty());
+                WorkshopGameTests.status(bench, menu, Enchantments.FIRE_ASPECT), !menu.possibleCurses().isEmpty());
         bench.equal(reading, expected, what + (grindstone ? " with a grindstone" : " without a grindstone"));
     }
 

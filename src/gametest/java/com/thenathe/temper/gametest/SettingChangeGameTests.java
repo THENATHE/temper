@@ -26,7 +26,7 @@ public class SettingChangeGameTests {
 
     /** What these settings were goes back into the file as well. */
     private static void restore(SettingValues before) {
-        TemperConfig.changeAll(before, List.of(Settings.SALVAGE, Settings.LOOT_REWORK));
+        TemperConfig.changeAll(before, List.of(Settings.SALVAGE, Settings.ENCHANTMENTS_HAVE_PLACES));
         TemperConfig.use(before);
     }
 
@@ -61,14 +61,14 @@ public class SettingChangeGameTests {
             var players = helper.getLevel().getServer().getPlayerList();
             var profile = new NameAndId(bench.player.getGameProfile());
             players.op(profile, Optional.of(LevelBasedPermissionSet.GAMEMASTER), Optional.empty());
-            ask(bench, "{\"salvage\": false, \"loot_rework\": \"maybe\"}");
+            ask(bench, "{\"salvage\": false, \"enchantments_have_places\": \"maybe\"}");
             ask(bench, "not even an object");
             bench.isTrue(TemperConfig.get(Settings.SALVAGE), "nothing should change if one of the values makes no sense");
 
-            ask(bench, "{\"salvage\": false, \"loot_rework\": false}");
+            ask(bench, "{\"salvage\": false, \"enchantments_have_places\": false}");
             String saved = Files.readString(file);
-            bench.isTrue(saved.contains("\"salvage\": false") && saved.contains("\"loot_rework\": false"), "both should be in the file");
-            bench.isTrue(TemperConfig.get(Settings.LOOT_REWORK) && TemperConfig.isWaiting(Settings.LOOT_REWORK),
+            bench.isTrue(saved.contains("\"salvage\": false") && saved.contains("\"enchantments_have_places\": false"), "both should be in the file");
+            bench.isTrue(TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES) && TemperConfig.isWaiting(Settings.ENCHANTMENTS_HAVE_PLACES),
                     "loot should wait for the next time the world loads");
             players.deop(profile);
         } finally {

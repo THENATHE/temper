@@ -269,7 +269,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu implements PriorWo
     @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z", ordinal = 0))
     private boolean temper$refuseBooks(ItemStack addition, DataComponentType<?> type, Operation<Boolean> original) {
-        return original.call(addition, type) && !TemperConfig.get(Settings.NO_ANVIL_BOOKS);
+        return original.call(addition, type) && !TemperConfig.get(Settings.ANVILS_REFUSE_BOOKS);
     }
 
     @WrapOperation(method = "createResult", at = @At(value = "INVOKE",

@@ -122,7 +122,7 @@ public class ItemTypeGameTests {
         helper.setBlock(new BlockPos(2, 1, 3), Blocks.ANVIL);
         try (Bench bench = new Bench(helper)) {
             bench.player.setExperienceLevels(100);
-            Bench.with(Settings.NO_ANVIL_BOOKS, false, () -> {
+            Bench.with(Settings.ANVILS_REFUSE_BOOKS, false, () -> {
                 ItemStack book = bench.item(Items.ENCHANTED_BOOK, Enchantments.FROST_WALKER, 1);
                 for (Item armor : List.of(Items.DIAMOND_HORSE_ARMOR, Items.WOLF_ARMOR)) {
                     ItemStack result = WorkshopGameTests.anvil(bench, new ItemStack(armor), book.copy()).getSlot(2).getItem();

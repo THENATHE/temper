@@ -99,7 +99,7 @@ public final class EnchantmentDescriptions {
     }
 
     private static Component unbreaking(int level) {
-        if (level == 0 || !TemperConfig.get(Settings.DURABILITY_REWORK)) {
+        if (level == 0 || !TemperConfig.get(Settings.UNBREAKING_UP_TO_FIVE)) {
             return Component.translatable("temper.enchantment.unbreaking.desc");
         }
         int percent = Math.round(100 * UnbreakingRule.chanceToIgnore(level, TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS)));

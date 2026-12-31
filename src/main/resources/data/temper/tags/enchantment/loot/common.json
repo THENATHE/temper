@@ -1,17 +1,26 @@
 {
   "values": [
-    "minecraft:efficiency",
-    "minecraft:protection",
-    "minecraft:sharpness",
-    "minecraft:unbreaking",
-    "minecraft:power",
-    "minecraft:piercing",
-    "minecraft:quick_charge",
-    "minecraft:impaling",
-    "minecraft:loyalty",
-    "minecraft:lure",
+    "minecraft:bane_of_arthropods",
     "minecraft:density",
+    "minecraft:efficiency",
+    "minecraft:feather_falling",
+    "minecraft:fire_protection",
+    "minecraft:knockback",
+    "minecraft:loyalty",
+    "minecraft:lunge",
+    "minecraft:piercing",
+    "minecraft:power",
+    "minecraft:projectile_protection",
+    "minecraft:protection",
+    "minecraft:quick_charge",
+    "minecraft:sharpness",
+    "minecraft:smite",
+    "minecraft:unbreaking",
     "temper:brace",
-    "temper:long_cast"
+    "temper:cleaving",
+    "temper:cushion",
+    "temper:long_cast",
+    "temper:replanting",
+    "temper:spikes"
   ]
 }

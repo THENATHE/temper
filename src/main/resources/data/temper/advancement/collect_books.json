@@ -18,40 +18,6 @@
         ]
       }
     },
-    "feather_falling": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:feather_falling"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "fire_protection": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:fire_protection"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
     "blast_protection": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
@@ -69,7 +35,7 @@
         ]
       }
     },
-    "projectile_protection": {
+    "breach": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -78,7 +44,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:projectile_protection"
+                  "enchantments": "minecraft:breach"
                 }
               ]
             }
@@ -86,7 +52,7 @@
         ]
       }
     },
-    "smite": {
+    "channeling": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -95,7 +61,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:smite"
+                  "enchantments": "minecraft:channeling"
                 }
               ]
             }
@@ -103,7 +69,7 @@
         ]
       }
     },
-    "bane_of_arthropods": {
+    "depth_strider": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -112,109 +78,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:bane_of_arthropods"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "sweeping_edge": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:sweeping_edge"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "knockback": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:knockback"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "punch": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:punch"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "looting": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:looting"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "luck_of_the_sea": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:luck_of_the_sea"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "frost_walker": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:frost_walker"
+                  "enchantments": "minecraft:depth_strider"
                 }
               ]
             }
@@ -256,23 +120,6 @@
         ]
       }
     },
-    "silk_touch": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:silk_touch"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
     "fortune": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
@@ -290,7 +137,7 @@
         ]
       }
     },
-    "lunge": {
+    "frost_walker": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -299,7 +146,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:lunge"
+                  "enchantments": "minecraft:frost_walker"
                 }
               ]
             }
@@ -307,7 +154,7 @@
         ]
       }
     },
-    "respiration": {
+    "impaling": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -316,75 +163,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:respiration"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "depth_strider": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:depth_strider"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "channeling": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:channeling"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "riptide": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:riptide"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    "thorns": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "minecraft:enchanted_book",
-            "predicates": {
-              "minecraft:stored_enchantments": [
-                {
-                  "enchantments": "minecraft:thorns"
+                  "enchantments": "minecraft:impaling"
                 }
               ]
             }
@@ -409,6 +188,57 @@
         ]
       }
     },
+    "looting": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:looting"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "luck_of_the_sea": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:luck_of_the_sea"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "lure": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:lure"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     "multishot": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
@@ -426,7 +256,7 @@
         ]
       }
     },
-    "breach": {
+    "punch": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -435,7 +265,7 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:breach"
+                  "enchantments": "minecraft:punch"
                 }
               ]
             }
@@ -443,7 +273,7 @@
         ]
       }
     },
-    "wind_burst": {
+    "respiration": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -452,7 +282,41 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:wind_burst"
+                  "enchantments": "minecraft:respiration"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "riptide": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:riptide"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "silk_touch": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:silk_touch"
                 }
               ]
             }
@@ -477,6 +341,23 @@
         ]
       }
     },
+    "sweeping_edge": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:sweeping_edge"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
     "swift_sneak": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
@@ -494,7 +375,7 @@
         ]
       }
     },
-    "density": {
+    "thorns": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
@@ -503,7 +384,41 @@
             "predicates": {
               "minecraft:stored_enchantments": [
                 {
-                  "enchantments": "minecraft:density"
+                  "enchantments": "minecraft:thorns"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "wind_burst": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:wind_burst"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "smite": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:enchanted_book",
+            "predicates": {
+              "minecraft:stored_enchantments": [
+                {
+                  "enchantments": "minecraft:smite"
                 }
               ]
             }
@@ -523,5 +438,81 @@
       "translate": "advancements.temper.collect_books.description"
     },
     "frame": "goal"
-  }
+  },
+  "requirements": [
+    [
+      "aqua_affinity"
+    ],
+    [
+      "blast_protection"
+    ],
+    [
+      "breach"
+    ],
+    [
+      "channeling"
+    ],
+    [
+      "depth_strider"
+    ],
+    [
+      "fire_aspect"
+    ],
+    [
+      "flame"
+    ],
+    [
+      "fortune"
+    ],
+    [
+      "frost_walker"
+    ],
+    [
+      "impaling",
+      "smite"
+    ],
+    [
+      "infinity"
+    ],
+    [
+      "looting"
+    ],
+    [
+      "luck_of_the_sea"
+    ],
+    [
+      "lure",
+      "smite"
+    ],
+    [
+      "multishot"
+    ],
+    [
+      "punch"
+    ],
+    [
+      "respiration"
+    ],
+    [
+      "riptide"
+    ],
+    [
+      "silk_touch"
+    ],
+    [
+      "soul_speed"
+    ],
+    [
+      "sweeping_edge"
+    ],
+    [
+      "swift_sneak"
+    ],
+    [
+      "thorns"
+    ],
+    [
+      "wind_burst"
+    ]
+  ]
 }

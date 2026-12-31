@@ -11,15 +11,15 @@ import java.util.stream.Stream;
 /** Where each of the world's settings stands on the settings screen. */
 enum SettingPages {
     TABLE(
-            group("table", Settings.TABLE_REWORK, Settings.BOOKSHELF_PLACEMENT),
-            group("books", Settings.NO_ANVIL_BOOKS, Settings.FEED_BOOKS, Settings.FEED_BOOKS_PERCENT, Settings.FEED_BOOKS_COMMON_PERCENT),
+            group("table", Settings.PICK_AT_TABLE, Settings.DISTANT_SHELVES_COUNT),
+            group("books", Settings.ANVILS_REFUSE_BOOKS, Settings.FEED_BOOKS, Settings.FEED_BOOKS_PERCENT, Settings.FEED_BOOKS_COMMON_PERCENT),
             group("moving", Settings.TRANSFER_ENCHANTMENTS, Settings.TRANSFER_PRICE_PERCENT)),
     LEVELLING(
             group("progress", Settings.PROGRESS_SOURCE, Settings.LEVELING_COST_PERCENT, Settings.ALWAYS_SHOW_PROGRESS, Settings.ITEM_HISTORY),
             group("gold", Settings.GOLD_LEVELS_FASTER, Settings.GOLD_LEVELING_SPEED, Settings.GILDED_UPGRADE),
             group("swapping", Settings.SWAPPABLE_ENCHANTMENTS, Settings.DISABLE_ENCHANTMENTS)),
     DURABILITY(
-            group("unbreaking", Settings.DURABILITY_REWORK, Settings.UNBREAKING_FIVE_NEVER_WEARS, Settings.PVP_ARMOR_WEAR),
+            group("unbreaking", Settings.UNBREAKING_UP_TO_FIVE, Settings.UNBREAKING_FIVE_NEVER_WEARS, Settings.PVP_ARMOR_WEAR),
             group("mending", Settings.MENDING, Settings.MENDING_GROWTH_REPAIRS, Settings.CLICK_TO_MEND, Settings.MENDING_FROM_MATERIAL,
                     Settings.BROKEN_FOR_ALL),
             folded("perks", Settings.MENDING_PERKS, Settings.MENDING_PERK_EXPERIENCE_PERCENT, Settings.MENDING_PERK_LOOTING_PERCENT,
@@ -65,9 +65,9 @@ enum SettingPages {
             group("tridents", Settings.LOYALTY_RETURNS_FROM_VOID, Settings.LOYALTY_RETURNS_TO_SLOT, Settings.IMPALING_HURTS_WET_TARGETS),
             group("armor", Settings.ANIMAL_ARMOR_ENCHANTMENTS, Settings.WOLF_ARMOR_NEVER_WEARS, Settings.FEATHER_FALLING_SPARES_FARMLAND)),
     LOOT(
-            group("loot", Settings.LOOT_REWORK, Settings.GUARANTEED_DROPS, Settings.STRUCTURE_SHELF_BOOKS, Settings.STRUCTURE_SHELF_BOOKS_PERCENT,
+            group("loot", Settings.ENCHANTMENTS_HAVE_PLACES, Settings.SPECIAL_GEAR_ALWAYS_DROPS, Settings.STRUCTURE_SHELF_BOOKS, Settings.STRUCTURE_SHELF_BOOKS_PERCENT,
                     Settings.END_CITY_TEMPLATES),
-            group("trading", Settings.RANDOMIZED_LIBRARIANS, Settings.MASTER_VILLAGER_BOOKS, Settings.WANDERING_TRADER_BOOKS));
+            group("trading", Settings.UNIDENTIFIED_BOOKS, Settings.MASTER_VILLAGER_BOOKS, Settings.WANDERING_TRADER_BOOKS));
 
     /**
      * @param name the translation key of its caption

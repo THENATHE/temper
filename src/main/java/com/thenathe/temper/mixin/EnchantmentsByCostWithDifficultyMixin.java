@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Under the loot rework, creatures' gear can be enchanted a little better on hard ground. */
+/** While enchantments have places, creatures' gear can be enchanted a little better on hard ground. */
 @Mixin(EnchantmentsByCostWithDifficulty.class)
 public abstract class EnchantmentsByCostWithDifficultyMixin {
     @Unique
@@ -27,6 +27,6 @@ public abstract class EnchantmentsByCostWithDifficultyMixin {
             target = "Lnet/minecraft/world/item/enchantment/providers/EnchantmentsByCostWithDifficulty;maxCostSpan:I"))
     private int temper$widenSpan(int span) {
         boolean forMobs = enchantments.unwrapKey().filter(EnchantmentTags.ON_MOB_SPAWN_EQUIPMENT::equals).isPresent();
-        return forMobs && TemperConfig.get(Settings.LOOT_REWORK) ? Math.max(span, WIDER_SPAN) : span;
+        return forMobs && TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES) ? Math.max(span, WIDER_SPAN) : span;
     }
 }

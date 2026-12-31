@@ -77,7 +77,7 @@ public class WorkshopGameTests {
             menu.choose(bench.player, bench.enchantment(Enchantments.SHARPNESS));
             menu.choose(bench.player, bench.enchantment(Enchantments.EFFICIENCY));
             menu.choose(bench.player, bench.enchantment(Enchantments.MENDING));
-            bench.equal(status(bench, menu, Enchantments.SMITE), Status.LOCKED, "Smite without its book");
+            bench.equal(status(bench, menu, Enchantments.LOOTING), Status.LOCKED, "Looting without its book");
             bench.equal(status(bench, menu, Enchantments.EFFICIENCY), null, "Efficiency for a sword");
             bench.equal(bench.player.experienceLevel, 9, "levels left after asking for what isn't on offer");
             bench.equal(bench.level(menu.getSlot(0).getItem(), Enchantments.SHARPNESS), 1, "Sharpness after asking twice");

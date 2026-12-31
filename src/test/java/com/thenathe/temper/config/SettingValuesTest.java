@@ -24,9 +24,9 @@ class SettingValuesTest {
         List<String> problems = new ArrayList<>();
         SettingValues values = SettingValues.read(new JsonObject(), problems);
         assertTrue(problems.isEmpty());
-        assertFalse(values.get(Settings.GUARANTEED_DROPS));
-        assertTrue(values.get(Settings.RANDOMIZED_LIBRARIANS));
-        assertTrue(values.get(Settings.TABLE_REWORK));
+        assertFalse(values.get(Settings.SPECIAL_GEAR_ALWAYS_DROPS));
+        assertTrue(values.get(Settings.UNIDENTIFIED_BOOKS));
+        assertTrue(values.get(Settings.PICK_AT_TABLE));
         assertEquals(MendingMode.KEEPS, values.get(Settings.MENDING));
         assertEquals(6, values.get(Settings.PINNACLE_EXCLUDED).size());
     }
@@ -46,11 +46,11 @@ class SettingValuesTest {
     void oneBadValueDoesntSpoilTheOthers() {
         List<String> problems = new ArrayList<>();
         SettingValues values = SettingValues.read(json("""
-                {"mending": "sometimes", "pinnacle_base_cost": 12, "loot_rework": 1}"""), problems);
+                {"mending": "sometimes", "pinnacle_base_cost": 12, "enchantments_have_places": 1}"""), problems);
         assertEquals(2, problems.size());
         assertEquals(MendingMode.KEEPS, values.get(Settings.MENDING));
         assertEquals(12, values.get(Settings.PINNACLE_BASE_COST));
-        assertTrue(values.get(Settings.LOOT_REWORK));
+        assertTrue(values.get(Settings.ENCHANTMENTS_HAVE_PLACES));
     }
 
     @Test
@@ -58,7 +58,7 @@ class SettingValuesTest {
         List<String> problems = new ArrayList<>();
         SettingValues values = SettingValues.read(json("{\"randomized_librarians\": false}"), problems);
         assertTrue(problems.isEmpty());
-        assertFalse(values.get(Settings.RANDOMIZED_LIBRARIANS));
+        assertFalse(values.get(Settings.UNIDENTIFIED_BOOKS));
         assertEquals(1.0, values.get(Settings.STRUCTURE_SHELF_BOOKS_PERCENT));
         for (Setting<Boolean> added : List.of(Settings.STRUCTURE_SHELF_BOOKS, Settings.END_CITY_TEMPLATES, Settings.WANDERING_TRADER_BOOKS,
                 Settings.MASTER_VILLAGER_BOOKS)) {
@@ -147,7 +147,7 @@ class SettingValuesTest {
         assertEquals(List.of(), problems);
         JsonObject written = values.writeInto(file.deepCopy());
         for (String key : file.keySet()) {
-            assertEquals(file.get(key), written.get(key), key);
+            assertEquals(file.get(key), written.get(FormerKeys.current(key)), key);
         }
         assertTrue(values.get(Settings.SWAPPABLE_ENCHANTMENTS));
         assertTrue(values.get(Settings.ALWAYS_SHOW_PROGRESS));

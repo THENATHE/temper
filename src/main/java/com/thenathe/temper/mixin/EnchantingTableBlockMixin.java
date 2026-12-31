@@ -25,7 +25,7 @@ public abstract class EnchantingTableBlockMixin {
 
     @ModifyReturnValue(method = "getMenuProvider", at = @At("RETURN"))
     private @Nullable MenuProvider temper$openTable(@Nullable MenuProvider vanilla, BlockState state, Level level, BlockPos pos) {
-        return vanilla != null && TemperConfig.get(Settings.TABLE_REWORK) ? TemperTableMenu.provider(pos, vanilla.getDisplayName()) : vanilla;
+        return vanilla != null && TemperConfig.get(Settings.PICK_AT_TABLE) ? TemperTableMenu.provider(pos, vanilla.getDisplayName()) : vanilla;
     }
 
     @ModifyExpressionValue(method = "animateTick", at = @At(value = "FIELD", target = BOOKSHELF_OFFSETS))
@@ -35,7 +35,7 @@ public abstract class EnchantingTableBlockMixin {
 
     @Inject(method = "isValidBookShelf", at = @At("HEAD"), cancellable = true)
     private static void temper$countWiderShelves(Level level, BlockPos pos, BlockPos offset, CallbackInfoReturnable<Boolean> callback) {
-        if (TemperConfig.get(Settings.BOOKSHELF_PLACEMENT)) {
+        if (TemperConfig.get(Settings.DISTANT_SHELVES_COUNT)) {
             callback.setReturnValue(Shelves.givesPower(level, pos.offset(offset)));
         }
     }

@@ -70,8 +70,10 @@ public class WorldGameTests {
     @GameTest
     public void categoriesDecideWhereEnchantmentsAreFound(GameTestHelper helper) {
         helper.assertTrue(isIn(helper, Enchantments.SHARPNESS, EnchantmentTags.IN_ENCHANTING_TABLE), "Sharpness should start in the table");
-        helper.assertTrue(!isIn(helper, Enchantments.SMITE, EnchantmentTags.IN_ENCHANTING_TABLE), "Smite should need its book");
-        helper.assertTrue(isIn(helper, Enchantments.SMITE, EnchantmentTags.TRADEABLE), "librarians should have Smite");
+        helper.assertTrue(isIn(helper, Enchantments.SMITE, EnchantmentTags.IN_ENCHANTING_TABLE), "and so should Smite");
+        helper.assertTrue(!isIn(helper, Enchantments.FORTUNE, EnchantmentTags.IN_ENCHANTING_TABLE), "Fortune should need its book");
+        helper.assertTrue(isIn(helper, Enchantments.FORTUNE, EnchantmentTags.TRADEABLE), "librarians should have Fortune");
+        helper.assertTrue(!isIn(helper, Enchantments.SMITE, EnchantmentTags.TRADEABLE), "librarians shouldn't have what the table knows");
         helper.assertTrue(!isIn(helper, Enchantments.SWIFT_SNEAK, EnchantmentTags.TRADEABLE), "librarians shouldn't have Swift Sneak");
         boolean mendingTraded = isIn(helper, Enchantments.MENDING, EnchantmentTags.TRADEABLE);
         helper.assertTrue(mendingTraded == (TemperConfig.get(Settings.MENDING) != MendingMode.OFF), "Mending should be traded unless it is off");
@@ -108,6 +110,76 @@ public class WorldGameTests {
         }
         helper.assertTrue(enchantmentsIn(helper, BuiltInLootTables.ANCIENT_CITY, 300).contains("minecraft:swift_sneak"),
                 "ancient cities should hold Swift Sneak");
+        helper.succeed();
+    }
+
+    /** In how many of 1000 chests a book of the enchantment lies. */
+    private static int booksOf(GameTestHelper helper, String table, String enchantment) {
+        LootTable chest = helper.getLevel().getServer().reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace(table)));
+        LootParams params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                .create(LootContextParamSets.CHEST);
+        int found = 0;
+        for (int i = 0; i < 1000; i++) {
+            if (chest.getRandomItems(params).stream().filter(stack -> stack.is(Items.ENCHANTED_BOOK))
+                    .flatMap(stack -> EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream())
+                    .anyMatch(holder -> holder.getRegisteredName().equals(enchantment))) {
+                found++;
+            }
+        }
+        return found;
+    }
+
+    @GameTest
+    public void uniqueEnchantmentsAreAtHome(GameTestHelper helper) {
+        record Expected(String table, String enchantment, int books) {
+        }
+        for (Expected expected : List.of(
+                new Expected("chests/village/village_tannery", "minecraft:silk_touch", 250),
+                new Expected("chests/village/village_snowy_house", "minecraft:frost_walker", 250),
+                new Expected("chests/ancient_city_ice_box", "minecraft:silk_touch", 500),
+                new Expected("chests/ancient_city_ice_box", "minecraft:frost_walker", 500),
+                new Expected("chests/pillager_outpost", "minecraft:infinity", 250),
+                new Expected("chests/end_city_treasure", "minecraft:infinity", 125),
+                new Expected("chests/shipwreck_supply", "minecraft:channeling", 250),
+                new Expected("chests/trial_chambers/intersection", "minecraft:channeling", 500),
+                new Expected("chests/jungle_temple", "minecraft:thorns", 125),
+                new Expected("chests/bastion_hoglin_stable", "minecraft:thorns", 500),
+                new Expected("chests/village/village_weaponsmith", "temper:auto_smelt", 250),
+                new Expected("chests/bastion_treasure", "temper:auto_smelt", 500),
+                new Expected("chests/simple_dungeon", "minecraft:silk_touch", 0),
+                new Expected("chests/stronghold_library", "minecraft:infinity", 0),
+                new Expected("chests/desert_pyramid", "minecraft:thorns", 0))) {
+            int found = booksOf(helper, expected.table(), expected.enchantment());
+            helper.assertTrue(Math.abs(found - expected.books()) <= expected.books() * 3 / 10,
+                    expected.enchantment() + " in 1000 of " + expected.table() + " should be about " + expected.books() + ", was " + found);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aFileWithFormerNamesIsBroughtUpToDate(GameTestHelper helper) throws IOException {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("temper.json");
+        String before = Files.readString(file);
+        var server = helper.getLevel().getServer();
+        try {
+            JsonObject old = TemperConfig.parse(before);
+            old.remove("anvils_refuse_books");
+            old.addProperty("no_anvil_books", false);
+            Files.writeString(file, old.toString());
+            TemperConfig.reload();
+            JsonObject after = TemperConfig.parse(Files.readString(file));
+            helper.assertTrue(!TemperConfig.get(Settings.ANVILS_REFUSE_BOOKS), "the value under the former name should count");
+            helper.assertTrue(!after.has("no_anvil_books") && !after.get("anvils_refuse_books").getAsBoolean(), "the file should have today's name");
+
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "temper settings no_anvil_books true");
+            after = TemperConfig.parse(Files.readString(file));
+            helper.assertTrue(TemperConfig.get(Settings.ANVILS_REFUSE_BOOKS), "the command should take the former name");
+            helper.assertTrue(!after.has("no_anvil_books") && after.get("anvils_refuse_books").getAsBoolean(), "and save under today's");
+        } finally {
+            Files.writeString(file, before);
+            TemperConfig.reload();
+        }
         helper.succeed();
     }
 

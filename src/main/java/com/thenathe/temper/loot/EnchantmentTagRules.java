@@ -15,7 +15,7 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.enchantment.Enchantments;
 
-/** Applies the loot rework and a switched-off Mending to the enchantment tags read from data packs. */
+/** Applies the places of each tier and a switched-off Mending to the enchantment tags read from data packs. */
 public final class EnchantmentTagRules {
     private EnchantmentTagRules() {
     }
@@ -24,7 +24,7 @@ public final class EnchantmentTagRules {
     public static <T> Map<Identifier, List<T>> apply(Map<Identifier, List<T>> tags) {
         Map<String, List<T>> byName = new HashMap<>();
         tags.forEach((id, members) -> byName.put(id.toString(), members));
-        if (TemperConfig.get(Settings.LOOT_REWORK)) {
+        if (TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES)) {
             LootCategories.rearrange(byName, categories(tags));
         }
         if (TemperConfig.get(Settings.MENDING) == MendingMode.OFF) {
@@ -41,7 +41,6 @@ public final class EnchantmentTagRules {
     private static <T> Map<Category, List<T>> categories(Map<Identifier, List<T>> tags) {
         Map<Category, List<T>> categories = new EnumMap<>(Category.class);
         categories.put(Category.COMMON, members(tags, TemperTags.COMMON));
-        categories.put(Category.UNCOMMON, members(tags, TemperTags.UNCOMMON));
         categories.put(Category.RARE, members(tags, TemperTags.RARE));
         categories.put(Category.UNIQUE, members(tags, TemperTags.UNIQUE));
         categories.put(Category.CURSE, members(tags, EnchantmentTags.CURSE));

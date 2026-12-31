@@ -31,7 +31,7 @@ public final class EnchantmentDefinitions {
 
     public static void register() {
         EnchantmentEvents.MODIFY_WITH_LOOKUP.register((key, builder, source, lookup) -> {
-            if (key.equals(Enchantments.UNBREAKING) && TemperConfig.get(Settings.DURABILITY_REWORK)) {
+            if (key.equals(Enchantments.UNBREAKING) && TemperConfig.get(Settings.UNBREAKING_UP_TO_FIVE)) {
                 redefineUnbreaking(builder, TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS));
             }
             if (key.equals(Enchantments.MENDING) && TemperConfig.get(Settings.MENDING) == MendingMode.GROWS) {

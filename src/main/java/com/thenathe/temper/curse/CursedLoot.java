@@ -45,7 +45,7 @@ public final class CursedLoot {
     /** The best gear is sometimes better than that, and cursed. Traders and creatures, whose gear comes from other lists, never have it. */
     public static void maybeCurse(ItemStack stack, Optional<HolderSet<Enchantment>> options, RandomSource random, HolderLookup.Provider registries) {
         boolean isOrdinaryLoot = options.flatMap(HolderSet::unwrapKey).filter(EnchantmentTags.ON_RANDOM_LOOT::equals).isPresent();
-        if (isOrdinaryLoot && stack.is(TemperTags.BEST_LOOT) && Curses.areBargains() && TemperConfig.get(Settings.LOOT_REWORK)
+        if (isOrdinaryLoot && stack.is(TemperTags.BEST_LOOT) && Curses.areBargains() && TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES)
                 && random.nextInt(100) < TemperConfig.get(Settings.CURSED_LOOT_PERCENT)) {
             improveAndCurse(stack, random, registries);
         }

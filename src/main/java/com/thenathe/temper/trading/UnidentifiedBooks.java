@@ -23,11 +23,17 @@ import net.minecraft.world.item.trading.MerchantOffer;
 
 /** Librarians' books that only reveal their enchantment once they are bought, so no villager can be rerolled for one. */
 public final class UnidentifiedBooks {
-    private record Terms(int emeralds, int uses, int experience) {
+    record Terms(int emeralds, int uses, int experience) {
     }
 
-    /** For librarians of level 1 to 4. */
-    private static final List<Terms> TERMS = List.of(new Terms(15, 1, 6), new Terms(18, 1, 15), new Terms(20, 2, 25), new Terms(24, 3, 45));
+    /** The highest level at which librarians sell enchanted books. */
+    private static final int LAST_LEVEL = 4;
+    /** The game asks 5 to 19 emeralds for a book at level I. */
+    private static final int MOST_EMERALDS = 19;
+    private static final int MIDDLE_EMERALDS = 12;
+    private static final int VANILLA_USES = 12;
+    /** What the game's librarians learn from each book they sell, from their first level on. */
+    private static final List<Integer> VANILLA_EXPERIENCE = List.of(1, 5, 10, 15);
     private static final float PRICE_MULTIPLIER = 0.2F;
 
     private UnidentifiedBooks() {
@@ -36,14 +42,24 @@ public final class UnidentifiedBooks {
     /** The offer a librarian makes in place of one for an enchanted book; any other offer is returned unchanged. */
     public static MerchantOffer replace(MerchantOffer offer, Villager villager) {
         boolean librarian = villager.getVillagerData().profession().is(VillagerProfession.LIBRARIAN);
-        if (!librarian || !offer.getResult().is(Items.ENCHANTED_BOOK) || !TemperConfig.get(Settings.RANDOMIZED_LIBRARIANS)) {
+        if (!librarian || !offer.getResult().is(Items.ENCHANTED_BOOK) || !TemperConfig.get(Settings.UNIDENTIFIED_BOOKS)) {
             return offer;
         }
         return offer(villager.getVillagerData().level());
     }
 
-    static MerchantOffer offer(int librarianLevel) {
-        Terms terms = TERMS.get(Math.clamp(librarianLevel, 1, TERMS.size()) - 1);
+    /**
+     * A novice asks the most the game would, and the price falls evenly to the middle of the game's range. Librarians have as
+     * many copies as their level, and selling them all teaches as much as selling out does in the game.
+     */
+    static Terms terms(int librarianLevel) {
+        int level = Math.clamp(librarianLevel, 1, LAST_LEVEL);
+        int emeralds = MIDDLE_EMERALDS + Math.ceilDiv((MOST_EMERALDS - MIDDLE_EMERALDS) * (LAST_LEVEL - level), LAST_LEVEL - 1);
+        return new Terms(emeralds, level, VANILLA_USES * VANILLA_EXPERIENCE.get(level - 1) / level);
+    }
+
+    private static MerchantOffer offer(int librarianLevel) {
+        Terms terms = terms(librarianLevel);
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
         book.set(TemperComponents.UNIDENTIFIED, Unit.INSTANCE);
         return new MerchantOffer(new ItemCost(Items.EMERALD, terms.emeralds()), Optional.of(new ItemCost(Items.BOOK)), book,

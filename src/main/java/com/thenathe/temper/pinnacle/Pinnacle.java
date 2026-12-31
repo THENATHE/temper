@@ -103,7 +103,7 @@ public final class Pinnacle {
         /** Another level of Unbreaking is wasted on an item that already never wears out. */
         @Override
         public boolean isWorthRaising(Holder<Enchantment> enchantment) {
-            boolean neverWears = TemperConfig.get(Settings.DURABILITY_REWORK) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
+            boolean neverWears = TemperConfig.get(Settings.UNBREAKING_UP_TO_FIVE) && TemperConfig.get(Settings.UNBREAKING_FIVE_NEVER_WEARS);
             return maxLevel(enchantment) < Enchantment.MAX_LEVEL && !(neverWears && enchantment.is(Enchantments.UNBREAKING));
         }
 

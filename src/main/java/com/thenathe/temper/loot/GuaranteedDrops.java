@@ -26,7 +26,7 @@ public final class GuaranteedDrops {
 
     private static boolean isWorthwhile(ItemStack stack) {
         ItemEnchantments enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
-        boolean anyWillDo = !TemperConfig.get(Settings.LOOT_REWORK);
+        boolean anyWillDo = !TemperConfig.get(Settings.ENCHANTMENTS_HAVE_PLACES);
         return enchantments.keySet().stream().anyMatch(enchantment -> anyWillDo || !enchantment.is(TemperTags.COMMON));
     }
 
@@ -37,7 +37,7 @@ public final class GuaranteedDrops {
     }
 
     public static void mark(Mob mob, EquipmentSlot slot) {
-        if (TemperConfig.get(Settings.GUARANTEED_DROPS)) {
+        if (TemperConfig.get(Settings.SPECIAL_GEAR_ALWAYS_DROPS)) {
             mob.setDropChance(slot, ALWAYS);
         }
     }

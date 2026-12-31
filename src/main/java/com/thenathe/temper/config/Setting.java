@@ -16,8 +16,8 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One entry of {@code config/temper.json}. The key is the name in the file and in the command, so it never changes
- * between versions.
+ * One entry of {@code config/temper.json}. The key is the name in the file and in the command. One that has to change
+ * goes into {@link FormerKeys}, so that nobody's settings are lost.
  *
  * @param whenWorldLoads the game only reads this while a world loads, so a change waits for the next load
  * @param reader turns the JSON value into a setting, or throws {@link JsonParseException} with a reason

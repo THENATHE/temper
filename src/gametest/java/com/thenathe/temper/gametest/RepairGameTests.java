@@ -104,7 +104,7 @@ public class RepairGameTests {
 
     @GameTest
     public void oneBookNeverEnchantsAStack(GameTestHelper helper) {
-        run(helper, bench -> Bench.with(values -> values.with(Settings.PRICE_BY_RESULT, true).with(Settings.NO_ANVIL_BOOKS, false), () -> {
+        run(helper, bench -> Bench.with(values -> values.with(Settings.PRICE_BY_RESULT, true).with(Settings.ANVILS_REFUSE_BOOKS, false), () -> {
             bench.player.setExperienceLevels(100);
             ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(bench.enchantment(Enchantments.VANISHING_CURSE), 1));
             AnvilMenu one = WorkshopGameTests.anvil(bench, new ItemStack(Items.COMPASS), book.copy());
@@ -120,7 +120,7 @@ public class RepairGameTests {
 
     @GameTest
     public void aBookThatAddsNothingIsRefused(GameTestHelper helper) {
-        run(helper, bench -> Bench.with(Settings.NO_ANVIL_BOOKS, false, () -> {
+        run(helper, bench -> Bench.with(Settings.ANVILS_REFUSE_BOOKS, false, () -> {
             bench.player.setExperienceLevels(100);
             ItemStack book = bench.item(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 3);
             AnvilMenu same = WorkshopGameTests.anvil(bench, sword(bench, 0, 3), book.copy());

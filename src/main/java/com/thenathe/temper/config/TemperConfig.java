@@ -113,14 +113,18 @@ public final class TemperConfig {
 
     private static boolean readFile() {
         try {
-            JsonObject json = Files.isRegularFile(file()) ? parse(Files.readString(file())) : new JsonObject();
+            JsonObject file = Files.isRegularFile(file()) ? parse(Files.readString(file())) : new JsonObject();
+            boolean outdated = FormerKeys.anyIn(file);
+            JsonObject json = FormerKeys.renamed(file);
             List<String> found = new ArrayList<>();
             saved = SettingValues.read(json, found);
             found.forEach(problem -> LOGGER.warn("{}: {}", file(), problem));
+            file.keySet().stream().filter(key -> !FormerKeys.current(key).equals(key))
+                    .forEach(key -> LOGGER.info("{}: {} is called {} now", file(), key, FormerKeys.current(key)));
             problems = List.copyOf(found);
             boolean complete = Settings.ALL.stream().allMatch(setting -> json.has(setting.key()));
             // A file with a mistake in it is left alone, so nobody's typing is overwritten.
-            if (!complete && problems.isEmpty()) {
+            if ((!complete || outdated) && problems.isEmpty()) {
                 write(saved.writeInto(json));
             }
             return true;
@@ -149,7 +153,7 @@ public final class TemperConfig {
         JsonObject json = new JsonObject();
         try {
             if (Files.isRegularFile(file())) {
-                json = parse(Files.readString(file()));
+                json = FormerKeys.renamed(parse(Files.readString(file())));
             }
         } catch (IOException | JsonParseException failure) {
             LOGGER.warn("Couldn't read {} before saving; not saving over it", file(), failure);

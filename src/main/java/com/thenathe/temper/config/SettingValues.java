@@ -57,7 +57,8 @@ public final class SettingValues {
      * Reads a settings file. Settings the file lacks, or holds a value for that makes no sense, get their default;
      * the latter are explained in {@code problems}. Keys Temper doesn't know are left to {@link #writeInto}.
      */
-    public static SettingValues read(JsonObject json, List<String> problems) {
+    public static SettingValues read(JsonObject file, List<String> problems) {
+        JsonObject json = FormerKeys.renamed(file);
         SettingValues result = DEFAULTS;
         for (Setting<?> setting : Settings.ALL) {
             if (json.has(setting.key())) {

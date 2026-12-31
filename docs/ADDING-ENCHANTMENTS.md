@@ -30,9 +30,11 @@ Take `<name>` as in the spec, in lower case with underscores. All lists: append 
      wear never does; items that lose no durability need this. Without a line it goes by wear. For something no `Deed` covers,
      add one and call `Deeds.report(deed, stack, times, doer)` where it happens.
 4. Tags, all of which take `temper:<name>`:
-   - exactly one of `data/temper/tags/enchantment/loot/common`, `uncommon`, `rare` or `unique`: where it is found.
+   - exactly one of `data/temper/tags/enchantment/loot/common`, `rare` or `unique`: where it is found. The `weight` decides which: 5
+     or more is common, 2 to 4 rare, 1 unique. See "Tiers" in [DESIGN.md](DESIGN.md). A unique one also needs two homes in
+     `AddedRolls`.
    - `data/minecraft/tags/enchantment/tooltip_order.json`.
-   - `data/minecraft/tags/enchantment/non_treasure.json`, for worlds with `loot_rework` off. Leave out unique ones.
+   - `data/minecraft/tags/enchantment/non_treasure.json`, for worlds with `enchantments_have_places` off. It is found like any other there.
    - `data/temper/tags/enchantment/always_on.json`, if nobody would ever want it off. Leave it out if it changes the world,
      how the player moves or who gets hurt. Those in the tag can't be switched off with the swap key, only swapped.
 5. Enchantments it excludes: `exclusive_set` in its JSON, an id, a list or a tag. One side is enough, and swapping and the
@@ -46,7 +48,7 @@ Take `<name>` as in the spec, in lower case with underscores. All lists: append 
 9. A row in the README's tables, a line in CHANGELOG, and game tests in a class of their own (list it in
    `src/gametest/resources/fabric.mod.json`).
 
-`CustomEnchantmentDataTest` fails if steps 1, 4 or 6 are incomplete.
+`CustomEnchantmentDataTest` and `TierRuleTest` fail if steps 1, 4 or 6 are incomplete.
 
 What then works without doing anything: the table, books and moving, chests, librarians, creatures' gear, levelling and
 progress bars, combining, swapping, pinnacle upgrades (never needed, can be picked if it has more than one level; if it is on
@@ -56,9 +58,9 @@ the item it has to be at its maximum) and all of these stopping when it is switc
 
 As above, except:
 
-- Put it in `data/minecraft/tags/enchantment/curse.json` (create it, with only Temper's curses) and in none of the four loot
-  tags. With `loot_rework` on that puts it on found gear and keeps it out of books, librarians and the ordinary table list.
-- For worlds with `loot_rework` off, add it to `data/minecraft/tags/enchantment/treasure.json` and `on_random_loot.json`
+- Put it in `data/minecraft/tags/enchantment/curse.json` (create it, with only Temper's curses) and in none of the three loot
+  tags. With `enchantments_have_places` on that puts it on found gear and keeps it out of books, librarians and the ordinary table list.
+- For worlds with `enchantments_have_places` off, add it to `data/minecraft/tags/enchantment/treasure.json` and `on_random_loot.json`
   rather than `non_treasure.json`.
 - `"max_level": 1` and `Purpose.OTHER`.
 - The curse tag is also what makes it red, rules out upgrades, keeps it from resting and lets the cleanser lift it.

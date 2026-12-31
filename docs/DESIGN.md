@@ -9,7 +9,7 @@ For whoever works on the code next. The README describes what players see.
 | `config` | Settings, the file, and the split between what is saved and what the loaded world runs on |
 | `leveling` | `Leveling` is the arithmetic, `ItemProgress` reads and writes items, `ProgressEvents` decides what earns |
 | `table` | The menu, and `TableChoices`, which works out the rows on both sides |
-| `loot`, `trading` | Enchantment categories, added chest rolls, unidentified books |
+| `loot`, `trading` | Enchantment tiers and their places, the homes of unique ones, unidentified books |
 | `durability` | Mending modes and perks, broken items, the definitions of Unbreaking and Mending |
 | `repair` | What repairs what, and how many units |
 | `station` | The curse cleanser, netherite scrap, and the grindstone slots that know them |
@@ -64,6 +64,8 @@ Settings
 - Settings the game reads while loading a world wait for the next load. An edit to the file on the title screen needs
   `/temper reload` or a restart.
 - A file with a mistake in it is never written over: a command only writes the setting it changes. Unknown entries are kept.
+- Seven settings had other names before 0.5.4; `FormerKeys` has the list. Whatever reads settings takes both names, and the file
+  gets today's as soon as it is written. If it has both, today's counts. The command takes the old ones without suggesting them.
 
 Levelling
 - Broken items and creative players earn nothing.
@@ -145,7 +147,7 @@ Pinnacle behaviours
 
 Table
 - Creative players skip levels, lapis, books and locks, but not conflicts.
-- Chiseled bookshelves unlock enchantments even with `bookshelf_placement` off, from the vanilla positions.
+- Chiseled bookshelves unlock enchantments even with `distant_shelves_count` off, from the vanilla positions.
 - An enchantment that is switched off can't be moved to a book, because that would destroy it.
 
 Mending
@@ -161,7 +163,7 @@ Mending
 - With `off`, a chest that would only have had Mending gives an ordinary book instead.
 
 Mending perks
-- Unbreaking "at its maximum" is whatever the maximum is, so III counts with `durability_rework` off.
+- Unbreaking "at its maximum" is whatever the maximum is, so III counts with `unbreaking_up_to_five` off.
 - Everything one kill or block drops shares one roll, kept on the `LootContext`. The roll doesn't use the context's own random
   numbers, which may come from a seed.
 - An item in the world doesn't age while it has the perk. If the perk is turned off, it gets the time it had left.
@@ -179,7 +181,7 @@ Silk Touch II
 Anvil
 - A material repair with a new name costs one level if `free_renames` is off. Combining two items keeps vanilla's price.
 - Free repairs still wear the anvil down as in vanilla. A rename alone doesn't.
-- `no_anvil_books` also stops two books being combined.
+- `anvils_refuse_books` also stops two books being combined.
 
 Netherite scrap
 - Works on one item at a time that has a repair cost. The cost is set to 0, as an item's default, and not removed.
@@ -202,8 +204,48 @@ Curse cleanser
   Versions before 1.3.2 cleanse and take scrap by themselves, before Temper is asked. The same holds for the anvil and the
   smithing table.
 
+Tiers
+- An enchantment's tier follows from its own definition. The first line that fits decides:
+  1. Curses have none, and neither does Mending, which has a setting of its own and stays where the game has it.
+  2. **Unique**: what the game itself counts as treasure (its tag `minecraft:treasure`), whatever the weight, and anything with a
+     `weight` of 1.
+  3. **Common**: a `weight` of 5 or more.
+  4. **Rare**: everything else, which is a `weight` of 2 to 4.
+- The weight is the game's own measure of how often an enchantment should come up. In the game's data it says the same as the anvil
+  cost: 10, 5, 2 and 1 go with 1, 2, 4 and 8 levels. Temper's own are priced freely, so for them only the weight counts.
+- There were four tiers up to 0.5.3. Three are enough, because there are three ways to come by an enchantment: the table knows it, a
+  book turns up in the course of play, or you go and get it. Weights of 5 and 10 differ in how often, not in how.
+- `TierRuleTest` applies the rule to every definition and fails if a tag says something else. Data packs can move enchantments
+  between the tags `temper:loot/common`, `rare` and `unique`; one in none of them stays where its own data puts it.
+
+Places
+- Common: every table from the start, gear that smiths sell, gear in chests and on creatures. No books of them, because nobody needs
+  one.
+- Rare: librarians, other traders' books, any chest that has an enchanted book, books in structures' shelves and from fishing, gear
+  in chests and on creatures.
+- Unique: only at home. Each has two homes that suit it, one that a new player can reach and one in great danger (`AddedRolls`).
+  Soul Speed (bastions, bartering), Swift Sneak (ancient cities) and Wind Burst (ominous vaults) already have one in the game's own
+  loot and get no other.
+- The odds of a home go by visits, not by chests: an early one gives its book every fourth visit, a dangerous one every second. That
+  is divided by the number of chests with that loot table that such a structure usually has, counted in the game's structure files.
+  Jungle temples have 2 and End cities about 4, the others 1. The ice box in ancient cities is home to two, so it always has one of
+  them.
+- As in the game's own tags, `minecraft:non_treasure` is what the table knows and `minecraft:treasure` is the rest.
+- An enchantment that is switched off leaves its home to a random rare book.
+- What a table knows isn't stored anywhere: it is the common tier plus whatever books stand in chiseled bookshelves around it. So a
+  change of tier takes nothing from a world. Impaling and Lure were known up to 0.5.3 and need a book since.
+- The advancement for collecting every book took in Impaling and Lure with 0.5.4. Smite stands in for them, which was on the list
+  before, so that players who had finished it still have.
+
 Librarians
 - Existing offers aren't changed.
+- A book from a librarian is always at level I, for which the game asks 2 + 3 + (0 to 14) emeralds, so 5 to 19. A novice asks the
+  most, 19, and the price falls evenly to the middle, 12, at level 4: 19, 17, 15, 12, rounded up. The game would double it for
+  treasure; Temper doesn't, because the buyer can't choose.
+- Stock is the librarian's level: 1 to 4 copies, where the game has 12 of a book you can read beforehand.
+- Selling all of them teaches the villager as much as selling out does in the game, which is 12 times 1, 5, 10 or 15 experience. For
+  each book that makes 12, 30, 40 and 45.
+- With the game's Trade Rebalance on, masters sell books too. They count as level 4.
 
 Pinnacle
 - A combat enchantment is one that swords take and pickaxes don't, plus Impaling, without Sweeping Edge and curses. That

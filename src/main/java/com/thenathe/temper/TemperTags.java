@@ -27,7 +27,7 @@ public final class TemperTags {
     /** Gear worth going far for, which can be found with higher levels and a curse. */
     public static final TagKey<Item> BEST_LOOT = item("best_loot");
 
-    /** Blocks that count as books around an enchanting table when bookshelf placement is on. */
+    /** Blocks that count as books around an enchanting table when distant shelves count. */
     public static final TagKey<Block> TABLE_BOOKS = block("table_books");
     /** Blocks near an enchanting table that let it move enchantments onto books. */
     public static final TagKey<Block> MOVES_ENCHANTMENTS = block("moves_enchantments");
@@ -50,12 +50,12 @@ public final class TemperTags {
     public static final TagKey<Enchantment> KEEPS_VANILLA_LEVELS = enchantment("keeps_vanilla_levels");
     /** Enchantments that nobody would want off, so players can't switch them off. They can still be swapped for a rival. */
     public static final TagKey<Enchantment> ALWAYS_ON = enchantment("always_on");
+    /** The three tiers. docs/DESIGN.md has the rule that puts an enchantment in one. */
     public static final TagKey<Enchantment> COMMON = enchantment("loot/common");
-    public static final TagKey<Enchantment> UNCOMMON = enchantment("loot/uncommon");
     public static final TagKey<Enchantment> RARE = enchantment("loot/rare");
     public static final TagKey<Enchantment> UNIQUE = enchantment("loot/unique");
     /** Stands in for vanilla's {@code on_random_loot} when the loot is a book. */
-    public static final TagKey<Enchantment> ON_RANDOM_LOOT_BOOKS = enchantment("on_random_loot_books");
+    public static final TagKey<Enchantment> FOUND_IN_BOOKS = enchantment("found_in_books");
 
     /** Structures whose shelves hold an enchanted book now and then. */
     public static final TagKey<Structure> SHELF_BOOKS = structure("shelf_books");

@@ -1,8 +1,13 @@
 {
   "values": [
-    "minecraft:breach",
-    "minecraft:wind_burst",
+    "minecraft:channeling",
+    "minecraft:frost_walker",
+    "minecraft:infinity",
+    "minecraft:silk_touch",
     "minecraft:soul_speed",
-    "minecraft:swift_sneak"
+    "minecraft:swift_sneak",
+    "minecraft:thorns",
+    "minecraft:wind_burst",
+    "temper:auto_smelt"
   ]
 }
