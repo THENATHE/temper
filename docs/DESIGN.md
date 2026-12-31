@@ -227,7 +227,7 @@ Places
   Soul Speed (bastions, bartering), Swift Sneak (ancient cities) and Wind Burst (ominous vaults) already have one in the game's own
   loot and get no other.
 - The odds of a home go by visits, not by chests: an early one gives its book every fourth visit, a dangerous one every second. That
-  is divided by the number of chests with that loot table that such a structure usually has, counted in the game's structure files.
+  is divided by the number of chests with that loot table that such a structure usually has, an estimate from the game's structure files.
   Jungle temples have 2 and End cities about 4, the others 1. The ice box in ancient cities is home to two, so it always has one of
   them.
 - As in the game's own tags, `minecraft:non_treasure` is what the table knows and `minecraft:treasure` is the rest.
